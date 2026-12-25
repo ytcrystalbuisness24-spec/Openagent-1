@@ -556,6 +556,7 @@ fun ChatScreen(
     var showTerminalInspector by remember { mutableStateOf(false) }
     var showLocalTerminalDialog by rememberSaveable { mutableStateOf(false) }
     var showLocalToolsInstallDialog by remember { mutableStateOf(false) }
+    var pendingCursorCliLaunch by remember { mutableStateOf(false) }
     var showLocalServerOutputDialog by remember { mutableStateOf(false) }
     val serverStatus by ai.antigem.data.local.LocalServerManager.status.collectAsState()
     val isLocalRunning = serverStatus is ai.antigem.data.local.LocalServerStatus.Running
@@ -1580,6 +1581,17 @@ fun ChatScreen(
             statusColors = agentEntries.associate { it.agent to it.color },
             statusLabels = agentEntries.associate { it.agent to it.label },
             onNewJarvisChat = if (showJarvisShortcut) { { showJarvisModeConfirmation = true } } else null,
+            onOpenCursorCli = if (ai.antigem.data.local.LocalEnvironmentManager.isUnsupported32BitDevice()) null else {
+                {
+                    if (isLocalToolsInstalled) {
+                        onNavigateToTerminal()
+                        ai.antigem.data.local.LocalTerminalManager.createCursorCliSession(context)
+                    } else {
+                        pendingCursorCliLaunch = true
+                        showLocalToolsInstallDialog = true
+                    }
+                }
+            },
             teamsSelected = linkedTeamMember != null,
             onOpenTeams = if (teamsAvailable) { { ai.antigem.ui.teams.TeamsOverlayState.showNewChatPicker.value = true } } else null
         )
@@ -3957,7 +3969,18 @@ fun ChatScreen(
         LocalToolsInstallDialog(
             authPreferences = viewModel.authPreferences,
             onOpenTerminal = onNavigateToTerminal,
-            onDismiss = { showLocalToolsInstallDialog = false }
+            onSetupComplete = {
+                if (pendingCursorCliLaunch) {
+                    pendingCursorCliLaunch = false
+                    showLocalToolsInstallDialog = false
+                    onNavigateToTerminal()
+                    ai.antigem.data.local.LocalTerminalManager.createCursorCliSession(context)
+                }
+            },
+            onDismiss = {
+                pendingCursorCliLaunch = false
+                showLocalToolsInstallDialog = false
+            }
         )
     }
 

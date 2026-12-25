@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -57,6 +58,7 @@ internal fun CompactAgentPicker(
     teamsSelected: Boolean,
     onSelect: (AgentKind) -> Unit,
     onNewJarvisChat: (() -> Unit)?,
+    onOpenCursorCli: (() -> Unit)?,
     onOpenTeams: (() -> Unit)?,
     modifier: Modifier
 ) {
@@ -67,6 +69,13 @@ internal fun CompactAgentPicker(
                 { AgentLogo(agent, Modifier.size(it.dp)) },
                 statusLabels[agent], statusColors[agent]
             ) { onSelect(agent) })
+        }
+        if (onOpenCursorCli != null) {
+            add(AgentChoice(
+                "cursor-cli", "Cursor CLI", false,
+                { Icon(Icons.Outlined.Terminal, null, Modifier.size(it.dp), tint = MaterialTheme.colorScheme.primary) },
+                pick = onOpenCursorCli
+            ))
         }
         if (onNewJarvisChat != null) {
             add(AgentChoice("jarvis", L.common.jarvis, false, { JarvisBotIcon(it.dp, Cyan) }, pick = onNewJarvisChat))

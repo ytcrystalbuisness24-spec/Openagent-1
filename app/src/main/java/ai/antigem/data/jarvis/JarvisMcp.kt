@@ -36,7 +36,8 @@ object JarvisMcp {
         "has the full guide and tool list; jarvis_help repeats it. Call these tools directly by name (no searching, no config reading). " +
         "In the voice chat everything the user should hear goes through jarvis_speak; in a Jarvis text chat you write normal replies. " +
         "Big jobs go to jarvis_task_start (its own watched chat, optionally a team); pass your manager_id. Never wait or poll for tasks: " +
-        "end your turn, the app reports back with a <jarvis_events> message. Keep multi-step work in jarvis_mission_set / jarvis_mission_update. " +
+        "end your turn, the app reports back with a <jarvis_events> message. For requested cross-app actions use jarvis_android_* and read first; " +
+        "the app blocks automation in financial apps. Keep multi-step work in jarvis_mission_set / jarvis_mission_update. " +
         "App help: jarvis_app_guide, jarvis_get_config, jarvis_open_settings. Ask before deleting anything."
 
     private const val POLL_STOP = "Stop polling. The task is still working, and checking again will not make it faster. END YOUR TURN now " +
@@ -45,13 +46,19 @@ object JarvisMcp {
     private const val NEED_ID = "Pass manager_id: it is in the [Jarvis] note at the top of your latest message (\"voice\" in the voice chat). " +
         "Several Jarvis chats are working right now, so I can't tell which one is calling."
 
+    private val PHONE_AUTOMATION_TOOLS = setOf(
+        "android_get_status", "android_list_apps", "android_get_ui_tree", "android_screenshot",
+        "android_tap", "android_type_text", "android_scroll", "android_swipe", "android_launch_app",
+        "android_global_action", "android_wait_for"
+    )
+
     /** Tools that act for one Jarvis chat (start, steer or stop its work): they must know for certain which chat calls. */
     private val ACTING = setOf(
         "jarvis_task_start", "jarvis_task_reply", "jarvis_task_answer", "jarvis_task_stop", "jarvis_task_close",
         "jarvis_mission_set", "jarvis_mission_update", "jarvis_team_create", "jarvis_team_delete", "jarvis_resolve_permission",
         "jarvis_send_to_chat", "jarvis_new_chat", "jarvis_stop_all", "jarvis_stop_chat", "jarvis_new_session", "jarvis_delete_chat",
         "jarvis_set_model"
-    )
+    ) + PHONE_AUTOMATION_TOOLS.map { "jarvis_$it" }
 
     /** What the voice chat may still do while the phone is locked: talk, nothing else. */
     private val TALK_ONLY = setOf("jarvis_speak", "jarvis_ask", "jarvis_status", "jarvis_ignore", "jarvis_help")
@@ -421,6 +428,23 @@ object JarvisMcp {
             "Save to the Jarvis memory note (preferences, names, what is in progress). Keep it short.",
             listOf("text"), "text" to prop("string", "Text to save"),
             "mode" to prop("string", "replace (default) or append", listOf("replace", "append"))))
+        val androidTools = ai.antigem.data.automation.AndroidAutomation.tools()
+        for (i in 0 until androidTools.length()) {
+            val phoneTool = androidTools.getJSONObject(i)
+            val phoneName = phoneTool.optString("name")
+            if (phoneName !in PHONE_AUTOMATION_TOOLS) continue
+            phoneTool.put("name", "jarvis_$phoneName")
+            phoneTool.put(
+                "description",
+                "Use only for a phone action the user clearly requested. Read the current screen before acting. " +
+                    "Financial apps are automatically blocked. ${phoneTool.optString("description")}"
+            )
+            val schema = phoneTool.getJSONObject("inputSchema")
+            schema.getJSONObject("properties").put("manager_id", managerId.second)
+            val required = schema.optJSONArray("required") ?: JSONArray().also { schema.put("required", it) }
+            if ((0 until required.length()).none { required.optString(it) == "manager_id" }) required.put("manager_id")
+            put(phoneTool)
+        }
     }
 
     // ---------------- dispatcher
@@ -476,6 +500,8 @@ object JarvisMcp {
                     text("ok")
                 }
                 "jarvis_ignore" -> { JarvisController.onIgnored(args.optString("reason")); text("Ignored. Say nothing.") }
+                in PHONE_AUTOMATION_TOOLS.map { "jarvis_$it" } ->
+                    ai.antigem.data.automation.AndroidAutomation.call(context, name.removePrefix("jarvis_"), args)
                 "jarvis_teams" -> text(ai.antigem.data.teams.JarvisTeams.overview())
                 "jarvis_teams_send" -> ai.antigem.data.teams.JarvisTeams.send(args.optString("to"), args.optString("text"),
                     asTask = args.optString("as").ifBlank { "task" } != "message", title = args.optString("title").ifBlank { null })

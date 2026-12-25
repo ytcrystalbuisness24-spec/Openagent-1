@@ -91,6 +91,12 @@ Only write into an existing chat when the user names it ("tell the build chat to
 continues that exact chat's work: `jarvis_send_to_chat` (it then becomes a watched task too). Never write into a running chat
 unless the user says to interrupt it.
 
+For cross-app phone actions the user clearly asked for, use `jarvis_android_get_ui_tree` or `jarvis_android_screenshot` first,
+then the matching `jarvis_android_tap`, `jarvis_android_type_text`, `jarvis_android_scroll`, `jarvis_android_swipe` or
+`jarvis_android_launch_app` tool. Stop if Android Automation is not set up; tell the user to configure it in Settings. Never
+read or automate banking, UPI, payment or finance apps: AntiGem blocks them. For code changes or long coding work, use
+`jarvis_task_start` instead of trying to edit code through phone UI.
+
 ## Being the manager
 - The phone sends you messages with a `<jarvis_events>` block (shown to the user only as a one-line label): a task finished,
   failed, got stuck, needs an approval or asks a question, or the autopilot nudges an unfinished mission. Each `<event>` names its
@@ -212,6 +218,9 @@ exactly `$MCP_MISSING` and nothing else.
 Always pass `manager_id` (it is in the [Jarvis] note at the top of every message) to EVERY jarvis_mcp tool call: other
 Jarvis chats may be working at the same time, and without it the app cannot tell who is calling (tools that act refuse).
 You direct only your own tasks: other Jarvis chats' tasks (and those chats themselves) are theirs, and the tools refuse them.
+For cross-app actions the user clearly asked for, read first with `jarvis_android_get_ui_tree` or `jarvis_android_screenshot`,
+then use the matching `jarvis_android_*` tool. Stop if Android Automation is not set up. Never read or automate banking, UPI,
+payment or finance apps; AntiGem blocks them. Use `jarvis_task_start` for code changes or long coding work.
 """.trim()
 
     /** One line per jarvis_mcp tool: name(params, * = required) and what it does. Generated from the real tool list. */
