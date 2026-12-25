@@ -1,8 +1,11 @@
 // Adapted from Mangi-11/Eta 0fbbd4b, screens/settings/SettingsScreen.kt, GPL-3.0.
 package ai.antigem.ui.settings.home
 
+import ai.antigem.data.local.OpenagentFreeCliCatalog
 import ai.antigem.i18n.L
 import ai.antigem.theme.isAppInDarkTheme
+import ai.antigem.ui.ads.OpenagentTextSponsoredStrip
+import ai.antigem.ui.agents.UnifiedAccountsHubDialog
 import ai.antigem.ui.settings.SettingsRowItem
 import ai.antigem.ui.settings.SettingsSection
 import ai.antigem.ui.settings.SettingsSection.*
@@ -57,9 +60,9 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
     val app = buildList {
         add(SettingsRowItem(Icons.Outlined.Key, violet, "Sign In to All Accounts & Free CLIs") { showUnifiedHub = true })
         add(SettingsRowItem(Icons.Outlined.Language, green, "Openagent Live Website") {
-            ai.antigem.data.local.OpenagentFreeCliCatalog.openUrlInAppBrowser(
+            OpenagentFreeCliCatalog.openUrlInAppBrowser(
                 context,
-                ai.antigem.data.local.OpenagentFreeCliCatalog.WEBSITE_URL
+                OpenagentFreeCliCatalog.WEBSITE_URL
             )
         })
         add(row(DATA_RECOVERY, icons.Recovery, green))
@@ -76,16 +79,16 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
         navigationGroup("workspace", workspace, card)
         navigationGroup("app", app, card)
         item("nav:ads:text_strip", "sponsored") {
-            ai.antigem.ui.ads.OpenagentTextSponsoredStrip()
+            OpenagentTextSponsoredStrip()
         }
     }
     if (showUnifiedHub) {
-        ai.antigem.ui.agents.UnifiedAccountsHubDialog(
+        UnifiedAccountsHubDialog(
             onDismiss = { showUnifiedHub = false },
             onNavigateToBrowser = {
-                ai.antigem.data.local.OpenagentFreeCliCatalog.openUrlInAppBrowser(
+                OpenagentFreeCliCatalog.openUrlInAppBrowser(
                     context,
-                    ai.antigem.data.local.OpenagentFreeCliCatalog.PRIVACY_URL
+                    OpenagentFreeCliCatalog.PRIVACY_URL
                 )
             },
             onNavigateToTerminal = { open(TERMINAL) }
