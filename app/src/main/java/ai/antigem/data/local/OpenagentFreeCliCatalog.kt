@@ -397,7 +397,8 @@ object OpenagentFreeQuotaRouter {
             val sectionRegex = Regex(
                 """\[model_providers\.kilo\][\s\S]*?(?=\n\[|\z)"""
             )
-            val updated = sectionRegex.replace(existing) { Regex.escapeReplacement(kiloBlock) }
+            val replaced = sectionRegex.replace(existing) { kiloBlock }
+            val updated = if (replaced.endsWith("\n")) replaced else "$replaced\n"
             if (updated != existing) configFile.writeText(updated)
         } else {
             val sep = if (existing.isNotEmpty() && !existing.endsWith("\n")) "\n\n" else if (existing.isNotEmpty()) "\n" else ""
