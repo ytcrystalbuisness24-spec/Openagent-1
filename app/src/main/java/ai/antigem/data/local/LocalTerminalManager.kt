@@ -304,6 +304,10 @@ class LocalPtySession(
                 OpenagentKeyVault.exportEnvMap(context).forEach { (k, v) ->
                     if (envMap[k].isNullOrEmpty()) envMap[k] = v
                 }
+                OpenagentFreeQuotaRouter.buildTermuxEnvExtras(context).forEach { (k, v) ->
+                    if (envMap[k].isNullOrEmpty()) envMap[k] = v
+                }
+                OpenagentFreeQuotaRouter.syncAllPrimaryClis(context)
 
                 val envList = envMap.map { "${it.key}=${it.value}" }.toTypedArray()
 
@@ -1710,32 +1714,6 @@ object LocalTerminalManager {
         }
     }
 
-    fun createKiloCliSession(context: Context) {
-        val app = context.applicationContext
-        managerScope.launch {
-            opening.withLock {
-                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
-                    android.widget.Toast.makeText(
-                        app,
-                        "Set up In-App Linux before launching Kilo Code CLI.",
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                    return@withLock
-                }
-                openLocalSession(
-                    context = app,
-                    workingDir = null,
-                    forceShell = "bash",
-                    initialCommand = OpenagentFreeCliCatalog.buildKiloCliLaunchCommand(app),
-                    sessionTitle = "Kilo Code CLI",
-                    startup = null,
-                    preferredShell = TerminalShell.BASH,
-                    forceTermux = true
-                )
-            }
-        }
-    }
-
     fun createFreebuffCliSession(context: Context) {
         val app = context.applicationContext
         managerScope.launch {
@@ -1743,17 +1721,18 @@ object LocalTerminalManager {
                 if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
                     android.widget.Toast.makeText(
                         app,
-                        "Set up In-App Linux before launching Freebuff CLI.",
+                        "Set up In-App Linux before launching Freebuff PTY.",
                         android.widget.Toast.LENGTH_LONG
                     ).show()
                     return@withLock
                 }
+                OpenagentFreeQuotaRouter.syncAllPrimaryClis(app)
                 openLocalSession(
                     context = app,
                     workingDir = null,
                     forceShell = "bash",
-                    initialCommand = OpenagentFreeCliCatalog.buildFreebuffCliLaunchCommand(),
-                    sessionTitle = "Freebuff CLI",
+                    initialCommand = OpenagentFreeCliCatalog.buildFreebuffCliLaunchCommand(app),
+                    sessionTitle = "Freebuff Quota (Termux PTY)",
                     startup = null,
                     preferredShell = TerminalShell.BASH,
                     forceTermux = true

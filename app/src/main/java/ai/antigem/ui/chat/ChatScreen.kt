@@ -1593,26 +1593,6 @@ fun ChatScreen(
                     }
                 }
             },
-            onOpenKiloCli = if (ai.antigem.data.local.LocalEnvironmentManager.isUnsupported32BitDevice()) null else {
-                {
-                    if (isLocalToolsInstalled) {
-                        onNavigateToTerminal()
-                        ai.antigem.data.local.LocalTerminalManager.createKiloCliSession(context)
-                    } else {
-                        showLocalToolsInstallDialog = true
-                    }
-                }
-            },
-            onOpenFreebuffCli = if (ai.antigem.data.local.LocalEnvironmentManager.isUnsupported32BitDevice()) null else {
-                {
-                    if (isLocalToolsInstalled) {
-                        onNavigateToTerminal()
-                        ai.antigem.data.local.LocalTerminalManager.createFreebuffCliSession(context)
-                    } else {
-                        showLocalToolsInstallDialog = true
-                    }
-                }
-            },
             onOpenAccountsHub = { showUnifiedAccountsHub = true },
             teamsSelected = linkedTeamMember != null,
             onOpenTeams = if (teamsAvailable) { { ai.antigem.ui.teams.TeamsOverlayState.showNewChatPicker.value = true } } else null

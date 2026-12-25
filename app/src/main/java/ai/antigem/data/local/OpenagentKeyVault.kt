@@ -31,9 +31,10 @@ object OpenagentKeyVault {
         "CURSOR_API_KEY" to "Cursor CLI (cursor-agent)",
         "OPENAI_API_KEY" to "OpenAI Codex CLI",
         "ANTHROPIC_API_KEY" to "Anthropic Claude Code",
-        "KILOCODE_API_KEY" to "Kilo Code (@kilocode/cli)",
         "DEEPSEEK_API_KEY" to "DeepSeek Harness",
         "OPENROUTER_API_KEY" to "OpenRouter / OpenCode",
+        "KILOCODE_API_KEY" to "Kilo Gateway (Connected Free Quota)",
+        "FREEBUFF_TOKEN" to "Freebuff Quota (Termux PTY)",
         "GITHUB_TOKEN" to "GitHub CLI Token"
     )
 

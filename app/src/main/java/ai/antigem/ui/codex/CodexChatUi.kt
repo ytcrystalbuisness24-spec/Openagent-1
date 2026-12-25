@@ -312,137 +312,75 @@ fun codexQuotaWindows(limits: ai.antigem.data.agent.codex.CodexRateLimits?): Lis
 fun CodexModelPicker(backend: CodexChatBackend, apiModelsOnly: Boolean, onDismiss: () -> Unit) {
     val confirmChoice = ai.antigem.ui.components.rememberChatConfirmation()
     val availableModels by backend.availableModels.collectAsState()
-    val models = remember(availableModels, apiModelsOnly) {
+    val officialModels = remember(availableModels, apiModelsOnly) {
         if (apiModelsOnly) availableModels.filter { ai.antigem.data.agent.codex.codexProviderOf(it.id).isNotEmpty() } else availableModels
     }
+    val freeModels by ai.antigem.data.local.OpenagentFreeCliCatalog.mergedFreeModels.collectAsState()
     val selected by backend.selectedModelId.collectAsState()
     val isRunning by backend.isCurrentChatActivelyRunning.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val refreshing by backend.isRefreshingModels.collectAsState()
     val error by backend.modelsError.collectAsState()
-    val limits by backend.rateLimits.collectAsState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val search = rememberTextFieldState()
     val query = search.text.toString()
-    // the provider chip last picked ("" = All); a provider that is gone shows All
-    var filter by remember { mutableStateOf(backend.prefs.pickerProvider()) }
-    var refreshingLimits by remember(backend) { mutableStateOf(false) }
     suspend fun refreshPicker() {
-        refreshingLimits = true
-        try {
-            backend.refreshModels()
-            backend.refreshRateLimits()
-        } finally {
-            refreshingLimits = false
-        }
+        ai.antigem.data.local.OpenagentFreeCliCatalog.refreshKiloFreeModels()
+        backend.refreshModels()
+        backend.refreshRateLimits()
     }
     LaunchedEffect(backend) {
         refreshPicker()
     }
-    // the plan's limits count every Codex model together: one group, its meters above the list
-    val windows = remember(limits) { codexQuotaWindows(limits) }
+
+    val mergedModels = remember(officialModels, freeModels) {
+        ai.antigem.data.local.OpenagentFreeCliCatalog.mergeModelsForPicker(officialModels, freeModels)
+    }
+    val freeIds = remember(freeModels) { freeModels.mapTo(HashSet()) { it.id } }
+    val term = query.trim()
+    val shownModels = remember(mergedModels, term) {
+        if (term.isEmpty()) mergedModels
+        else mergedModels.filter { it.displayName.contains(term, true) || it.id.contains(term, true) }
+    }
+    val onPickModel: (String) -> Unit = { id ->
+        if (isRunning) {
+            android.widget.Toast.makeText(
+                context,
+                L.models.modelSelectorBottom.waitForReply,
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            backend.selectModel(id)
+            confirmChoice()
+            onDismiss()
+        }
+    }
+    val selectedRow = shownModels.indexOfFirst { it.id == selected }
+    val notice = error != null
 
     ModelPickerPanel(
         agent = AgentKind.CODEX, search = search,
-        detail = if (models.isNotEmpty()) L.models.quotaGroupUi.countModels(models.size) else null,
-        refreshing = refreshing || refreshingLimits,
+        detail = if (mergedModels.isNotEmpty()) L.models.quotaGroupUi.countModels(shownModels.size) else null,
+        refreshing = refreshing,
         onRefresh = { scope.launch { refreshPicker() } }
     ) {
-        // Codex's own models (under the plan's limits) and one group per custom provider ("@provider/model")
-        val own = remember(models) { models.filter { ai.antigem.data.agent.codex.codexProviderOf(it.id).isEmpty() } }
-        val byProvider = remember(models) { models.filter { ai.antigem.data.agent.codex.codexProviderOf(it.id).isNotEmpty() }.groupBy { ai.antigem.data.agent.codex.codexProviderOf(it.id) } }
-        // one chip per group, shown once there are two: a provider's models are a tap away instead of a long scroll
-        val chips = if (byProvider.size + (if (own.isNotEmpty()) 1 else 0) < 2) emptyList() else {
-            listOf(ai.antigem.ui.models.ProviderChip("", L.models.providerFilter.all, models.size)) +
-                (if (own.isNotEmpty()) listOf(ai.antigem.ui.models.ProviderChip(OWN_MODELS, L.codex.providers.chatgpt, own.size, own.any { it.id == selected })) else emptyList()) +
-                byProvider.map { (id, list) -> ai.antigem.ui.models.ProviderChip(id, list.first().baseName.ifBlank { id }, list.size, list.any { it.id == selected }) }
-        }
-        val shownProvider = filter.takeIf { f -> chips.any { it.key == f } }.orEmpty()
-        fun matches(m: ai.antigem.domain.model.AiModel) =
-            query.isBlank() || m.displayName.contains(query, true) || m.id.contains(query, true) || m.description.contains(query, true)
-        val ownShown = if (shownProvider.isEmpty() || shownProvider == OWN_MODELS) own.filter(::matches) else emptyList()
-        val custom = byProvider.filterKeys { shownProvider.isEmpty() || it == shownProvider }
-            .mapValues { (_, list) -> list.filter(::matches) }.filterValues { it.isNotEmpty() }
-        val filters: (@Composable () -> Unit)? = if (chips.isEmpty()) null else ({
-            ai.antigem.ui.models.ProviderFilterRow(chips, shownProvider, CodexAccent) {
-                filter = it
-                backend.prefs.setPickerProvider(it)
-            }
-            Spacer(Modifier.height(8.dp))
-        })
-        val onPickModel: (String) -> Unit = { id ->
-            if (isRunning) {
-                android.widget.Toast.makeText(
-                    context,
-                    L.models.modelSelectorBottom.waitForReply,
-                    android.widget.Toast.LENGTH_SHORT
-                ).show()
-            } else {
-                backend.selectModel(id)
-                confirmChoice()
-                onDismiss()
-            }
-        }
-        val showPlan = !apiModelsOnly && (own.isNotEmpty() || models.isEmpty()) &&
-            (shownProvider.isEmpty() || shownProvider == OWN_MODELS)
-        val usage = if (showPlan) ai.antigem.ui.models.ModelUsage(L.codex.providers.chatgpt, windows) else null
-        val planHeader = if (chips.isNotEmpty() && ownShown.isNotEmpty()) 1 else 0
-        val ownIndex = ownShown.indexOfFirst { it.id == selected }
-        val selectedRow = if (ownIndex >= 0) planHeader + ownIndex else
-            selectedModelRow(custom.values, offset = planHeader + ownShown.size) { it.id == selected }
-        val notice = error != null
         ModelResults(
             if (selectedRow >= 0 && notice) selectedRow + 1 else selectedRow,
-            query, shownProvider, filters, usage
+            query, "", null, null
         ) {
             if (notice) item {
                 error?.let { Text(it, fontSize = 12.5.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 6.dp)) }
             }
-            if (query.isNotBlank() && ownShown.isEmpty() && custom.isEmpty()) item { NoModelMatches() }
-            if (planHeader == 1) {
-                item { ai.antigem.ui.models.QuotaGroupHeader(L.codex.providers.chatgpt, CodexAccent, ownShown.size, emptyList()) }
-            }
-            items(ownShown, key = { it.id }) { m ->
-                CodexModelRow(m, m.id == selected) { onPickModel(m.id) }
-            }
-            custom.forEach { (_, list) ->
-                val providerName = list.first().baseName
-                item(key = "provider:" + ai.antigem.data.agent.codex.codexProviderOf(list.first().id)) {
-                    Text(
-                        L.codex.providers.providerNameCountModels(providerName, list.size),
-                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CodexAccent,
-                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp, start = 4.dp)
-                    )
-                }
-                items(list, key = { it.id }) { m ->
-                    CodexModelRow(m, m.id == selected) { onPickModel(m.id) }
-                }
-            }
-        }
-    }
-}
-
-/** The model picker's chip of Codex's own models (no provider id has an underscore). */
-private const val OWN_MODELS = "_own"
-
-/** One model of the picker; [onPick] selects it. */
-@Composable
-private fun CodexModelRow(m: ai.antigem.domain.model.AiModel, isOn: Boolean, onPick: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (isOn) CodexAccent.copy(alpha = .11f) else Color.Transparent,
-        border = if (isOn) BorderStroke(1.dp, CodexAccent.copy(alpha = .32f)) else null,
-        // selectable: TalkBack says "Selected" / "Not selected" (same tap and ripple as clickable)
-        modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(RoundedCornerShape(14.dp)).selectable(selected = isOn, role = Role.RadioButton, onClick = onPick)
-    ) {
-        Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(m.displayName + if (m.isDefault) " · default" else "", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (m.description.isNotBlank()) Text(
-                    m.description, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), maxLines = 2, overflow = TextOverflow.Ellipsis
+            if (shownModels.isEmpty()) item { NoModelMatches() }
+            items(shownModels, key = { it.id }) { m ->
+                ai.antigem.ui.models.CleanVerticalModelRow(
+                    displayName = m.displayName.ifBlank { m.id },
+                    isSelected = m.id == selected,
+                    accent = CodexAccent,
+                    isFreeTier = m.id in freeIds,
+                    onClick = { onPickModel(m.id) }
                 )
             }
-            if (isOn) Icon(Icons.Outlined.Check, null, tint = CodexAccent, modifier = Modifier.size(20.dp))
         }
     }
 }

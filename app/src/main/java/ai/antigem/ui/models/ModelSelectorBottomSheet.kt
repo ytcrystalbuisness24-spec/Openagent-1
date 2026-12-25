@@ -83,67 +83,61 @@ fun AgyModelPicker(
         }
     }
 
-    val groups = remember(quotaSummary) { AgyQuotaGroups.groups(quotaSummary) }
+    val freeModels by ai.antigem.data.local.OpenagentFreeCliCatalog.mergedFreeModels.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        ai.antigem.data.local.OpenagentFreeCliCatalog.refreshKiloFreeModels()
+    }
     val families = remember(availableModels) { groupModelsByBaseName(availableModels) }
+    val freeAsEntries = remember(freeModels, families) {
+        val officialIds = families.flatMap { f -> f.variants.map { it.model.id } }.toSet()
+        freeModels.filter { it.id !in officialIds }
+    }
+    val term = query.trim()
+    val shownFamilies = remember(families, term) {
+        if (term.isEmpty()) families else families.filter { it.matchesSearch(term) }
+    }
+    val shownFree = remember(freeAsEntries, term) {
+        if (term.isEmpty()) freeAsEntries else freeAsEntries.filter {
+            it.name.contains(term, true) || it.id.contains(term, true)
+        }
+    }
     val current = remember(families, selectedModelId) {
         families.firstOrNull { family -> family.variants.any { it.model.id == selectedModelId } }
     }
     val active = current?.variants?.firstOrNull { it.model.id == selectedModelId }
     val currentLevel = active?.let { it.model.levelKey.ifBlank { it.tierLabel } }.orEmpty()
-    val sections = remember(groups, families, overrides) {
-        if (groups.isEmpty()) {
-            listOf(AgySection(null, families))
-        } else {
-            val byGroup = families.groupBy { AgyQuotaGroups.groupOf(it.variants.first().model, groups, overrides)?.id }
-            groups.mapNotNull { g -> byGroup[g.id]?.let { AgySection(g, it) } } +
-                listOfNotNull(byGroup[null]?.let { AgySection(null, it) })
+    val selectedRow = shownFamilies.indexOfFirst { it.baseId == current?.baseId }.let { idx ->
+        if (idx >= 0) idx else {
+            val fIdx = shownFree.indexOfFirst { it.id == selectedModelId }
+            if (fIdx >= 0) shownFamilies.size + fIdx else -1
         }
     }
-    val shown = remember(sections, query) {
-        val term = query.trim()
-        if (term.isEmpty()) sections else sections.mapNotNull { section ->
-            val matches = if (section.group?.title?.contains(term, true) == true) section.families
-                else section.families.filter { it.matchesSearch(term) }
-            if (matches.isEmpty()) null else section.copy(families = matches)
-        }
-    }
-    val quotaById = remember(quotas) { quotas.associateBy { it.modelId } }
-    val currentGroup = sections.firstOrNull { current != null && current in it.families }?.group
-    val summary = currentGroup?.takeIf { it.headerWindows.isNotEmpty() }?.let { ModelUsage(it.title, it.headerWindows) }
-        ?: quotaById[selectedModelId]?.let { ModelUsage(current?.baseName ?: L.claude.chatControls.usage, it.pickerWindows()) }
     ModelPickerPanel(
         agent = AgentKind.AGY, search = search,
-        detail = if (ai.antigem.data.agent.agy.AgyProvider.enabled()) L.agyProvider.active
-            else if (availableModels.isNotEmpty()) L.models.quotaGroupUi.countModels(families.size) else L.models.modelSelectorBottom.noModelsLoaded,
+        detail = L.models.quotaGroupUi.countModels(shownFamilies.size + shownFree.size),
         refreshing = isRefreshing,
         onRefresh = onRefresh
     ) {
-        val selectedRow = selectedModelRow(shown.map { it.families }) { it.baseId == current?.baseId }
-        ModelResults(selectedRow, query, "", null, summary) {
-            if (availableModels.isEmpty()) item("no_models") { NoModelsCard() }
-            if (availableModels.isNotEmpty() && shown.isEmpty()) item("empty") { NoModelMatches() }
-            shown.forEach { section ->
-                val accent = section.group?.let(::agyGroupColor) ?: AgyAccent
-                item(key = "h_${section.group?.id ?: "_none"}") {
-                    QuotaGroupHeader(
-                        title = section.group?.title ?: L.common.models,
-                        accent = accent,
-                        count = section.families.size,
-                        windows = section.group?.takeUnless { it.id == currentGroup?.id }?.headerWindows.orEmpty(),
-                        modifier = Modifier.animateItem()
-                    )
-                }
-                items(section.families, key = { "m_${it.baseId}" }) { family ->
-                    AgyModelCard(
-                        family = family,
-                        selectedModelId = selectedModelId,
-                        currentLevel = currentLevel,
-                        quotas = if (section.group == null && family != current) quotaById else emptyMap(),
-                        accent = accent,
-                        onSelect = pick,
-                        modifier = Modifier.padding(vertical = 1.dp).animateItem()
-                    )
-                }
+        ModelResults(selectedRow, query, "", null, null) {
+            if (shownFamilies.isEmpty() && shownFree.isEmpty()) item("empty") { NoModelMatches() }
+            items(shownFamilies, key = { "m_${it.baseId}" }) { family ->
+                val isActive = family.variants.any { it.model.id == selectedModelId }
+                val target = family.pickVariant(selectedModelId, currentLevel)
+                CleanVerticalModelRow(
+                    displayName = family.baseName,
+                    isSelected = isActive,
+                    accent = AgyAccent,
+                    onClick = { pick(target.model.id) }
+                )
+            }
+            items(shownFree, key = { "free_${it.id}" }) { entry ->
+                CleanVerticalModelRow(
+                    displayName = entry.name,
+                    isSelected = entry.id == selectedModelId,
+                    accent = AgyAccent,
+                    isFreeTier = true,
+                    onClick = { pick(entry.id) }
+                )
             }
         }
     }

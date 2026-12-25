@@ -49,7 +49,7 @@ jobs:
             keytool -genkeypair -v -keystore app/release.jks \
               -storepass 123456 -keypass 123456 -alias antigem \
               -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Openagent, OU=Mobile, O=HYPRON TECHNOLOGIES PVT LTD, L=Pune, ST=MH, C=IN"
+              -dname "CN=Openagent, OU=Mobile, O=Hypron Technologies, L=Pune, ST=MH, C=IN"
           fi
           keytool -list -v -keystore app/release.jks -storepass 123456 -alias antigem | grep -E "SHA1:|SHA256:" > sha_fingerprints.txt || true
 

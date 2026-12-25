@@ -14,17 +14,25 @@ import ai.antigem.ui.components.LocalTalkBackOn
 import ai.antigem.ui.components.RefreshIconButton
 import ai.antigem.ui.components.accent
 import ai.antigem.ui.components.label
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -209,4 +217,64 @@ private fun rememberModelListState(index: Int, query: String, provider: String, 
         }
     }
     return state
+}
+
+/**
+ * Shared vertical single-column row showing only the clean model name (and an optional compact Free pill),
+ * without technical provider IDs or clutter.
+ */
+@Composable
+internal fun CleanVerticalModelRow(
+    displayName: String,
+    isSelected: Boolean,
+    accent: Color,
+    isFreeTier: Boolean = false,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (isSelected) accent.copy(alpha = .11f) else Color.Transparent,
+        border = if (isSelected) BorderStroke(1.dp, accent.copy(alpha = .32f)) else null,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 1.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = displayName,
+                fontSize = 14.sp,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (isFreeTier) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = Color(0xFF10B981).copy(alpha = 0.14f),
+                    modifier = Modifier.padding(start = 8.dp)
+                ) {
+                    Text(
+                        text = "Free",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF10B981),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            if (isSelected) {
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.Outlined.Check, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
+            }
+        }
+    }
 }

@@ -155,10 +155,16 @@ internal fun AppInformation() {
                 ai.antigem.ui.components.AppIconImage(null, Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)))
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.app_name), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
-                    Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · HYPRON TECHNOLOGIES PVT LTD",
+                    Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ${ai.antigem.data.local.OpenagentFreeCliCatalog.COMPANY_NAME}",
                         fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            Text(
+                "Openagent provides 6 primary CLIs (Antigravity, Codex, Claude Code, OpenCode, Cursor CLI, DeepSeek Harness) powered by your official provider accounts, connected free-tier gateways (Kilo Gateway & Freebuff), and optional AES-256 BYOK keys. Each provider's official Terms & Privacy Policy govern requests routed through its endpoints.",
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .2f), thickness = .5.dp)
             Text(details.buildPackageInformation, Modifier.searchableSetting(SettingsSection.ABOUT,
                 L.settings.dialog.buildPackageInformation, keywords = "version application id architecture variant"),

@@ -82,30 +82,26 @@ fun AgentPicker(
     statusLabels: Map<AgentKind, String> = emptyMap(),
     onNewJarvisChat: (() -> Unit)? = null,
     onOpenCursorCli: (() -> Unit)? = null,
-    onOpenKiloCli: (() -> Unit)? = null,
-    onOpenFreebuffCli: (() -> Unit)? = null,
     onOpenAccountsHub: (() -> Unit)? = null,
     teamsSelected: Boolean = false,
     onOpenTeams: (() -> Unit)? = null
 ) {
-    val visibleAgents = AgentKind.entries.filter { it in agents }
+    // Only the 6 primary coding CLIs (Antigravity, Codex, Claude Code, OpenCode, Cursor CLI, DeepSeek Harness)
+    val visibleAgents = AgentKind.entries.filter { it in agents && it != AgentKind.LOCAL }
     if (ModernUi.compact) {
         CompactAgentPicker(
             selected, visibleAgents, statusColors, statusLabels, teamsSelected, onSelect, onNewJarvisChat,
             onOpenCursorCli, onOpenTeams, modifier,
-            onOpenKiloCli = onOpenKiloCli,
-            onOpenFreebuffCli = onOpenFreebuffCli,
             onOpenAccountsHub = onOpenAccountsHub
         )
         return
     }
     if (visibleAgents.size < 2 && onNewJarvisChat == null && onOpenCursorCli == null &&
-        onOpenKiloCli == null && onOpenFreebuffCli == null && onOpenAccountsHub == null && onOpenTeams == null) return
+        onOpenAccountsHub == null && onOpenTeams == null) return
     AgentIconRow(
         visibleAgents = visibleAgents, selected = selected, monochrome = ModernUi.monochromePicker,
         modifier = modifier, onSelect = onSelect, statusColors = statusColors, statusLabels = statusLabels,
         onNewJarvisChat = onNewJarvisChat, onOpenCursorCli = onOpenCursorCli,
-        onOpenKiloCli = onOpenKiloCli, onOpenFreebuffCli = onOpenFreebuffCli,
         onOpenAccountsHub = onOpenAccountsHub,
         teamsSelected = teamsSelected, onOpenTeams = onOpenTeams
     )
@@ -125,14 +121,11 @@ internal fun AgentIconRow(
     onOpenCursorCli: (() -> Unit)? = null,
     teamsSelected: Boolean = false,
     onOpenTeams: (() -> Unit)? = null,
-    onOpenKiloCli: (() -> Unit)? = null,
-    onOpenFreebuffCli: (() -> Unit)? = null,
     onOpenAccountsHub: (() -> Unit)? = null
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     val itemCount = visibleAgents.size + (if (onNewJarvisChat != null) 1 else 0) +
-        (if (onOpenCursorCli != null) 1 else 0) + (if (onOpenKiloCli != null) 1 else 0) +
-        (if (onOpenFreebuffCli != null) 1 else 0) + (if (onOpenAccountsHub != null) 1 else 0) +
+        (if (onOpenCursorCli != null) 1 else 0) + (if (onOpenAccountsHub != null) 1 else 0) +
         (if (onOpenTeams != null) 1 else 0)
     Row(
         modifier = modifier
@@ -165,38 +158,14 @@ internal fun AgentIconRow(
                 Icon(Icons.Outlined.Terminal, null, tint = accent, modifier = Modifier.size(24.dp))
             }
         }
-        if (onOpenKiloCli != null) {
-            val accent = if (monochrome) ink else Color(0xFF10B981)
-            ChatPickerBadge(
-                label = "Kilo Code",
-                background = pickerFill(accent, monochrome, selected = false),
-                modifier = Modifier
-                    .clickable(role = Role.Button, onClick = onOpenKiloCli)
-                    .semantics { contentDescription = "Open Kilo Code CLI in the in-app terminal" }
-            ) {
-                Icon(Icons.Outlined.Bolt, null, tint = accent, modifier = Modifier.size(24.dp))
-            }
-        }
-        if (onOpenFreebuffCli != null) {
-            val accent = if (monochrome) ink else Color(0xFF38BDF8)
-            ChatPickerBadge(
-                label = "Freebuff",
-                background = pickerFill(accent, monochrome, selected = false),
-                modifier = Modifier
-                    .clickable(role = Role.Button, onClick = onOpenFreebuffCli)
-                    .semantics { contentDescription = "Open Freebuff CLI in the in-app terminal" }
-            ) {
-                Icon(Icons.Outlined.Terminal, null, tint = accent, modifier = Modifier.size(24.dp))
-            }
-        }
         if (onOpenAccountsHub != null) {
             val accent = if (monochrome) ink else Color(0xFF818CF8)
             ChatPickerBadge(
-                label = "Accounts",
+                label = "Free Quotas",
                 background = pickerFill(accent, monochrome, selected = false),
                 modifier = Modifier
                     .clickable(role = Role.Button, onClick = onOpenAccountsHub)
-                    .semantics { contentDescription = "Sign In to All Accounts and API Keys" }
+                    .semantics { contentDescription = "Connected Free Quotas and Unified Sign-In" }
             ) {
                 Icon(Icons.Outlined.Key, null, tint = accent, modifier = Modifier.size(22.dp))
             }

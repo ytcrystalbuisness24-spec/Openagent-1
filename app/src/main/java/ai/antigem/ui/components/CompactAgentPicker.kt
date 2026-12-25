@@ -63,12 +63,10 @@ internal fun CompactAgentPicker(
     onOpenCursorCli: (() -> Unit)?,
     onOpenTeams: (() -> Unit)?,
     modifier: Modifier,
-    onOpenKiloCli: (() -> Unit)? = null,
-    onOpenFreebuffCli: (() -> Unit)? = null,
     onOpenAccountsHub: (() -> Unit)? = null
 ) {
     val choices = buildList {
-        agents.forEach { agent ->
+        agents.filter { it != AgentKind.LOCAL }.forEach { agent ->
             add(AgentChoice(
                 agent.name, agent.label(), selected == agent && !teamsSelected,
                 { AgentLogo(agent, Modifier.size(it.dp)) },
@@ -82,23 +80,9 @@ internal fun CompactAgentPicker(
                 pick = onOpenCursorCli
             ))
         }
-        if (onOpenKiloCli != null) {
-            add(AgentChoice(
-                "kilo-cli", "Kilo Code (@kilocode/cli)", false,
-                { Icon(Icons.Outlined.Bolt, null, Modifier.size(it.dp), tint = Color(0xFF10B981)) },
-                pick = onOpenKiloCli
-            ))
-        }
-        if (onOpenFreebuffCli != null) {
-            add(AgentChoice(
-                "freebuff-cli", "Freebuff CLI", false,
-                { Icon(Icons.Outlined.Terminal, null, Modifier.size(it.dp), tint = Color(0xFF38BDF8)) },
-                pick = onOpenFreebuffCli
-            ))
-        }
         if (onOpenAccountsHub != null) {
             add(AgentChoice(
-                "accounts-hub", "Sign In to All Accounts", false,
+                "accounts-hub", "Connected Free Quotas", false,
                 { Icon(Icons.Outlined.Key, null, Modifier.size(it.dp), tint = Color(0xFF818CF8)) },
                 pick = onOpenAccountsHub
             ))

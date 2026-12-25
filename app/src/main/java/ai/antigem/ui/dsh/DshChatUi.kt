@@ -453,6 +453,7 @@ fun DshBrowserDialog(backend: DshChatBackend, sessionId: String?, onDismiss: () 
 fun DshModelPicker(backend: DshChatBackend, onDismiss: () -> Unit) {
     val confirmChoice = ai.antigem.ui.components.rememberChatConfirmation()
     val models by backend.availableModels.collectAsState()
+    val freeModels by ai.antigem.data.local.OpenagentFreeCliCatalog.mergedFreeModels.collectAsState()
     val selected by backend.selectedModelId.collectAsState()
     val isRunning by backend.isCurrentChatActivelyRunning.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -461,62 +462,50 @@ fun DshModelPicker(backend: DshChatBackend, onDismiss: () -> Unit) {
     val live by backend.models.collectAsState()
     val search = rememberTextFieldState()
     val query = search.text.toString()
-    // the provider chip last picked ("" = All); a provider that is gone shows All
-    var filter by remember { mutableStateOf(backend.prefs.pickerProvider()) }
-    // the list comes from the running dsh: read it (starting dsh) when the picker opens without it
-    LaunchedEffect(Unit) { if (live.isEmpty()) backend.refreshModels() }
+    LaunchedEffect(Unit) {
+        ai.antigem.data.local.OpenagentFreeCliCatalog.refreshKiloFreeModels()
+        if (live.isEmpty()) backend.refreshModels()
+    }
+
+    val merged = remember(models, freeModels) {
+        ai.antigem.data.local.OpenagentFreeCliCatalog.mergeModelsForPicker(models, freeModels)
+    }
+    val freeIds = remember(freeModels) { freeModels.mapTo(HashSet()) { it.id } }
+    val term = query.trim()
+    val shown = remember(merged, term) {
+        if (term.isEmpty()) merged
+        else merged.filter { it.displayName.contains(term, true) || it.id.contains(term, true) }
+    }
+    val selectedRow = shown.indexOfFirst { it.id == selected }
+    val notice = error != null || (live.isEmpty() && refreshing)
 
     ModelPickerPanel(
         agent = AgentKind.DSH, search = search,
-        detail = if (models.isNotEmpty()) L.models.quotaGroupUi.countModels(models.size) else null,
+        detail = if (merged.isNotEmpty()) L.models.quotaGroupUi.countModels(shown.size) else null,
         refreshing = refreshing,
         onRefresh = { backend.refreshModels() }
     ) {
-        val byProvider = remember(models) { models.groupBy { DshPreferences.providerOf(it.id) } }
-        val chips = if (byProvider.size < 2) emptyList() else {
-            listOf(ai.antigem.ui.models.ProviderChip("", L.models.providerFilter.all, models.size)) +
-                byProvider.map { (id, list) -> ai.antigem.ui.models.ProviderChip(id, list.first().baseName.ifBlank { id }, list.size, list.any { it.id == selected }) }
-        }
-        val shownProvider = filter.takeIf { f -> chips.any { it.key == f } }.orEmpty()
-        val shown = remember(models, query, shownProvider) {
-            byProvider.filterKeys { shownProvider.isEmpty() || it == shownProvider }
-                .mapValues { (_, list) ->
-                    list.filter { m -> query.isBlank() || m.displayName.contains(query, true) || m.id.contains(query, true) || m.description.contains(query, true) }
-                }.filterValues { it.isNotEmpty() }
-        }
-        val filters: (@Composable () -> Unit)? = if (chips.isEmpty()) null else ({
-            ai.antigem.ui.models.ProviderFilterRow(chips, shownProvider, DshAccent) {
-                filter = it
-                backend.prefs.setPickerProvider(it)
-            }
-            Spacer(Modifier.height(8.dp))
-        })
-        val selectedRow = selectedModelRow(shown.values, headers = shown.size > 1 || chips.isEmpty()) { it.id == selected }
-        val notice = error != null || (live.isEmpty() && refreshing) || (models.isEmpty() && !refreshing)
         ModelResults(
             if (selectedRow >= 0 && notice) selectedRow + 1 else selectedRow,
-            query, shownProvider, filters
+            query, "", null, null
         ) {
             if (notice) item {
-                if (live.isEmpty() && refreshing) Text(L.dsh.chatUi.startingDeepseekHarnessToListIts, fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.padding(vertical = 4.dp))
-                error?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 6.dp)) }
-                if (models.isEmpty() && !refreshing) Text(
-                    L.dsh.chatUi.noModelsYetAddAProviders,
-                    fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp)
+                if (live.isEmpty() && refreshing) Text(
+                    L.dsh.chatUi.startingDeepseekHarnessToListIts,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(vertical = 4.dp)
                 )
+                error?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 6.dp)) }
             }
-            if (query.isNotBlank() && shown.isEmpty()) item { NoModelMatches() }
-            shown.forEach { (provider, list) ->
-                if (shown.size > 1 || chips.isEmpty()) item(key = "provider:$provider") {
-                    Text(
-                        "${list.first().baseName.ifBlank { provider }} · ${list.size}",
-                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = DshAccent,
-                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp, start = 4.dp)
-                    )
-                }
-                items(list, key = { it.id }) { m ->
-                    DshModelRow(m, m.id == selected) {
+            if (shown.isEmpty()) item { NoModelMatches() }
+            items(shown, key = { it.id }) { m ->
+                ai.antigem.ui.models.CleanVerticalModelRow(
+                    displayName = m.displayName.ifBlank { m.id },
+                    isSelected = m.id == selected,
+                    accent = DshAccent,
+                    isFreeTier = m.id in freeIds,
+                    onClick = {
                         if (isRunning) {
                             android.widget.Toast.makeText(
                                 context,
@@ -529,32 +518,7 @@ fun DshModelPicker(backend: DshChatBackend, onDismiss: () -> Unit) {
                             onDismiss()
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DshModelRow(m: AiModel, isOn: Boolean, onPick: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (isOn) DshAccent.copy(alpha = .11f) else Color.Transparent,
-        border = if (isOn) BorderStroke(1.dp, DshAccent.copy(alpha = .32f)) else null,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(RoundedCornerShape(14.dp)).selectable(selected = isOn, role = Role.RadioButton, onClick = onPick)
-    ) {
-        Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(m.displayName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    listOf(DshPreferences.modelOf(m.id).takeIf { it != m.displayName }, m.description.ifBlank { null }).filterNotNull().joinToString(" · "),
-                    fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
-            }
-            if (m.supportsImages == true) Icon(Icons.Outlined.Image, L.dsh.chatUi.readsImages, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), modifier = Modifier.size(16.dp))
-            if (isOn) {
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.Outlined.Check, null, tint = DshAccent, modifier = Modifier.size(20.dp))
             }
         }
     }
