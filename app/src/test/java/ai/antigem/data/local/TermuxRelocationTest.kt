@@ -103,7 +103,12 @@ class TermuxRelocationTest {
         )
         for ((name, text) in scripts) {
             val f = File(out, name).apply { writeText(text) }
-            for (shell in listOf("sh", "bash")) {
+            val shells = if (text.lineSequence().firstOrNull()?.endsWith("/bash") == true) {
+                listOf("bash")
+            } else {
+                listOf("sh", "bash")
+            }
+            for (shell in shells) {
                 val p = ProcessBuilder(shell, "-n", f.absolutePath).redirectErrorStream(true).start()
                 val msg = p.inputStream.bufferedReader().readText()
                 assertEquals("$shell -n $name: $msg", 0, p.waitFor())

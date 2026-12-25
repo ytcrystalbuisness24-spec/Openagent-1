@@ -68,16 +68,42 @@ jobs:
           cp app/release.jks ci-out/openagent-release.jks
           VERSION_NAME=$(python3 scripts/release_version.py name)
           VERSION_CODE=$(python3 scripts/release_version.py code)
+          DEBUG_SIZE=$(stat -c%s ci-out/app-debug.apk)
+          REL_SIZE=$(stat -c%s ci-out/app-release.apk)
           AAB_SIZE=$(stat -c%s ci-out/app-release.aab)
+          ZIPALIGN=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name zipalign 2>/dev/null | sort -V | tail -n1)
+          ZIPALIGN_16K="unavailable"
+          if [ -n "$ZIPALIGN" ] && [ -x "$ZIPALIGN" ]; then
+            if "$ZIPALIGN" -c -P 16 4 ci-out/app-release.apk >/dev/null 2>&1; then
+              ZIPALIGN_16K="PASS (16 KB page aligned)"
+            else
+              ZIPALIGN_16K="FAIL"
+            fi
+          fi
+          mkdir -p /tmp/apk-so-check
+          unzip -q -o ci-out/app-release.apk "lib/arm64-v8a/*.so" -d /tmp/apk-so-check || true
+          ELF_BAD=0
+          for so in /tmp/apk-so-check/lib/arm64-v8a/*.so; do
+            [ -f "$so" ] || continue
+            align=$(readelf -lW "$so" 2>/dev/null | awk '/LOAD/{print $NF}' | sort -u | tr '\n' ' ')
+            echo "ELF LOAD align $(basename "$so"): $align" >> ci-out/elf-align.txt
+            if ! readelf -lW "$so" 2>/dev/null | awk '/LOAD/{print $NF}' | grep -qE "0x4000|0x10000"; then
+              ELF_BAD=1
+            fi
+          done
           {
             echo "App: Openagent (ai.openagt)"
             echo "Version: $VERSION_NAME ($VERSION_CODE)"
+            echo "Debug APK Size: $DEBUG_SIZE bytes"
             echo "Debug APK SHA-256: $(sha256sum ci-out/app-debug.apk | awk '{print $1}')"
+            echo "Release APK Size: $REL_SIZE bytes"
             echo "Release APK SHA-256: $(sha256sum ci-out/app-release.apk | awk '{print $1}')"
             echo "Release AAB Size: $AAB_SIZE bytes"
             echo "Release AAB SHA-256: $(sha256sum ci-out/app-release.aab | awk '{print $1}')"
+            echo "16 KB zipalign: $ZIPALIGN_16K (ELF_BAD=$ELF_BAD)"
           } > ci-out/release-info.txt
           cat ci-out/release-info.txt
+          cat ci-out/elf-align.txt || true
 
       - name: Upload built APK, AAB, and info artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
