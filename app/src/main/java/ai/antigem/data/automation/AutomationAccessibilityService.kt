@@ -34,6 +34,12 @@ class AutomationAccessibilityService : AccessibilityService() {
     private val lastEventAtOn = java.util.concurrent.ConcurrentHashMap<Int, Long>()
     private val foregroundOn = java.util.concurrent.ConcurrentHashMap<Int, String>()
 
+    fun blockedFinancialPackage(displayId: Int): String? {
+        val activePackage = if (displayId == Display.DEFAULT_DISPLAY) rootInActiveWindow?.packageName?.toString() else null
+        return FinancialAppBlocklist.blockedPackage(activePackage)
+            ?: FinancialAppBlocklist.blockedPackage(foregroundPackage(displayId))
+    }
+
     fun lastEventAt(displayId: Int): Long =
         if (displayId == Display.DEFAULT_DISPLAY || Build.VERSION.SDK_INT < 33) lastEventAt else lastEventAtOn[displayId] ?: 0L
 
@@ -42,6 +48,7 @@ class AutomationAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         instance = this
+        rootInActiveWindow?.packageName?.toString()?.let { foregroundPackage = it }
         PetFloating.attach(this)
     }
 
@@ -51,12 +58,16 @@ class AutomationAccessibilityService : AccessibilityService() {
         val display = if (Build.VERSION.SDK_INT >= 33) event.displayId else Display.DEFAULT_DISPLAY
         if (display != Display.DEFAULT_DISPLAY && display >= 0) {
             lastEventAtOn[display] = now
-            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) event.packageName?.toString()?.let { foregroundOn[display] = it }
+            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                event.packageName?.toString()?.takeUnless { FinancialAppBlocklist.isOverlayPackage(it) }
+                    ?.let { foregroundOn[display] = it }
+            }
             return
         }
         lastEventAt = now
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            event.packageName?.toString()?.let { foregroundPackage = it }
+            event.packageName?.toString()?.takeUnless { FinancialAppBlocklist.isOverlayPackage(it) }
+                ?.let { foregroundPackage = it }
             event.className?.toString()?.let { foregroundClass = it }
         }
     }
@@ -73,15 +84,18 @@ class AutomationAccessibilityService : AccessibilityService() {
         return super.onUnbind(intent)
     }
 
-    suspend fun gesture(path: Path, durationMs: Long, displayId: Int = Display.DEFAULT_DISPLAY): Boolean = suspendCancellableCoroutine { cont ->
-        val stroke = GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(1, 60_000))
-        val builder = GestureDescription.Builder().addStroke(stroke)
-        if (displayId != Display.DEFAULT_DISPLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) builder.setDisplayId(displayId)
-        val dispatched = dispatchGesture(builder.build(), object : GestureResultCallback() {
-            override fun onCompleted(gestureDescription: GestureDescription?) { if (cont.isActive) cont.resume(true) }
-            override fun onCancelled(gestureDescription: GestureDescription?) { if (cont.isActive) cont.resume(false) }
-        }, null)
-        if (!dispatched && cont.isActive) cont.resume(false)
+    suspend fun gesture(path: Path, durationMs: Long, displayId: Int = Display.DEFAULT_DISPLAY): Boolean {
+        if (blockedFinancialPackage(displayId) != null) return false
+        return suspendCancellableCoroutine { cont ->
+            val stroke = GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(1, 60_000))
+            val builder = GestureDescription.Builder().addStroke(stroke)
+            if (displayId != Display.DEFAULT_DISPLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) builder.setDisplayId(displayId)
+            val dispatched = dispatchGesture(builder.build(), object : GestureResultCallback() {
+                override fun onCompleted(gestureDescription: GestureDescription?) { if (cont.isActive) cont.resume(true) }
+                override fun onCancelled(gestureDescription: GestureDescription?) { if (cont.isActive) cont.resume(false) }
+            }, null)
+            if (!dispatched && cont.isActive) cont.resume(false)
+        }
     }
 
     /** Waits until no screen change has arrived on [displayId] for [quietMs], at most [maxMs]. */
@@ -93,6 +107,9 @@ class AutomationAccessibilityService : AccessibilityService() {
 
     @RequiresApi(Build.VERSION_CODES.R)
     suspend fun screenshot(displayId: Int = Display.DEFAULT_DISPLAY): Result<Bitmap> {
+        blockedFinancialPackage(displayId)?.let {
+            return Result.failure(SecurityException("Screen capture is blocked while $it is in the foreground."))
+        }
         repeat(3) { attempt ->
             val result = suspendCancellableCoroutine<Result<Bitmap>> { cont ->
                 takeScreenshot(displayId, mainExecutor, object : TakeScreenshotCallback {
@@ -100,7 +117,17 @@ class AutomationAccessibilityService : AccessibilityService() {
                         val buffer = screenshot.hardwareBuffer
                         val bitmap = Bitmap.wrapHardwareBuffer(buffer, screenshot.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false)
                         buffer.close()
-                        if (cont.isActive) cont.resume(bitmap?.let { Result.success(it) } ?: Result.failure(IllegalStateException("empty screenshot")))
+                        if (!cont.isActive) {
+                            bitmap?.recycle()
+                            return
+                        }
+                        val financialPackage = blockedFinancialPackage(displayId)
+                        if (financialPackage != null) {
+                            bitmap?.recycle()
+                            cont.resume(Result.failure(SecurityException("Screen capture is blocked while $financialPackage is in the foreground.")))
+                            return
+                        }
+                        cont.resume(bitmap?.let { Result.success(it) } ?: Result.failure(IllegalStateException("empty screenshot")))
                     }
                     override fun onFailure(errorCode: Int) {
                         if (cont.isActive) cont.resume(Result.failure(ScreenshotError(errorCode)))

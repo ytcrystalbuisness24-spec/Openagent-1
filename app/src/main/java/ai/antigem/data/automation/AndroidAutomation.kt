@@ -269,10 +269,15 @@ object AndroidAutomation {
      * trees and waits would otherwise read the Private Space half, and taps, keys, intents or shell commands could work it.
      */
     private val allowedWhilePrivateSpace = setOf("android_get_status", "android_get_device_info", "android_version", "android_list_apps")
+    private val allowedWhileFinancialApp = setOf("android_get_status", "android_get_device_info", "android_version", "android_list_apps")
 
     suspend fun call(context: Context, name: String, args: JSONObject): JSONObject {
         notReadyMessage(context)?.let { return error(it) }
         val svc = AutomationAccessibilityService.instance ?: return error(notReadyMessage(context) ?: "Accessibility service not running")
+        val financialPackageOnMain = svc.blockedFinancialPackage(Display.DEFAULT_DISPLAY)
+        if (financialPackageOnMain != null && name !in allowedWhileFinancialApp) {
+            return error("Screen reading and automation are blocked while $financialPackageOnMain is in the foreground.")
+        }
         // AntiGem's Private Space on screen (on its own or beside another app): tools may not read, picture or work the screen
         if (name !in allowedWhilePrivateSpace && ai.antigem.data.privatespace.PrivateSpace.pageOpen) {
             return error("AntiGem's Private Space is open on screen (maybe beside another app). While it is visible, phone-control tools can't read, capture or control the screen or run shell commands. Ask the user to leave the Private Space page first.")
@@ -287,6 +292,10 @@ object AndroidAutomation {
             VScreen.markUsed()
             Target(s.displayId)
         } else MAIN
+        val financialPackage = svc.blockedFinancialPackage(t.displayId)
+        if (financialPackage != null && name !in allowedWhileFinancialApp) {
+            return error("Screen reading and automation are blocked while $financialPackage is in the foreground.")
+        }
         return runCatching {
             when (name) {
                 "android_get_status" -> status(context, svc)

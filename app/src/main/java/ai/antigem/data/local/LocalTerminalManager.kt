@@ -1681,6 +1681,32 @@ object LocalTerminalManager {
         }
     }
 
+    fun createCursorCliSession(context: Context) {
+        val app = context.applicationContext
+        managerScope.launch {
+            opening.withLock {
+                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
+                    android.widget.Toast.makeText(
+                        app,
+                        "Set up In-App Linux before launching Cursor CLI.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    return@withLock
+                }
+                openLocalSession(
+                    context = app,
+                    workingDir = null,
+                    forceShell = "bash",
+                    initialCommand = CursorCliLauncher.command,
+                    sessionTitle = CursorCliLauncher.TITLE,
+                    startup = null,
+                    preferredShell = TerminalShell.BASH,
+                    forceTermux = true
+                )
+            }
+        }
+    }
+
     enum class AlternateSession { BASH, LOCAL_TERMUX }
 
     // Use the configured destination, even when a phone tab is currently selected.

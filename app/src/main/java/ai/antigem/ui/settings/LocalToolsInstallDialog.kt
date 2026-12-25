@@ -38,12 +38,16 @@ import kotlinx.coroutines.launch
 fun LocalToolsInstallDialog(
     authPreferences: AuthPreferences,
     onOpenTerminal: () -> Unit = {},
+    onSetupComplete: (() -> Unit)? = null,
     fromSettings: Boolean = false,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     val state by Environment.installerState.collectAsState()
     val logs by Environment.installerLogs.collectAsState()
+    LaunchedEffect(state) {
+        if (state is LocalInstallerState.Success) onSetupComplete?.invoke()
+    }
     val previous = Environment.retrySource.takeUnless { state is LocalInstallerState.Idle }
     var source by rememberSaveable { mutableIntStateOf(when (previous) {
         is BootstrapSource.LocalZipUri -> 2
