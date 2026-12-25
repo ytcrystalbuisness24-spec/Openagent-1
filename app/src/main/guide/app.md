@@ -1,4 +1,4 @@
-# Using AntiGem for Android
+# Using Openagent for Android
 
 ## Getting around
 Open the sidebar from chat to see conversation history. The gear opens Settings. Use search there to find a page or jump to a particular control. Search follows the app language. The reference uses English. A result may point to a prerequisite when a feature is off.
@@ -26,8 +26,8 @@ To remove a shortcut, long-press the chat in the sidebar or open its three-dot m
 Open Settings → Chat & navigation → Bottom navigation → Pinned pages and chats. Drag a handle to move a shortcut among the pages. Tap its icon to change it. Uncheck the chat to remove just the shortcut. Chats do not count toward the three required pages.
 
 ## Battery and background work
-During setup, **Allow unrestricted battery use** is optional. Later, open Settings → Battery & background → Manage battery optimization. Approve Android’s request or select AntiGem in the system list. To undo it, return there, select AntiGem and enable optimization. Device administrator protection is separate.
-If a reply stalls when you switch apps, also check AntiGem’s app info under Battery or Background power. On vivo, look for **Allow high background power consumption**. Settings → About & help → Troubleshoot offers the battery request when agents run on this phone. A connection abort can also come from a VPN or network change.
+During setup, **Allow unrestricted battery use** is optional. Later, open Settings → Battery & background → Manage battery optimization. Approve Android’s request or select Openagent in the system list. To undo it, return there, select Openagent and enable optimization. Device administrator protection is separate.
+If a reply stalls when you switch apps, also check Openagent’s app info under Battery or Background power. On vivo, look for **Allow high background power consumption**. Settings → About & help → Troubleshoot offers the battery request when agents run on this phone. A connection abort can also come from a VPN or network change.
 
 **Keep working with the screen off** gives agent replies, Teams work, on-device generation, Jarvis tasks and Read Aloud a CPU wake lock when you switch apps or lock the phone. **Keep the screen on during work** controls the visible display separately. Automatic timeout defaults to 10 minutes. The display timer starts when work begins. The background timer starts the first time you leave or lock the screen. Returning to the same work does not reset either timer. Finishing work or pausing reading releases its request.
 For longer work, use **Hold a manual CPU wake lock**, **Acquire wakelock** in the ongoing notification or `termux-wake-lock`. Release it there or use `termux-wake-unlock`. The manual timeout defaults to one hour. Releasing a manual lock leaves independent work running. Both timeouts allow 1 minute to 24 hours. Use the minus and plus buttons for exact minutes. Confirm the battery cost above two hours.
@@ -47,7 +47,7 @@ Check **Failed** for tool errors and commands left unresolved at the end of a re
 
 ## Chat wallpaper
 Chat starts with no wallpaper. Open Settings → Appearance → Chat wallpaper and scroll below Fade. Tap a scene to apply it immediately. The selected scene has a checkmark. Choose None for a plain chat or Follow light and dark mode for Mountain Mist in light mode and Nebula in dark mode.
-Use Choose picture to pick a photo. AntiGem keeps a local copy that you can select again with My picture. Adjust Fade below the preview to make text easier to read. Photos and built-in scenes have separate fade settings. Soften the picture blurs the whole photo. For blur behind the chat controls, use Settings → Appearance → Glass & motion → Glass effects on a supported device.
+Use Choose picture to pick a photo. Openagent keeps a local copy that you can select again with My picture. Adjust Fade below the preview to make text easier to read. Photos and built-in scenes have separate fade settings. Soften the picture blurs the whole photo. For blur behind the chat controls, use Settings → Appearance → Glass & motion → Glass effects on a supported device.
 
 ## Menu expansion
 
@@ -61,7 +61,7 @@ Open Settings → Appearance → Pets → Customize. Under **Try action**, tap a
 Start a new chat with the new conversation button or the sidebar. Choose the agent before sending the first message. A conversation keeps its agent. To enable a missing one, open Settings → Agents → Manage agents. Open Settings → Chat & navigation → Agent picker. Choose **Compact** for a menu or **Icon row** to switch agents directly. Swipe the row sideways for more agents. Turn on **Use color in the icon row** for full-color agent badges. The Compact menu always uses color. The examples show both layouts without switching your chat. Status dots keep their colors in either style.
 Choose the project from the header before starting. In an existing chat the project row can show status instead. Changing a folder in the editor does not move a running conversation. Check the project and execution host before suggesting file paths.
 
-Choose **Cursor CLI** in the new-chat agent picker to open the official Cursor CLI in AntiGem's private Linux terminal. If In-App Linux is not set up, finish its setup when prompted; the CLI then installs on first launch. Sign in from the terminal using Cursor's official flow. To use an API key instead, save `CURSOR_API_KEY` under Settings → Agents → Environment variables → Add variable, with Global scope, then reopen the terminal.
+Choose **Cursor CLI** in the new-chat agent picker to open the official Cursor CLI in Openagent's private Linux terminal. If In-App Linux is not set up, finish its setup when prompted; the CLI then installs on first launch. Sign in from the terminal using Cursor's official flow. To use an API key instead, save `CURSOR_API_KEY` under Settings → Agents → Environment variables → Add variable, with Global scope, then reopen the terminal.
 
 ## Sidebar filters and chat details
 Open Settings → Chat & navigation → Sidebar. Turn on **Show agent filter row** to tap an agent directly. The icons start in monochrome. Turn on **Use color in the agent filter row** to show agent colors. Swipe the row to see more agents. The first icon restores **All chats** and keeps the current project filter. The dropdown still includes workspace grouping and archived chats.
@@ -103,26 +103,26 @@ Changing, deleting or making the original variable private leaves saved MCP copi
 
 ## When environment changes take effect
 Running processes keep their old values. Open a new terminal, start a new run or restart the affected agent. For an MCP server, first update the copied value in its configuration and save. Restart the MCP server if it still uses the old value.
-If old values persist, finish active work first. In the chat sidebar, tap Options → Exit App. If shown, select Also stop the Ubuntu chroot so its agents stop too. Confirm Exit App and reopen AntiGem. Switching apps leaves background processes running.
+If old values persist, finish active work first. In the chat sidebar, tap Options → Exit App. If shown, select Also stop the Ubuntu chroot so its agents stop too. Confirm Exit App and reopen Openagent. Switching apps leaves background processes running.
 
 ## Check for app updates
-Open Settings → About & help → Updates and tap **Check for Updates**. AntiGem reads the published release list. Tap **Update** to download the APK for your installed build. AntiGem checks its size and checksum before opening the Android installer.
+Open Settings → About & help → Updates and tap **Check for Updates**. Openagent reads the published release list. Tap **Update** to download the APK for your installed build. Openagent checks its size and checksum before opening the Android installer.
 
-If the download does not match the published APK, AntiGem discards the file. Check for updates again before retrying. If a release has just appeared on GitHub, allow time for all three APKs to finish uploading and the release list to refresh.
+If the download does not match the published APK, Openagent discards the file. Check for updates again before retrying. If a release has just appeared on GitHub, allow time for all three APKs to finish uploading and the release list to refresh.
 
 ## Choose beta app updates
 Open Settings → About & help → Updates. Turn on **Get beta updates** for the current release cycle or **Always get beta updates** to stay on the beta channel across stable releases. Tap **Turn on** to confirm and check for an update. Tapping outside the dialog leaves it open.
 
-While running a beta, you must update to continue when AntiGem finds a newer compatible beta or stable release. Tap **Update** and confirm installation in Android. A stable installation keeps its usual update rules even when you opt into beta offers.
+While running a beta, you must update to continue when Openagent finds a newer compatible beta or stable release. Tap **Update** and confirm installation in Android. A stable installation keeps its usual update rules even when you opt into beta offers.
 
 Turning off **Always get beta updates** keeps the temporary setting on until the next stable release. On a stable build, you can also turn off **Get beta updates** immediately. On an installed beta, wait for the next stable release to switch back without losing data. Alpha builds hide both switches.
 
 ## Check for agent updates
 Open Settings → Agents → Agent updates or Settings → About & help → Updates. Automatic checks are on by default and repeat every 30 days. Select which agents to check, change **Check every (days)** to any number from 1 to 365, or turn off **Automatically check for agent updates**. Tap **Check agents now** for a manual check. Each phone environment and server has its own settings. Manage a connected computer’s agents on that computer.
 
-Automatic checks start no earlier than two minutes after launch while AntiGem is open, connected and idle. Checks read versions only. When updates are available, review the device and versions, select agents and tap **Update selected**. **Later** waits until the next scheduled check. **Skip these versions** hides those releases from automatic reminders. A manual check still shows them. Finish active work first. Antigravity updates restart the server.
+Automatic checks start no earlier than two minutes after launch while Openagent is open, connected and idle. Checks read versions only. When updates are available, review the device and versions, select agents and tap **Update selected**. **Later** waits until the next scheduled check. **Skip these versions** hides those releases from automatic reminders. A manual check still shows them. Finish active work first. Antigravity updates restart the server.
 
-For one agent, open its CLI settings and tap **Check for updates**. If a newer compatible release is available, tap **Update**, then **Update selected**. DeepSeek Harness uses the version supported by AntiGem. Use **Repair DeepSeek Harness** to repair the supported installation. Termux checks the local Codex package list, which can be out of date. If checks report an old IDE bridge, update the bridge first.
+For one agent, open its CLI settings and tap **Check for updates**. If a newer compatible release is available, tap **Update**, then **Update selected**. DeepSeek Harness uses the version supported by Openagent. Use **Repair DeepSeek Harness** to repair the supported installation. Termux checks the local Codex package list, which can be out of date. If checks report an old IDE bridge, update the bridge first.
 
 ## Codex cannot find OpenSSL on this phone
 If Codex runs in Termux and reports a missing `libssl.so.4` or `libcrypto.so.4`, open Settings → Agents → Codex → Account & CLI and tap **Refresh and update Codex and OpenSSL**. This requests both OpenSSL and Codex even if Codex is already current. You can also run `pkg install openssl codex` in the phone's Termux terminal.
@@ -139,7 +139,7 @@ Use Next page and Previous page to move through results. In Marketplaces, expand
 
 ## Skills, slash commands, plugins and MCP
 A skill supplies instructions. An MCP server exposes tools. A plugin can bundle capabilities. Installing a skill alone cannot grant camera, filesystem, browser or shell access.
-Type / at the start of a message. For help with the app, tap /antigem at the top of the list and enter your question. Browse the sections below for the active agent's commands, skills and app shortcuts, or continue typing a name to search across sections. Exact names appear first. Use /plu: to browse enabled AntiGem plugins and their skills. Manage text expansions under Settings → Extensions → Custom commands.
+Type / at the start of a message. For help with the app, tap /antigem at the top of the list and enter your question. Browse the sections below for the active agent's commands, skills and app shortcuts, or continue typing a name to search across sections. Exact names appear first. Use /plu: to browse enabled Openagent plugins and their skills. Manage text expansions under Settings → Extensions → Custom commands.
 If a tool is missing, check the active agent's MCP page, whether the server is enabled and connected, and any required Android permission. Refresh tools or start a fresh chat after setup if needed. A browser tool controls the supported browser. Android Automation controls the phone through separate permissions.
 Android Automation refuses screen reading, gestures and shell tools while a recognized banking, UPI, payment or finance app is in the foreground. This safety block is automatic and cannot be overridden by an agent.
 Jarvis voice and text chats can use Android Automation after it is explicitly set up under Settings → Device tools → Android Automation. Permissions are not requested on cold launch. Voice control also needs Jarvis set up with an agent and microphone access in its setup flow.
@@ -155,17 +155,17 @@ Settings → Extensions → Agent tools groups shortcuts by enabled agent. Use i
 Open Settings → Terminal → Startup commands → Add command, or tap Edit on an existing command. Check where new tabs open. Enter the command as you would type it in Terminal and optionally name the tab. Set Start after (seconds), leave Run on startup on and tap Save. Use environment variables for secrets. Commands follow the current terminal connection, including SSH.
 Each delay counts from the next fresh app launch. The default is 3 seconds. Enter 0 to open a tab immediately. With delays of 3 and 10 seconds, the second tab is due 10 seconds after startup. Shell setup or SSH can take additional time.
 Each enabled command gets its own interactive tab. Returning to the app or rotating the phone does not start another copy. Open Terminal to see the output, answer a prompt or press Ctrl+C. Turning a command off or deleting it leaves an open tab alone.
-An SSH startup tab can survive in tmux. AntiGem reconnects to an existing tab without sending the command again. Close that tab in Terminal to allow a fresh run on the next start.
+An SSH startup tab can survive in tmux. Openagent reconnects to an existing tab without sending the command again. Close that tab in Terminal to allow a fresh run on the next start.
 
 ## Choose a default shell
 Open **Settings → Terminal → Default shell**. Set **Local shell** for Termux and Ubuntu, and **Server & SSH shell** for servers, SSH and connected PCs with terminal access. Both choices are available in either mode. Choose **System default**, **Bash**, **Zsh**, **Fish** or **Nushell (nu)**. Each selection saves immediately.
 
-Open a new tab to use the selection. If the shell is missing on that device, AntiGem keeps your choice and opens the default shell. Install the shell there and open another tab to try again. Existing tabs, restored tmux windows and startup commands keep their previous behavior.
+Open a new tab to use the selection. If the shell is missing on that device, Openagent keeps your choice and opens the default shell. Install the shell there and open another tab to try again. Existing tabs, restored tmux windows and startup commands keep their previous behavior.
 
 ## Open local Termux alongside SSH
 In Terminal, swipe in from the left to open the sessions drawer. Tap **+** for the configured connection. When using SSH or a server, long-press **+** to open a tab marked **Termux** on this phone. You can also long-press **New Session** in the floating tab menu. Tap **+** again for another remote session. The agent connection stays the same.
 
-The local shortcut requires a 64-bit capable phone with AntiGem’s Termux setup complete. When using Termux as the default, long-press **+** for Bash.
+The local shortcut requires a 64-bit capable phone with Openagent’s Termux setup complete. When using Termux as the default, long-press **+** for Bash.
 
 ## Files, IDE, terminal and Run
 Use Files to browse folders and the IDE to edit a project, search files and review Git changes. Save editor buffers before comparing them with on-disk results. Run keeps a folder's commands and output together. For an interactive shell use Terminal.
@@ -174,11 +174,11 @@ To work with an existing PC session, use Settings → Connections → Connect to
 Check Git identity and account sign-in separately. A successful sign-in does not select a repository, branch or commit author. Review the diff before committing, especially when the agent and editor have both modified a file.
 
 ## Termux package configuration prompts
-In AntiGem’s built-in Termux environment, an agent or script running `pkg install -y` without terminal input uses dpkg’s default for changed configuration files. If there is no default, it keeps the current file. Explicit configuration choices take precedence.
+In Openagent’s built-in Termux environment, an agent or script running `pkg install -y` without terminal input uses dpkg’s default for changed configuration files. If there is no default, it keeps the current file. Explicit configuration choices take precedence.
 To review a configuration change yourself, run the install in **Terminal**. If dpkg asks which version to keep, press Enter to accept the displayed default.
 
 ## Storage Analyzer
-Open Files → Places → Storage Analyzer or Settings → Data & recovery → Storage Analyzer. Check the selected machine before starting. Files → More → Analyze this folder follows the current tab. Pick AntiGem · Termux, Internal storage or a mounted SD card to inspect this phone. Grant All files access when Android asks for shared storage.
+Open Files → Places → Storage Analyzer or Settings → Data & recovery → Storage Analyzer. Check the selected machine before starting. Files → More → Analyze this folder follows the current tab. Pick Openagent · Termux, Internal storage or a mounted SD card to inspect this phone. Grant All files access when Android asks for shared storage.
 When using Ubuntu, a connected PC or a server, select that host to inspect its storage. Ubuntu skips virtual filesystems and mounted phone folders. PC and server scans start in the host’s home folder. You can also analyze a configured project or workspace. Only unprotected items in the host’s home folder can be removed. If the bridge is outdated, update and restart it on that machine. After switching machines or reconnecting, refresh Files and select the items again.
 Tap a category, a folder or a block in Storage map. Largest files, Largest folders and the map show ranked subsets. Show in Files opens the folder. Space on disk counts linked copies once. Inaccessible folders can make a scan partial. Cancel stops the scan. Refresh starts a new one.
 Open What grew after another complete scan of the same location. To collect daily comparisons on this phone, turn on Scan this location daily while idle and charging in that location’s Overview. Review Cleanup suggestions before selecting files. Dependencies and caches can require downloads or a rebuild.
@@ -187,15 +187,15 @@ For Termux, open Installed packages. Clear package downloads removes cached arch
 ## Recycle bin
 Long press an item in Files or Storage Analyzer, select items and tap Delete. Save open edits and stop work using the files. Move to Recycle bin keeps the items on the same drive. It does not free space. Tap Undo after the move or open Files → Places → Recycle bin and select items to Restore. If the original folder is missing or a name is taken, use Restore to… and pick another folder on the same drive.
 Ubuntu, each connected PC and each server have separate bins. Reconnect to the same machine and open its Recycle bin to recover files. Items there stay until you restore them or empty that bin.
-For phone storage, reconnect removable drives to access their items. The phone bin defaults to 30 days. Choose 7, 15 or 30 days or Never. The choice applies to existing items too. Empty Recycle bin affects all listed items in the current bin. Restore shared files before clearing AntiGem data or uninstalling. Delete permanently skips recovery. A failed move never switches to permanent deletion. Files removed by terminal commands, remote tools or other apps bypass this bin.
+For phone storage, reconnect removable drives to access their items. The phone bin defaults to 30 days. Choose 7, 15 or 30 days or Never. The choice applies to existing items too. Empty Recycle bin affects all listed items in the current bin. Restore shared files before clearing Openagent data or uninstalling. Delete permanently skips recovery. A failed move never switches to permanent deletion. Files removed by terminal commands, remote tools or other apps bypass this bin.
 
 ## Android device tools
 Open Settings → Device tools for ADB Connect, Android Automation, Android Development, Network Interceptor and REA. Availability depends on the build and device. ADB Connect concerns shell access. Android Automation has its own permission and setup steps. Prefer the least access required for the task.
 Android Development concerns building apps. REA handles inspection of app packages. Network Interceptor concerns traffic inspection. Captures can contain private data. Avoid asking for unredacted captures, tokens or logs.
 
 ## Network Interceptor after an update
-If you see “Unknown option: serve”, update AntiGem and open Settings → Device tools → Network Interceptor. Tap Download, Start engine or Try again, whichever appears. At startup AntiGem checks the engine and replaces an outdated or damaged copy. A download may require internet access. You can keep your app data.
-In AntiGem's terminal, the engine command is `antigem-netcap`. Another package can provide `netcap`.
+If you see “Unknown option: serve”, update Openagent and open Settings → Device tools → Network Interceptor. Tap Download, Start engine or Try again, whichever appears. At startup Openagent checks the engine and replaces an outdated or damaged copy. A download may require internet access. You can keep your app data.
+In Openagent's terminal, the engine command is `antigem-netcap`. Another package can provide `netcap`.
 
 ## Show or hide the Mini Apps developer menu
 Open **Mini Apps** from the chat drawer and tap `</>`. With **Developer mode** on, turn on **Floating developer menu** to show a draggable `</>` button in development apps. Tap it for **Console**, **Reload** and other tools. Turn the switch off to hide the button while keeping Developer mode on. It starts hidden and never appears in signed apps.

@@ -142,8 +142,12 @@ internal fun AppInformation() {
     val colors = homeAccents()
     fun link(title: String, url: String, icon: androidx.compose.ui.graphics.vector.ImageVector) =
         SettingsRowItem(icon, colors[0], title) {
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                .onFailure { Toast.makeText(context, details.pageUnavailable, Toast.LENGTH_SHORT).show() }
+            if (url.startsWith("mailto:", ignoreCase = true)) {
+                runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(url))) }
+                    .onFailure { Toast.makeText(context, details.pageUnavailable, Toast.LENGTH_SHORT).show() }
+            } else {
+                ai.antigem.data.local.OpenagentFreeCliCatalog.openUrlInAppBrowser(context, url)
+            }
         }
     ConnectionColumn {
         ConnectionCard {
@@ -151,8 +155,8 @@ internal fun AppInformation() {
                 ai.antigem.ui.components.AppIconImage(null, Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)))
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.app_name), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
-                    Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                        fontSize = 12.5.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · HYPRON TECHNOLOGIES PVT LTD",
+                        fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .2f), thickness = .5.dp)
@@ -202,14 +206,19 @@ internal fun AppInformation() {
             SettingsDetailRow(details.nativeArchitecture, Build.SUPPORTED_ABIS.firstOrNull() ?: BuildConfig.TARGET_ABI,
                 Modifier.searchableSetting(SettingsSection.ABOUT, L.settings.dialog.nativeArchitecture, keywords = "cpu abi"))
         }
-        SearchableSetting(SettingsSection.ABOUT, L.settings.dialog.resourcesRepository, keywords = "discord github community links help") {
+        SearchableSetting(SettingsSection.ABOUT, L.settings.dialog.resourcesRepository, keywords = "website privacy terms support email github community links help") {
             Column {
                 SettingsGroupLabel(details.resourcesRepository)
                 SettingsRowGroup(listOf(
-                    link(details.discordCommunity, stringResource(R.string.discord_invite_url), Icons.Outlined.Forum),
-                    link(details.githubRepository, "https://github.com/antigem/antigem", Icons.Outlined.Code),
-                    link(details.releaseChangelogs, "https://github.com/antigem/antigem/releases", Icons.Outlined.History)
+                    link("Official Website", ai.antigem.data.local.OpenagentFreeCliCatalog.WEBSITE_URL, Icons.Outlined.Language),
+                    link("Privacy Policy", ai.antigem.data.local.OpenagentFreeCliCatalog.PRIVACY_URL, Icons.Outlined.PrivacyTip),
+                    link("Terms of Service", ai.antigem.data.local.OpenagentFreeCliCatalog.TERMS_URL, Icons.Outlined.Description),
+                    link("Support (${ai.antigem.data.local.OpenagentFreeCliCatalog.SUPPORT_EMAIL})", "mailto:${ai.antigem.data.local.OpenagentFreeCliCatalog.SUPPORT_EMAIL}", Icons.Outlined.Email),
+                    link(details.githubRepository, ai.antigem.data.local.OpenagentFreeCliCatalog.REPO_URL, Icons.Outlined.Code),
+                    link(details.releaseChangelogs, "${ai.antigem.data.local.OpenagentFreeCliCatalog.REPO_URL}/releases", Icons.Outlined.History)
                 ))
+                Spacer(Modifier.height(10.dp))
+                ai.antigem.ui.ads.OpenagentTextSponsoredStrip()
             }
         }
     }

@@ -301,6 +301,9 @@ class LocalPtySession(
                 envMap["COLUMNS"] = "$safeCols"
                 envMap["LINES"] = "$safeRows"
                 envMap["PS1"] = "$ "
+                OpenagentKeyVault.exportEnvMap(context).forEach { (k, v) ->
+                    if (envMap[k].isNullOrEmpty()) envMap[k] = v
+                }
 
                 val envList = envMap.map { "${it.key}=${it.value}" }.toTypedArray()
 
@@ -1699,6 +1702,58 @@ object LocalTerminalManager {
                     forceShell = "bash",
                     initialCommand = CursorCliLauncher.command,
                     sessionTitle = CursorCliLauncher.TITLE,
+                    startup = null,
+                    preferredShell = TerminalShell.BASH,
+                    forceTermux = true
+                )
+            }
+        }
+    }
+
+    fun createKiloCliSession(context: Context) {
+        val app = context.applicationContext
+        managerScope.launch {
+            opening.withLock {
+                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
+                    android.widget.Toast.makeText(
+                        app,
+                        "Set up In-App Linux before launching Kilo Code CLI.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    return@withLock
+                }
+                openLocalSession(
+                    context = app,
+                    workingDir = null,
+                    forceShell = "bash",
+                    initialCommand = OpenagentFreeCliCatalog.buildKiloCliLaunchCommand(app),
+                    sessionTitle = "Kilo Code CLI",
+                    startup = null,
+                    preferredShell = TerminalShell.BASH,
+                    forceTermux = true
+                )
+            }
+        }
+    }
+
+    fun createFreebuffCliSession(context: Context) {
+        val app = context.applicationContext
+        managerScope.launch {
+            opening.withLock {
+                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
+                    android.widget.Toast.makeText(
+                        app,
+                        "Set up In-App Linux before launching Freebuff CLI.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    return@withLock
+                }
+                openLocalSession(
+                    context = app,
+                    workingDir = null,
+                    forceShell = "bash",
+                    initialCommand = OpenagentFreeCliCatalog.buildFreebuffCliLaunchCommand(),
+                    sessionTitle = "Freebuff CLI",
                     startup = null,
                     preferredShell = TerminalShell.BASH,
                     forceTermux = true

@@ -12,14 +12,24 @@ import ai.antigem.ui.settings.navigation.SettingsAvailability
 import ai.antigem.ui.settings.navigationGroup
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 
 /** No runtime, account or package reads in the drawer's preparation slot. */
 @Composable
 internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) -> Unit) {
+    val context = LocalContext.current
+    var showUnifiedHub by remember { mutableStateOf(false) }
     val card = ai.antigem.ui.settings.components.settingsCardColor()
     val (blue, green, amber, orange, violet) = homeAccents()
     val icons = SettingsHomeIcons
@@ -45,6 +55,13 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
         row(EXTENSIONS, icons.Extensions, orange)
     )
     val app = buildList {
+        add(SettingsRowItem(Icons.Outlined.Key, violet, "Sign In to All Accounts & Free CLIs") { showUnifiedHub = true })
+        add(SettingsRowItem(Icons.Outlined.Language, green, "Openagent Live Website") {
+            ai.antigem.data.local.OpenagentFreeCliCatalog.openUrlInAppBrowser(
+                context,
+                ai.antigem.data.local.OpenagentFreeCliCatalog.WEBSITE_URL
+            )
+        })
         add(row(DATA_RECOVERY, icons.Recovery, green))
         add(row(ABOUT_HELP, icons.Info, blue))
         if (access.allows(DEVELOPER)) add(row(DEVELOPER, icons.Developer, violet))
@@ -58,6 +75,21 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
         navigationGroup("ai", ai, card)
         navigationGroup("workspace", workspace, card)
         navigationGroup("app", app, card)
+        item("nav:ads:text_strip", "sponsored") {
+            ai.antigem.ui.ads.OpenagentTextSponsoredStrip()
+        }
+    }
+    if (showUnifiedHub) {
+        ai.antigem.ui.agents.UnifiedAccountsHubDialog(
+            onDismiss = { showUnifiedHub = false },
+            onNavigateToBrowser = {
+                ai.antigem.data.local.OpenagentFreeCliCatalog.openUrlInAppBrowser(
+                    context,
+                    ai.antigem.data.local.OpenagentFreeCliCatalog.PRIVACY_URL
+                )
+            },
+            onNavigateToTerminal = { open(TERMINAL) }
+        )
     }
 }
 

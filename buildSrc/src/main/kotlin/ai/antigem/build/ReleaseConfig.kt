@@ -7,7 +7,7 @@ import java.io.File
 /** The app and its bundled am.apk must agree on the package that owns the Android UID. */
 class ReleaseConfig(project: Project) {
     companion object {
-        const val STABLE_APP_ID = "ai.antigem"
+        const val STABLE_APP_ID = "ai.openagt"
     }
 
     val versionFile = project.rootProject.file("version.json")
@@ -31,8 +31,8 @@ class ReleaseConfig(project: Project) {
     fun appId(buildType: String): String {
         val id = idOverride ?: when {
             // The x86_64 debug rootfs is still prepared with stable package paths.
-            buildType == "debug" -> if (isX86) STABLE_APP_ID else "ai.antidev"
-            isAlpha -> "ai.antialp"
+            buildType == "debug" -> if (isX86) STABLE_APP_ID else "ai.openagd"
+            isAlpha -> "ai.openaga"
             else -> STABLE_APP_ID
         }
         require(id.length == "com.termux".length && id.matches(Regex("""[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+"""))) {
@@ -42,10 +42,10 @@ class ReleaseConfig(project: Project) {
     }
 
     fun appName(buildType: String): String = nameOverride ?: when {
-        buildType == "debug" -> "AntiGem Dev"
-        isAlpha -> "Alpha"
-        isBeta -> "AntiGem Beta"
-        else -> "AntiGem"
+        buildType == "debug" -> "Openagent Dev"
+        isAlpha -> "Openagent Alpha"
+        isBeta -> "Openagent Beta"
+        else -> "Openagent"
     }
 }
 

@@ -66,7 +66,7 @@ val netcapAsset = (netcapPin["assets"] as? Map<*, *>)?.get(netcapArch) as? Map<*
 val netcapSha256 = netcapAsset?.get("sha256") as? String
 val netcapBinarySha256 = netcapAsset?.get("binarySha256") as? String
 val netcapSize = (netcapAsset?.get("size") as? Number)?.toLong() ?: 0L
-val netcapUrl = "https://github.com/antigem/antigem/releases/download/netcap-v$netcapVersion/netcap-$netcapVersion-android-$netcapArch.xz"
+val netcapUrl = "https://github.com/ytcrystalbuisness24-spec/Openagent-1/releases/download/netcap-v$netcapVersion/netcap-$netcapVersion-android-$netcapArch.xz"
 
 // the APK's name suffix in a release: the in-app updater downloads the file of its own kind
 val apkSuffix = when {
@@ -103,6 +103,9 @@ android {
         buildConfigField("long", "NETCAP_SIZE", "${netcapSize}L")
         buildConfigField("boolean", "IS_BETA", "$isBetaBuild")
         buildConfigField("boolean", "IS_ALPHA", "$isAlphaBuild")
+        // Official Google AdMob Test Banner Ad Unit & Test App ID (Banner + Text Ads ONLY)
+        buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-3940256099942544~3347511713\"")
+        buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
     }
 
     // the glibc runtime of this build's CPU (assets/glibc-min-<abi>.tar.xz)
@@ -143,8 +146,8 @@ android {
     }
 
     base {
-        // antiGem, antiGem-chroot or antiGem-x86_64
-        archivesName.set("antiGem$apkSuffix")
+        // Openagent, Openagent-chroot or Openagent-x86_64
+        archivesName.set("Openagent$apkSuffix")
     }
 
     compileOptions {
@@ -296,6 +299,11 @@ dependencies {
   implementation(project(":chat-models"))
   implementation(project(":chat-engine"))
   implementation(project(":pet-engine"))
+
+  // Google AdMob SDK + User Messaging Platform (Banner & Text Sponsored Ads only)
+  implementation("com.google.android.gms:play-services-ads:23.6.0")
+  implementation("com.google.android.ump:user-messaging-platform:3.1.0")
+  implementation("androidx.browser:browser:1.8.0")
 
   // Navigation
   implementation(libs.androidx.navigation3.ui)

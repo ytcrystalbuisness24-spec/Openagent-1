@@ -1565,6 +1565,7 @@ fun ChatScreen(
     }
     val showJarvisShortcut = jarvisEnabled && !isJarvisTextChat
     var showJarvisModeConfirmation by rememberSaveable { mutableStateOf(false) }
+    var showUnifiedAccountsHub by rememberSaveable { mutableStateOf(false) }
     val teamList by ai.antigem.data.teams.TeamCore.chatList.collectAsState(context = Dispatchers.Default)
     val newChatAgentPicker: @Composable () -> Unit = {
         val teamMembers by ai.antigem.data.teams.TeamCore.members.collectAsState()
@@ -1592,6 +1593,27 @@ fun ChatScreen(
                     }
                 }
             },
+            onOpenKiloCli = if (ai.antigem.data.local.LocalEnvironmentManager.isUnsupported32BitDevice()) null else {
+                {
+                    if (isLocalToolsInstalled) {
+                        onNavigateToTerminal()
+                        ai.antigem.data.local.LocalTerminalManager.createKiloCliSession(context)
+                    } else {
+                        showLocalToolsInstallDialog = true
+                    }
+                }
+            },
+            onOpenFreebuffCli = if (ai.antigem.data.local.LocalEnvironmentManager.isUnsupported32BitDevice()) null else {
+                {
+                    if (isLocalToolsInstalled) {
+                        onNavigateToTerminal()
+                        ai.antigem.data.local.LocalTerminalManager.createFreebuffCliSession(context)
+                    } else {
+                        showLocalToolsInstallDialog = true
+                    }
+                }
+            },
+            onOpenAccountsHub = { showUnifiedAccountsHub = true },
             teamsSelected = linkedTeamMember != null,
             onOpenTeams = if (teamsAvailable) { { ai.antigem.ui.teams.TeamsOverlayState.showNewChatPicker.value = true } } else null
         )
@@ -2529,7 +2551,11 @@ fun ChatScreen(
             EmbeddedTabs(AppViewMode.CHAT, Modifier.padding(
                 horizontal = BottomBarSidePadding, vertical = BottomBarVerticalPadding
             ))
-        } else ChatInputBar(
+        } else {
+            if (!inputExpanded && !isInFloatingWindow) {
+                ai.antigem.ui.ads.OpenagentBannerAd(modifier = Modifier.padding(bottom = 4.dp))
+            }
+            ChatInputBar(
             accessories = chatAccessories,
             showControlChips = ai.antigem.theme.ModernUi.controlChips,
             pickerVisible = showModelSelector || showAttachmentSelector,
@@ -2662,6 +2688,7 @@ fun ChatScreen(
             onExpandedChange = { inputExpanded = it },
             modifier = if (inputExpanded) Modifier.weight(1f) else Modifier
         )
+        }
     }
 
     val selectedGroup by ai.antigem.ui.teams.TeamsNav.mainChatId.collectAsState()
@@ -3981,6 +4008,14 @@ fun ChatScreen(
                 pendingCursorCliLaunch = false
                 showLocalToolsInstallDialog = false
             }
+        )
+    }
+
+    if (windowVisible && showUnifiedAccountsHub) {
+        ai.antigem.ui.agents.UnifiedAccountsHubDialog(
+            onDismiss = { showUnifiedAccountsHub = false },
+            onNavigateToBrowser = onNavigateToBrowser,
+            onNavigateToTerminal = onNavigateToTerminal
         )
     }
 
