@@ -6,10 +6,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -159,10 +170,9 @@ object OpenagentCustomProviders {
             .edit().putString(KEY_LIST, serializeList(list)).apply()
     }
 
-    internal fun serializeList(items: List<CustomProviderSpec>): String {
-        val arr = JSONArray()
+    internal fun serializeList(items: List<CustomProviderSpec>): String = buildJsonArray {
         items.forEach { s ->
-            arr.put(JSONObject().apply {
+            add(buildJsonObject {
                 put("id", s.id)
                 put("displayName", s.displayName)
                 put("type", s.type.id)
@@ -170,45 +180,40 @@ object OpenagentCustomProviders {
                 put("modelId", s.modelId)
                 put("contextLength", s.contextLength)
                 put("enabled", s.enabled)
-                put("headers", JSONObject().apply {
+                put("headers", buildJsonObject {
                     s.customHeaders.forEach { (k, v) -> put(k, v) }
                 })
-                put("targetClis", JSONArray(s.targetClis.toList()))
+                put("targetClis", buildJsonArray {
+                    s.targetClis.forEach { add(it) }
+                })
             })
         }
-        return arr.toString()
-    }
+    }.toString()
 
     internal fun deserializeList(raw: String): List<CustomProviderSpec> = runCatching {
-        val arr = JSONArray(raw)
-        buildList(arr.length()) {
-            for (i in 0 until arr.length()) {
-                val obj = arr.optJSONObject(i) ?: continue
-                val headersObj = obj.optJSONObject("headers")
+        val arr = Json.parseToJsonElement(raw).jsonArray
+        buildList(arr.size) {
+            for (el in arr) {
+                val obj = el as? JsonObject ?: continue
+                val headersObj = obj["headers"] as? JsonObject
                 val headers = LinkedHashMap<String, String>()
-                if (headersObj != null) {
-                    val keys = headersObj.keys()
-                    while (keys.hasNext()) {
-                        val k = keys.next()
-                        headers[k] = headersObj.optString(k)
-                    }
+                headersObj?.forEach { (k, v) ->
+                    headers[k] = v.jsonPrimitive.contentOrNull.orEmpty()
                 }
-                val clisArr = obj.optJSONArray("targetClis")
+                val clisArr = obj["targetClis"] as? JsonArray
                 val targetClis = LinkedHashSet<String>()
-                if (clisArr != null) {
-                    for (j in 0 until clisArr.length()) {
-                        clisArr.optString(j).takeIf { it.isNotBlank() }?.let { targetClis.add(it) }
-                    }
+                clisArr?.forEach { item ->
+                    item.jsonPrimitive.contentOrNull?.takeIf { it.isNotBlank() }?.let { targetClis.add(it) }
                 }
                 add(
                     CustomProviderSpec(
-                        id = obj.optString("id"),
-                        displayName = obj.optString("displayName"),
-                        type = CustomProviderType.of(obj.optString("type")),
-                        baseUrl = obj.optString("baseUrl"),
-                        modelId = obj.optString("modelId"),
-                        contextLength = obj.optInt("contextLength", 128_000),
-                        enabled = obj.optBoolean("enabled", true),
+                        id = obj["id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        displayName = obj["displayName"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        type = CustomProviderType.of(obj["type"]?.jsonPrimitive?.contentOrNull),
+                        baseUrl = obj["baseUrl"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        modelId = obj["modelId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        contextLength = obj["contextLength"]?.jsonPrimitive?.intOrNull ?: 128_000,
+                        enabled = obj["enabled"]?.jsonPrimitive?.booleanOrNull ?: true,
                         customHeaders = headers,
                         targetClis = targetClis
                     )
@@ -258,10 +263,11 @@ object OpenagentCustomProviders {
                 }
                 val models = mutableListOf<String>()
                 runCatching {
-                    val data = JSONObject(bodyStr).optJSONArray("data")
+                    val root = Json.parseToJsonElement(bodyStr).jsonObject
+                    val data = root["data"] as? JsonArray
                     if (data != null) {
-                        for (i in 0 until minOf(data.length(), 25)) {
-                            val id = data.optJSONObject(i)?.optString("id").orEmpty().trim()
+                        for (i in 0 until minOf(data.size, 25)) {
+                            val id = (data[i] as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull.orEmpty().trim()
                             if (id.isNotEmpty()) models.add(id)
                         }
                     }
@@ -289,20 +295,21 @@ object OpenagentCustomProviders {
         if (!homeDir.exists()) homeDir.mkdirs()
 
         val active = list(app).filter { it.enabled && it.baseUrl.isNotBlank() }
-        val manifest = JSONArray()
-        active.forEach { p ->
-            manifest.put(JSONObject().apply {
-                put("id", p.id)
-                put("name", p.displayName)
-                put("type", p.type.id)
-                put("baseUrl", p.baseUrl)
-                put("modelId", p.modelId)
-                put("contextLength", p.contextLength)
-                put("envKey", p.vaultKeyName)
-                put("targetClis", JSONArray(p.targetClis.toList()))
-            })
+        val manifest = buildJsonArray {
+            active.forEach { p ->
+                add(buildJsonObject {
+                    put("id", p.id)
+                    put("name", p.displayName)
+                    put("type", p.type.id)
+                    put("baseUrl", p.baseUrl)
+                    put("modelId", p.modelId)
+                    put("contextLength", p.contextLength)
+                    put("envKey", p.vaultKeyName)
+                    put("targetClis", buildJsonArray { p.targetClis.forEach { add(it) } })
+                })
+            }
         }
-        File(homeDir, ".openagent_custom_providers.json").writeText(manifest.toString(2) + "\n")
+        File(homeDir, ".openagent_custom_providers.json").writeText(manifest.toString() + "\n")
 
         // Sync Codex TOML entries cleanly for providers targeting `codex`
         val codexProviders = active.filter { "codex" in it.targetClis }
