@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Api
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +53,7 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
     val ai = listOf(
         row(AGENTS, icons.Agents, blue),
         row(CUSTOM_PROVIDERS, Icons.Outlined.Api, orange),
+        row(OPTIONAL_INTEGRATIONS, icons.Terminal, green),
         row(JARVIS, icons.Voice, violet),
         row(TEAMS, icons.Teams, green)
     )
@@ -62,11 +65,23 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
     )
     val app = buildList {
         add(row(ACCOUNT, Icons.Outlined.AccountCircle, blue))
-        add(SettingsRowItem(Icons.Outlined.Key, violet, "Official CLIs & Quota Hub") { showUnifiedHub = true })
+        add(SettingsRowItem(Icons.Outlined.Key, violet, "Official CLIs & Quota Router") { showUnifiedHub = true })
         add(SettingsRowItem(Icons.Outlined.Language, green, "Openagent Live Website") {
             OpenagentFreeCliCatalog.openUrlInAppBrowser(
                 context,
                 OpenagentFreeCliCatalog.WEBSITE_URL
+            )
+        })
+        add(SettingsRowItem(Icons.Outlined.PrivacyTip, blue, "Privacy Policy") {
+            OpenagentFreeCliCatalog.openUrlInAppBrowser(
+                context,
+                OpenagentFreeCliCatalog.PRIVACY_URL
+            )
+        })
+        add(SettingsRowItem(Icons.Outlined.Description, amber, "Terms of Service") {
+            OpenagentFreeCliCatalog.openUrlInAppBrowser(
+                context,
+                OpenagentFreeCliCatalog.TERMS_URL
             )
         })
         add(row(DATA_RECOVERY, icons.Recovery, green))

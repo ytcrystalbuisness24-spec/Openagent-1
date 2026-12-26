@@ -28,14 +28,15 @@ object OpenagentKeyVault {
 
     val SUPPORTED_KEYS = listOf(
         "OPENAI_API_KEY" to "OpenAI Codex CLI",
-        "KILOCODE_API_KEY" to "Kilo Code Gateway",
-        "FREEBUFF_TOKEN" to "Freebuff Session Token",
-        "GEMINI_API_KEY" to "Antigravity / Gemini (Official Custom Key)",
-        "OPENROUTER_API_KEY" to "OpenCode / OpenRouter (Official Key)",
         "ANTHROPIC_API_KEY" to "Claude Code",
         "DEEPSEEK_API_KEY" to "DeepSeek Harness",
-        "OMNIRUSH_TOKEN" to "Omnirush / OmniRoute (Optional Settings)",
-        "HERMES_API_KEY" to "Hermes Agent Key (Optional Settings)",
+        "GEMINI_API_KEY" to "Antigravity / Gemini (Official Custom Key)",
+        "OPENCODE_ZEN_API_KEY" to "OpenCode Zen (opencode.ai/zen/v1)",
+        "KILOCODE_API_KEY" to "Kilo Code Gateway (api.kilo.ai/api/gateway)",
+        "OPENROUTER_API_KEY" to "OpenCode / OpenRouter Key",
+        "HERMES_API_KEY" to "Hermes Agent Key",
+        "FREEBUFF_TOKEN" to "Freebuff CLI (Optional Ad-Supported)",
+        "OMNIRUSH_TOKEN" to "OmniRush CLI (Optional Ad-Supported)",
         "GITHUB_TOKEN" to "GitHub CLI / OAuth Token"
     )
 

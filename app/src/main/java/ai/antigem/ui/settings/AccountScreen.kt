@@ -409,7 +409,9 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(4.dp))
-                OpenagentFreeCliCatalog.PRIMARY_CLIS.forEach { spec ->
+                OpenagentFreeCliCatalog.PRIMARY_CLIS.filter {
+                    it.id in setOf("antigravity", "codex", "claude", "opencode", "deepseek")
+                }.forEach { spec ->
                     val installed = termuxInstalled && OpenagentFreeCliCatalog.isBinaryInstalledInTermux(context, spec.commandName)
                     val hasKey = remember(vaultRev, spec.envKeyName) { OpenagentKeyVault.hasKey(context, spec.envKeyName) }
                     Row(
@@ -424,12 +426,12 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
                         )
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("${spec.stepOrder}. ${spec.displayName} (${spec.commandName})", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                            Text("${spec.displayName} (${spec.commandName})", fontSize = 13.sp, fontWeight = FontWeight.Medium)
                             Text(
                                 buildString {
                                     append(if (installed) "CLI Ready" else "CLI Not Installed")
                                     append(" · ")
-                                    append(if (hasKey) "Key Saved" else "No Key")
+                                    append(if (hasKey) "Keystore Saved" else "OAuth / No Key")
                                 },
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -438,6 +440,21 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
                         TextButton(onClick = { onOpenBrowser(spec.loginUrl) }) {
                             Text("Account", fontSize = 11.5.sp)
                         }
+                    }
+                }
+                HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                Text(
+                    "All AI services are accessed via users' own official third-party accounts & quotas (BYOK / OAuth), with zero unauthorized reverse-proxying.",
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TextButton(onClick = { onOpenBrowser(OpenagentFreeCliCatalog.PRIVACY_URL) }) {
+                        Text("Privacy Policy", fontSize = 11.5.sp)
+                    }
+                    TextButton(onClick = { onOpenBrowser(OpenagentFreeCliCatalog.TERMS_URL) }) {
+                        Text("Terms of Service", fontSize = 11.5.sp)
                     }
                 }
             }

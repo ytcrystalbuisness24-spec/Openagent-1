@@ -36,11 +36,66 @@ object OpenagentFreeCliCatalog {
     const val REPO_URL = "https://github.com/ytcrystalbuisness24-spec/Openagent-1"
     const val KILO_GATEWAY_BASE_URL = "https://api.kilo.ai/api/gateway"
     const val KILO_GATEWAY_MODELS_URL = "https://ai-gateway.kilo.ai/api/v1/models"
+    const val OPENCODE_ZEN_BASE_URL = "https://opencode.ai/zen/v1"
+    const val OPENCODE_ZEN_MODELS_URL = "https://opencode.ai/zen/v1/models"
+    const val OPENCODE_LOGIN_URL = "https://opencode.ai/auth"
+    const val KILO_LOGIN_URL = "https://app.kilo.ai/"
     const val FREEBUFF_HOME_URL = "https://freebuff.com/"
-    const val OMNIROUTE_DEFAULT_BASE_URL = "http://127.0.0.1:20128/v1"
-    const val OMNIRUSH_HOME_URL = "https://github.com/diegosouzapw/OmniRoute"
+    const val OMNIRUSH_HOME_URL = "https://omnirush.ai/"
     const val HERMES_REPO_URL = "https://github.com/NousResearch/hermes-agent"
     const val HERMES_INSTALL_URL = "https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh"
+
+    data class ChainedStepSpec(
+        val stepNumber: Int,
+        val id: String,
+        val title: String,
+        val subtitle: String,
+        val loginUrl: String,
+        val envKeyName: String,
+        val terminalLaunchId: String
+    )
+
+    fun chainedStepsForCli(cliId: String): List<ChainedStepSpec> {
+        val official = PRIMARY_CLIS.firstOrNull { it.id == cliId } ?: return emptyList()
+        return listOf(
+            ChainedStepSpec(
+                stepNumber = 1,
+                id = "official",
+                title = "Step 1 · ${official.displayName} Official Account",
+                subtitle = official.freeTierMode,
+                loginUrl = official.loginUrl,
+                envKeyName = official.envKeyName,
+                terminalLaunchId = official.id
+            ),
+            ChainedStepSpec(
+                stepNumber = 2,
+                id = "opencode_zen",
+                title = "Step 2 · OpenCode Zen Free Tier",
+                subtitle = "Sign in at opencode.ai and store your OpenCode Zen API key for fallback routing (https://opencode.ai/zen/v1).",
+                loginUrl = OPENCODE_LOGIN_URL,
+                envKeyName = "OPENCODE_ZEN_API_KEY",
+                terminalLaunchId = "opencode"
+            ),
+            ChainedStepSpec(
+                stepNumber = 3,
+                id = "kilo",
+                title = "Step 3 · Kilo Code Gateway (kilo-auto/free)",
+                subtitle = "Sign in with Kilo Code (app.kilo.ai / kilo auth login) to unlock zero-markup Gateway and free fallback models.",
+                loginUrl = KILO_LOGIN_URL,
+                envKeyName = "KILOCODE_API_KEY",
+                terminalLaunchId = "kilo"
+            ),
+            ChainedStepSpec(
+                stepNumber = 4,
+                id = "hermes",
+                title = "Step 4 · Hermes Agent & Memory Routing",
+                subtitle = "Configure NousResearch Hermes (~/.hermes/config.yaml) and optional OpenRouter/Hermes key.",
+                loginUrl = HERMES_REPO_URL,
+                envKeyName = "HERMES_API_KEY",
+                terminalLaunchId = "hermes"
+            )
+        )
+    }
 
     enum class QuotaProviderId(
         val id: String,
@@ -171,29 +226,29 @@ object OpenagentFreeCliCatalog {
         )
     )
 
-    /** Optional Settings-only CLI integrations (excluded from main setup wizard & main drawer clutter). */
+    /** Optional Free Ad-Supported Agents (Settings -> Optional Free Ad-Supported Agents). */
     val OPTIONAL_SETTINGS_CLIS: List<CliProviderSpec> = listOf(
         CliProviderSpec(
             stepOrder = 8,
-            id = "omnirush",
-            displayName = "Omnirush / OmniRoute",
-            commandName = "omniroute",
-            freeTierMode = "Optional local OpenAI-compatible router at 127.0.0.1:20128/v1",
-            loginUrl = OMNIRUSH_HOME_URL,
-            envKeyName = "OMNIRUSH_TOKEN",
-            installHint = "npm install -g omniroute && omniroute",
+            id = "freebuff",
+            displayName = "Freebuff CLI",
+            commandName = "freebuff",
+            freeTierMode = "Optional Free Ad-Supported Coding CLI by CodebuffAI (npm install -g freebuff -> freebuff)",
+            loginUrl = FREEBUFF_HOME_URL,
+            envKeyName = "FREEBUFF_TOKEN",
+            installHint = "npm install -g freebuff && freebuff",
             supportsExtraQuotas = false,
             optionalInSettings = true
         ),
         CliProviderSpec(
             stepOrder = 9,
-            id = "hermes",
-            displayName = "Hermes Agent",
-            commandName = "hermes",
-            freeTierMode = "Optional NousResearch Hermes Agent (~/.hermes/config.yaml)",
-            loginUrl = HERMES_REPO_URL,
-            envKeyName = "HERMES_API_KEY",
-            installHint = "curl -fsSL $HERMES_INSTALL_URL | bash && hermes setup",
+            id = "omnirush",
+            displayName = "OmniRush CLI",
+            commandName = "omnirush",
+            freeTierMode = "Optional Free Ad-Supported Terminal Coding CLI (npm install -g omnirush@latest -> omnirush login)",
+            loginUrl = OMNIRUSH_HOME_URL,
+            envKeyName = "OMNIRUSH_TOKEN",
+            installHint = "npm install -g omnirush@latest && omnirush login",
             supportsExtraQuotas = false,
             optionalInSettings = true
         )
@@ -500,8 +555,10 @@ object OpenagentFreeCliCatalog {
         """.trimIndent()
     }
 
-    /** Optional Settings Integration: OmniRoute / Omnirush (`npm install -g omniroute`). */
-    fun buildOmniRouteLaunchCommand(context: Context): String {
+    /** Optional Free Ad-Supported Agent: Official OmniRush CLI (`npm install -g omnirush@latest` -> `omnirush login`). */
+    fun buildOmniRouteLaunchCommand(context: Context): String = buildOmniRushLaunchCommand(context)
+
+    fun buildOmniRushLaunchCommand(context: Context): String {
         val tokenExport = OpenagentKeyVault.getKey(context, "OMNIRUSH_TOKEN")
             ?.let { "export OMNIRUSH_TOKEN='${it.replace("'", "'\"'\"'")}'" }
             ?: ""
@@ -509,18 +566,18 @@ object OpenagentFreeCliCatalog {
             set -o pipefail
             export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
             $tokenExport
-            if ! command -v omniroute >/dev/null 2>&1; then
-                echo "Installing OmniRoute (optional Settings integration)..."
+            if ! command -v omnirush >/dev/null 2>&1; then
+                echo "Installing official OmniRush CLI (`npm install -g omnirush@latest`)..."
                 if ! command -v npm >/dev/null 2>&1; then
                     pkg install -y nodejs-lts || true
                 fi
-                npm install -g omniroute || {
-                    echo "Install failed. Retry: npm install -g omniroute"
+                npm install -g omnirush@latest || {
+                    echo "Install failed. Retry: npm install -g omnirush@latest"
                     exec bash -i
                 }
             fi
-            echo "Starting OmniRoute (local OpenAI-compatible endpoint: $OMNIROUTE_DEFAULT_BASE_URL)..."
-            omniroute || true
+            echo "Running official `omnirush login` inside embedded Termux PTY..."
+            omnirush login || omnirush || true
             exec bash -i
         """.trimIndent()
     }
@@ -592,6 +649,31 @@ object OpenagentFreeQuotaRouter {
     val revision: StateFlow<Int> = _revision.asStateFlow()
 
     private fun attachKey(cliId: String, quotaId: String) = "attach_${cliId}_${quotaId}"
+    private fun wizardDoneKey(cliId: String) = "wizard_completed_${cliId}"
+
+    fun isWizardCompleted(context: Context, cliId: String): Boolean =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(wizardDoneKey(cliId), false)
+
+    fun markWizardCompleted(context: Context, cliId: String) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(wizardDoneKey(cliId), true).apply()
+        syncQuotaConfigs(context)
+        _revision.value++
+    }
+
+    fun logoutCli(context: Context, cliId: String) {
+        val app = context.applicationContext
+        val spec = (OpenagentFreeCliCatalog.PRIMARY_CLIS + OpenagentFreeCliCatalog.OPTIONAL_SETTINGS_CLIS)
+            .firstOrNull { it.id == cliId }
+        if (spec != null) {
+            OpenagentKeyVault.setKey(app, spec.envKeyName, "")
+        }
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(wizardDoneKey(cliId), false).apply()
+        syncQuotaConfigs(app)
+        _revision.value++
+    }
 
     fun getAttachedQuotasForCli(context: Context, cliId: String): Set<String> {
         val spec = OpenagentFreeCliCatalog.PRIMARY_CLIS.firstOrNull { it.id == cliId } ?: return emptySet()
@@ -645,6 +727,8 @@ object OpenagentFreeQuotaRouter {
         val app = context.applicationContext
         val out = LinkedHashMap<String, String>()
         OpenagentKeyVault.exportEnvMap(app).forEach { (k, v) -> out[k] = v }
+        out["LOCAL_QUOTA_ROUTER_URL"] = LocalQuotaRouter.baseUrl
+        out["OPENCODE_ZEN_BASE_URL"] = OpenagentFreeCliCatalog.OPENCODE_ZEN_BASE_URL
         if (isQuotaProviderLinked(app)) {
             out["KILO_GATEWAY_URL"] = OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL
             out["KILO_MODELS_URL"] = OpenagentFreeCliCatalog.KILO_GATEWAY_MODELS_URL
@@ -660,36 +744,83 @@ object OpenagentFreeQuotaRouter {
 
         syncCodexConfigToml(app, homeDir)
         syncClaudeSettingsJson(app, homeDir)
+        syncQuotaEnvFiles(app, homeDir)
+        ensureHermesConfigYaml(homeDir)
         OpenagentCustomProviders.syncAllToCliConfigs(app)
+        LocalQuotaRouter.refresh(app)
 
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putLong(KEY_LAST_SYNC_MS, System.currentTimeMillis()).apply()
         true
     }.getOrDefault(false)
 
+    private fun syncQuotaEnvFiles(context: Context, homeDir: File) {
+        val dir = File(homeDir, ".openagent_quotas").apply { mkdirs() }
+        val routerUrl = LocalQuotaRouter.baseUrl
+        val sharedEnv = buildString {
+            append("# Managed by Openagent (Keystore-backed, zero reverse-proxy spoofing)\n")
+            append("LOCAL_QUOTA_ROUTER_URL='$routerUrl'\n")
+            append("OPENCODE_ZEN_BASE_URL='${OpenagentFreeCliCatalog.OPENCODE_ZEN_BASE_URL}'\n")
+            append("KILO_GATEWAY_URL='${OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL}'\n")
+            OpenagentKeyVault.exportEnvMap(context).forEach { (k, v) ->
+                val clean = v.replace("'", "'\"'\"'")
+                append("export $k='$clean'\n")
+            }
+        }
+        File(dir, "router.env").writeText(sharedEnv)
+    }
+
     private fun syncCodexConfigToml(context: Context, homeDir: File) {
         val codexDir = File(homeDir, ".codex").apply { mkdirs() }
         val configFile = File(codexDir, "config.toml")
         var text = if (configFile.exists()) configFile.readText() else ""
+        val blocks = mutableListOf<Pair<String, String>>()
+
+        if (OpenagentKeyVault.exportEnvMap(context).isNotEmpty()) {
+            blocks.add(
+                "openagent_router" to """
+                    [model_providers.openagent_router]
+                    name = "Openagent Local Failover Router"
+                    base_url = "${LocalQuotaRouter.baseUrl}"
+                    wire_api = "responses"
+                """.trimIndent()
+            )
+        }
         val attached = getAttachedQuotasForCli(context, "codex")
-        if ("kilo" !in attached && !OpenagentKeyVault.hasKey(context, "KILOCODE_API_KEY")) return
+        if ("kilo" in attached || OpenagentKeyVault.hasKey(context, "KILOCODE_API_KEY")) {
+            blocks.add(
+                "kilo" to """
+                    [model_providers.kilo]
+                    name = "Kilo Code Gateway"
+                    base_url = "${OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL}"
+                    wire_api = "responses"
+                    env_key = "KILOCODE_API_KEY"
+                """.trimIndent()
+            )
+        }
+        if (OpenagentKeyVault.hasKey(context, "OPENCODE_ZEN_API_KEY")) {
+            blocks.add(
+                "opencode_zen" to """
+                    [model_providers.opencode_zen]
+                    name = "OpenCode Zen"
+                    base_url = "${OpenagentFreeCliCatalog.OPENCODE_ZEN_BASE_URL}"
+                    wire_api = "responses"
+                    env_key = "OPENCODE_ZEN_API_KEY"
+                """.trimIndent()
+            )
+        }
+        if (blocks.isEmpty()) return
 
-        val kiloBlock = """
-            [model_providers.kilo]
-            name = "Kilo Code Gateway"
-            base_url = "${OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL}"
-            wire_api = "responses"
-            env_key = "KILOCODE_API_KEY"
-        """.trimIndent()
-
-        val header = "[model_providers.kilo]"
-        if (text.contains(header)) {
-            val regex = Regex("""\[model_providers\.kilo\][\s\S]*?(?=\n\[|\z)""")
-            val replaced = regex.replace(text) { kiloBlock }
-            text = if (replaced.endsWith("\n")) replaced else "$replaced\n"
-        } else {
-            val sep = if (text.isNotEmpty() && !text.endsWith("\n")) "\n\n" else if (text.isNotEmpty()) "\n" else ""
-            text = text + sep + kiloBlock + "\n"
+        blocks.forEach { (id, block) ->
+            val header = "[model_providers.$id]"
+            if (text.contains(header)) {
+                val regex = Regex("""\[model_providers\.$id\][\s\S]*?(?=\n\[|\z)""")
+                val replaced = regex.replace(text) { block }
+                text = if (replaced.endsWith("\n")) replaced else "$replaced\n"
+            } else {
+                val sep = if (text.isNotEmpty() && !text.endsWith("\n")) "\n\n" else if (text.isNotEmpty()) "\n" else ""
+                text = text + sep + block + "\n"
+            }
         }
         configFile.writeText(if (text.isEmpty() || text.endsWith("\n")) text else "$text\n")
     }

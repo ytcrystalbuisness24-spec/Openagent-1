@@ -14,13 +14,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.antigem.data.local.LocalEnvironmentManager
+import ai.antigem.data.local.LocalQuotaRouter
 import ai.antigem.data.local.LocalTerminalManager
 import ai.antigem.data.local.OpenagentFreeCliCatalog
 import ai.antigem.data.local.OpenagentFreeQuotaRouter
@@ -57,11 +59,10 @@ import ai.antigem.ui.ads.OpenagentWorkingLoopIndicator
 import kotlinx.coroutines.launch
 
 /**
- * Genuine Hub for Openagent's 7 Sequential Primary Coding CLIs:
- * 1. Codex -> 2. Kilo Code -> 3. Freebuff -> 4. Antigravity -> 5. OpenCode -> 6. Claude Code -> 7. DeepSeek Harness
- *
- * Uses official company account login, real Keystore AES-256 keys, live Kilo Gateway `:free`
- * models from ai-gateway.kilo.ai, and Termux PTY launchers. Optional Omnirush/Hermes live in Settings.
+ * Genuine Hub for Openagent's CLIs:
+ * - Antigravity & OpenCode stay untouched on their native accounts + custom keys.
+ * - Codex, Claude Code & DeepSeek Harness use the One-Time 4-Step Sequential Login Wizard
+ *   (Official -> OpenCode Zen -> Kilo Code -> Hermes) + live failover router at 127.0.0.1:8080.
  */
 @Composable
 fun UnifiedAccountsHubDialog(
@@ -75,7 +76,10 @@ fun UnifiedAccountsHubDialog(
     val routerRev by OpenagentFreeQuotaRouter.revision.collectAsState()
     val pool by OpenagentFreeCliCatalog.allCascadeFreeModels.collectAsState()
     val fetchError by OpenagentFreeCliCatalog.lastFetchError.collectAsState()
+    val routerState by LocalQuotaRouter.status.collectAsState()
+
     var keyEditor by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var wizardCliId by remember { mutableStateOf<String?>(null) }
     var refreshingFree by remember { mutableStateOf(false) }
     var claudeRouteFree by remember(routerRev) {
         mutableStateOf(OpenagentFreeQuotaRouter.isClaudeFreeRoutingEnabled(context))
@@ -84,13 +88,14 @@ fun UnifiedAccountsHubDialog(
 
     LaunchedEffect(Unit) {
         OpenagentFreeCliCatalog.refreshKiloFreeModels()
+        LocalQuotaRouter.refresh(context)
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Column {
-                Text("Official CLIs & Quotas", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("Official CLIs & Quota Router", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Text(
                     "${OpenagentFreeCliCatalog.DISPLAY_VERSION} · ${OpenagentFreeCliCatalog.COMPANY_NAME}",
                     fontSize = 12.sp,
@@ -107,17 +112,21 @@ fun UnifiedAccountsHubDialog(
             ) {
                 item(key = "working_loop") {
                     OpenagentWorkingLoopIndicator(
-                        active = true,
-                        statusText = "${OpenagentFreeCliCatalog.PRIMARY_CLIS.size} Primary CLIs · ${pool.size} Live Kilo Free Models"
+                        active = routerState.running,
+                        statusText = if (routerState.running) {
+                            "Local Router 127.0.0.1:${routerState.port} · ${routerState.activeTargets.size} active tiers (${routerState.failoverCount} switchovers)"
+                        } else {
+                            "Local Router standing by · ${pool.size} Kilo free models"
+                        }
                     )
                 }
 
                 item(key = "kilo_header") {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.weight(1f)) {
-                            Text("Kilo Live Free Gateway (${pool.size} models)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text("Kilo Gateway (${pool.size} free models)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                             Text(
-                                fetchError?.let { "Last sync issue: $it" }
+                                fetchError?.let { "Sync notice: $it" }
                                     ?: "Direct from ai-gateway.kilo.ai/api/v1/models",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -141,12 +150,16 @@ fun UnifiedAccountsHubDialog(
                     }
                 }
 
-                items(OpenagentFreeCliCatalog.PRIMARY_CLIS, key = { "cli_${it.id}" }) { spec ->
+                val coreClis = OpenagentFreeCliCatalog.PRIMARY_CLIS.filter {
+                    it.id in setOf("antigravity", "codex", "claude", "opencode", "deepseek")
+                }
+
+                items(coreClis, key = { "cli_${it.id}" }) { spec ->
                     val hasKey = remember(vaultRev, spec.envKeyName) { OpenagentKeyVault.hasKey(context, spec.envKeyName) }
                     val hasCookie = remember(spec.loginUrl) { OpenagentFreeCliCatalog.hasCookieSession(spec.loginUrl) }
                     val installed = termuxInstalled && OpenagentFreeCliCatalog.isBinaryInstalledInTermux(context, spec.commandName)
-                    val attached = remember(routerRev, spec.id) {
-                        OpenagentFreeQuotaRouter.getAttachedQuotasForCli(context, spec.id)
+                    val wizardDone = remember(routerRev, spec.id) {
+                        OpenagentFreeQuotaRouter.isWizardCompleted(context, spec.id)
                     }
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -156,7 +169,7 @@ fun UnifiedAccountsHubDialog(
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("${spec.stepOrder}. ${spec.displayName}", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                                    Text(spec.displayName, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
                                     Text(
                                         spec.freeTierMode,
                                         fontSize = 11.sp,
@@ -167,25 +180,47 @@ fun UnifiedAccountsHubDialog(
                                 }
                                 StatusPill(
                                     text = when {
-                                        hasKey -> "Key Active"
+                                        hasKey -> "Keystore Active"
+                                        wizardDone -> "Configured"
                                         installed -> "CLI Ready"
                                         hasCookie -> "Web Session"
-                                        else -> "Setup Ready"
+                                        else -> "Sign In"
                                     },
-                                    highlighted = hasKey || installed || hasCookie
+                                    highlighted = hasKey || wizardDone || installed || hasCookie
                                 )
                             }
 
                             if (spec.supportsExtraQuotas) {
-                                val kiloOn = "kilo" in attached
-                                FilterChip(
-                                    selected = kiloOn,
-                                    onClick = {
-                                        OpenagentFreeQuotaRouter.setQuotaAttachedForCli(context, spec.id, "kilo", !kiloOn)
-                                    },
-                                    label = { Text(if (kiloOn) "Kilo Free Models Linked" else "Link Kilo Free Models", fontSize = 11.sp) }
-                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                    Button(
+                                        onClick = { wizardCliId = spec.id },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(14.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(
+                                            if (wizardDone) "Re-Run 4-Step Setup" else "4-Step Login Wizard",
+                                            fontSize = 11.sp,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    if (wizardDone || hasKey) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                OpenagentFreeQuotaRouter.logoutCli(context, spec.id)
+                                                Toast.makeText(context, "Logged out ${spec.displayName}", Toast.LENGTH_SHORT).show()
+                                            },
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) {
+                                            Icon(Icons.Outlined.Logout, null, Modifier.size(14.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("Log Out", fontSize = 11.sp)
+                                        }
+                                    }
+                                }
                             }
+
                             if (spec.id == "claude") {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
@@ -227,7 +262,8 @@ fun UnifiedAccountsHubDialog(
                                     Text(if (hasKey) "Key Saved" else "API Key", fontSize = 11.sp, maxLines = 1)
                                 }
                             }
-                            if (spec.id in setOf("codex", "kilo", "freebuff", "opencode", "claude")) {
+
+                            if (spec.id in setOf("codex", "opencode", "claude")) {
                                 OutlinedButton(
                                     onClick = {
                                         if (!termuxInstalled) {
@@ -243,7 +279,12 @@ fun UnifiedAccountsHubDialog(
                                 ) {
                                     Icon(Icons.Outlined.Terminal, null, Modifier.size(14.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text(if (installed) "Open ${spec.displayName} in Terminal" else "Install & Run ${spec.commandName} in Terminal", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        if (installed) "Open ${spec.displayName} in PTY" else "Install & Auth ${spec.commandName} in PTY",
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
@@ -265,6 +306,15 @@ fun UnifiedAccountsHubDialog(
             TextButton(onClick = onDismiss) { Text("Close") }
         }
     )
+
+    wizardCliId?.let { cli ->
+        ChainedCliLoginWizard(
+            cliId = cli,
+            onDismiss = { wizardCliId = null },
+            onNavigateToBrowser = onNavigateToBrowser,
+            onNavigateToTerminal = onNavigateToTerminal
+        )
+    }
 
     keyEditor?.let { (label, envKeyName) ->
         var keyDraft by remember(envKeyName) { mutableStateOf(OpenagentKeyVault.getKey(context, envKeyName).orEmpty()) }

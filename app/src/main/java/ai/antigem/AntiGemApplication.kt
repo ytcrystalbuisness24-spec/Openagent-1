@@ -98,6 +98,8 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         ai.antigem.crash.CrashHandler.install(this)
         // Restore Openagent Firebase auth coordinator before UI reads session state
         ai.antigem.data.auth.FirebaseAccountManager.init(this)
+        // Start local OpenAI/Anthropic failover router (127.0.0.1:8080) cleanly for configured CLI quotas
+        ai.antigem.data.local.LocalQuotaRouter.startAsync(this)
         // the crash screen's own process needs none of the startup below
         if (ai.antigem.crash.CrashHandler.isCrashProcess(this)) return
         // loads the saved server addresses, Remote mode and the SSH key into memory before anything connects

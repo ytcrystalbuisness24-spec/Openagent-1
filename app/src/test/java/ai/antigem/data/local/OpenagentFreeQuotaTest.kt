@@ -19,7 +19,7 @@ class OpenagentFreeQuotaTest {
             OpenagentFreeCliCatalog.PRIMARY_CLIS.map { it.stepOrder }
         )
         assertEquals(
-            listOf("omnirush", "hermes"),
+            listOf("freebuff", "omnirush"),
             OpenagentFreeCliCatalog.OPTIONAL_SETTINGS_CLIS.map { it.id }
         )
         assertTrue(OpenagentFreeCliCatalog.OPTIONAL_SETTINGS_CLIS.all { it.optionalInSettings })
@@ -28,8 +28,8 @@ class OpenagentFreeQuotaTest {
             OpenagentFreeCliCatalog.QUOTA_CASCADE_CLIS.map { it.id }
         )
         assertEquals(
-            listOf("kilo", "freebuff"),
-            OpenagentFreeCliCatalog.QuotaProviderId.entries.map { it.id }
+            listOf("official", "opencode_zen", "kilo", "hermes"),
+            OpenagentFreeCliCatalog.chainedStepsForCli("codex").map { it.id }
         )
         assertFalse(OpenagentFreeCliCatalog.PRIMARY_CLIS.any { it.id == "cursor" })
     }

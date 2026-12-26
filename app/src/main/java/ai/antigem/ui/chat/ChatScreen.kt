@@ -1582,28 +1582,8 @@ fun ChatScreen(
             statusColors = agentEntries.associate { it.agent to it.color },
             statusLabels = agentEntries.associate { it.agent to it.label },
             onNewJarvisChat = if (showJarvisShortcut) { { showJarvisModeConfirmation = true } } else null,
-            onOpenKiloCli = if (ai.antigem.data.local.LocalEnvironmentManager.isUnsupported32BitDevice()) null else {
-                {
-                    if (isLocalToolsInstalled) {
-                        onNavigateToTerminal()
-                        ai.antigem.data.local.LocalTerminalManager.createKiloCliSession(context)
-                    } else {
-                        pendingTerminalCliLaunch = "kilo"
-                        showLocalToolsInstallDialog = true
-                    }
-                }
-            },
-            onOpenFreebuffCli = if (ai.antigem.data.local.LocalEnvironmentManager.isUnsupported32BitDevice()) null else {
-                {
-                    if (isLocalToolsInstalled) {
-                        onNavigateToTerminal()
-                        ai.antigem.data.local.LocalTerminalManager.createFreebuffCliSession(context)
-                    } else {
-                        pendingTerminalCliLaunch = "freebuff"
-                        showLocalToolsInstallDialog = true
-                    }
-                }
-            },
+            onOpenKiloCli = null,
+            onOpenFreebuffCli = null,
             onOpenAccountsHub = { showUnifiedAccountsHub = true },
             teamsSelected = linkedTeamMember != null,
             onOpenTeams = if (teamsAvailable) { { ai.antigem.ui.teams.TeamsOverlayState.showNewChatPicker.value = true } } else null

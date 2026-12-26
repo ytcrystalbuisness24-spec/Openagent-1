@@ -23,6 +23,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -180,10 +187,13 @@ object OpenagentConsentManager {
  * Clean Anchored Adaptive Banner Ad using official Google AdMob Test Banner ID (`ca-app-pub-3940256099942544/6300978111`).
  * Never overlaps chat composer boxes or terminal emulator surfaces.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OpenagentBannerAd(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() } ?: return
+    // Policy & UX guard: never render banner ads when the soft keyboard is active so users never tap ads accidentally while typing.
+    if (WindowInsets.isImeVisible) return
     var canShow by remember(activity) { mutableStateOf(OpenagentConsentManager.canRequestAds()) }
     var privacyReq by remember(activity) { mutableStateOf(OpenagentConsentManager.isPrivacyOptionsRequired()) }
 
@@ -194,50 +204,55 @@ fun OpenagentBannerAd(modifier: Modifier = Modifier) {
         }
     }
 
-    Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (canShow) {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val widthDp = maxWidth.value.toInt().coerceIn(300, 720)
-                val adSize = remember(activity, widthDp) {
-                    AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp)
-                }
-                val adView = remember(activity, adSize) {
-                    AdView(activity).apply {
-                        adUnitId = BuildConfig.ADMOB_BANNER_UNIT_ID
-                        setAdSize(adSize)
-                        layoutParams = ViewGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        )
+    Surface(
+        modifier = modifier.fillMaxWidth().imePadding(),
+        color = Color.Transparent
+    ) {
+        Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (canShow) {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val widthDp = maxWidth.value.toInt().coerceIn(300, 720)
+                    val adSize = remember(activity, widthDp) {
+                        AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp)
                     }
-                }
-                DisposableEffect(adView) {
-                    onDispose { adView.destroy() }
-                }
-                androidx.compose.ui.viewinterop.AndroidView(
-                    factory = { adView },
-                    update = { view ->
-                        if (view.tag != "loaded") {
-                            view.tag = "loaded"
-                            view.loadAd(AdRequest.Builder().build())
+                    val adView = remember(activity, adSize) {
+                        AdView(activity).apply {
+                            adUnitId = BuildConfig.ADMOB_BANNER_UNIT_ID
+                            setAdSize(adSize)
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT
+                            )
                         }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(adSize.height.dp)
-                )
-            }
-        }
-        if (privacyReq) {
-            TextButton(
-                onClick = {
-                    OpenagentConsentManager.showPrivacyOptions(activity) { ok ->
-                        canShow = ok
-                        privacyReq = OpenagentConsentManager.isPrivacyOptionsRequired()
                     }
+                    DisposableEffect(adView) {
+                        onDispose { adView.destroy() }
+                    }
+                    androidx.compose.ui.viewinterop.AndroidView(
+                        factory = { adView },
+                        update = { view ->
+                            if (view.tag != "loaded") {
+                                view.tag = "loaded"
+                                view.loadAd(AdRequest.Builder().build())
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(adSize.height.dp)
+                    )
                 }
-            ) {
-                Text("Ad privacy options", style = MaterialTheme.typography.labelSmall)
+            }
+            if (privacyReq) {
+                TextButton(
+                    onClick = {
+                        OpenagentConsentManager.showPrivacyOptions(activity) { ok ->
+                            canShow = ok
+                            privacyReq = OpenagentConsentManager.isPrivacyOptionsRequired()
+                        }
+                    }
+                ) {
+                    Text("Ad privacy options", style = MaterialTheme.typography.labelSmall)
+                }
             }
         }
     }

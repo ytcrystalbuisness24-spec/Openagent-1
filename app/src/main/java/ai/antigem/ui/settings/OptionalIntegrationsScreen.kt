@@ -6,11 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.AlertDialog
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import ai.antigem.data.local.LocalEnvironmentManager
 import ai.antigem.data.local.LocalTerminalManager
 import ai.antigem.data.local.OpenagentFreeCliCatalog
+import ai.antigem.data.local.OpenagentFreeQuotaRouter
 import ai.antigem.data.local.OpenagentKeyVault
 import ai.antigem.i18n.L
 import ai.antigem.ui.settings.connections.ConnectionCard
@@ -45,8 +47,9 @@ import ai.antigem.ui.settings.connections.ConnectionColumn
 import ai.antigem.ui.settings.search.SearchableSetting
 
 /**
- * Optional Settings-only CLI integrations (Omnirush / OmniRoute & NousResearch Hermes Agent).
- * Kept out of the primary setup wizard and new-chat picker by design.
+ * Settings -> Optional Free Ad-Supported Agents:
+ * 1-Click official install & login cards for Freebuff CLI (`npm install -g freebuff` -> `freebuff`)
+ * and OmniRush CLI (`npm install -g omnirush@latest` -> `omnirush login`) inside embedded Termux PTY.
  */
 @Composable
 fun OptionalIntegrationsScreen(
@@ -83,7 +86,7 @@ fun OptionalIntegrationsScreen(
                             buildString {
                                 append(if (installed) L.optionalIntegrations.statusInstalled else L.optionalIntegrations.statusNotInstalled)
                                 append(" · ")
-                                append(if (hasKey) "Key saved" else "No token saved")
+                                append(if (hasKey) "Token Saved" else "Official CLI Auth")
                             },
                             fontSize = 11.5.sp,
                             color = if (installed) Color(0xFF10B981) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -121,7 +124,17 @@ fun OptionalIntegrationsScreen(
                     ) {
                         Icon(Icons.Outlined.Key, null, Modifier.size(15.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(if (hasKey) "Update Key" else "API Token", fontSize = 11.5.sp)
+                        Text(if (hasKey) "Token" else "API Token", fontSize = 11.5.sp)
+                    }
+                    if (hasKey) {
+                        OutlinedButton(
+                            onClick = {
+                                OpenagentFreeQuotaRouter.logoutCli(context, spec.id)
+                                Toast.makeText(context, "Logged out ${spec.displayName}", Toast.LENGTH_SHORT).show()
+                            }
+                        ) {
+                            Icon(Icons.Outlined.Logout, null, Modifier.size(15.dp))
+                        }
                     }
                 }
             }
@@ -146,6 +159,7 @@ fun OptionalIntegrationsScreen(
             confirmButton = {
                 Button(onClick = {
                     OpenagentKeyVault.setKey(context, envName, draft)
+                    OpenagentFreeQuotaRouter.syncQuotaConfigs(context)
                     Toast.makeText(context, "$envName updated", Toast.LENGTH_SHORT).show()
                     keyEditor = null
                 }) { Text(L.common.save) }
