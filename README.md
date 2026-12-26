@@ -1,34 +1,27 @@
 <div align="center">
 
-<img src="docs/readme/icon.svg" alt="AntiGem app icon" width="112">
+# Openagent (`ai.openagt`)
 
-# AntiGem
+*Forked from [AntiGem](https://github.com/antigem/antigem) (v3.0.0-beta.7) by Santosh Kurmi — licensed under GNU GPL v3.0.*
 
-*A gem that defies gravity. A full coding environment, light enough to carry in your pocket.*
+**An AI coding workspace for Android: Antigravity, OpenAI Codex, Claude Code, OpenCode, DeepSeek Harness, embedded Termux Linux PTY, local failover router (`127.0.0.1:8080`), In-App Browser, Code Editor, and Jarvis Live.**
 
-**An AI coding workspace for Android: Antigravity, Claude Code, OpenCode, Codex and DeepSeek Harness agents, a real Linux terminal, a code editor and a browser the agent can control, all in one app.**
-
-[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://developer.android.com/jetpack/compose)
-[![Go](https://img.shields.io/badge/Bridge-Go-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev)
 [![License](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)](LICENSE)
-[![Releases](https://img.shields.io/github/v/release/antigem/antigem?style=flat-square&label=Download)](https://github.com/antigem/antigem/releases)
-[![Total GitHub release downloads](https://img.shields.io/github/downloads/antigem/antigem/total?style=flat-square&label=Downloads&color=blue)](#github-downloads)
-
-[Download](https://github.com/antigem/antigem/releases) · [App guide](app-guide/README.md) · [Website](https://antigem.github.io/) · [Docs & guides](https://antigem.github.io/docs/) · [Changelog](CHANGELOG.md) · [AntiGem for PC](https://github.com/antigem/antigem_for_pc) · [Plugin SDK](extension_docs/README.md) · [Discord](https://discord.gg/pJvvTDTc6G) · [WhatsApp community](https://chat.whatsapp.com/IGQX8q9zSVV0RarG70sclV) · [Donate](https://buymemomo.com/antigem)
-
-<br>
-
-[![Join the AntiGem Discord](https://img.shields.io/badge/Join%20the%20AntiGem%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/pJvvTDTc6G)
-
-**Get help, share what you build and hear about new releases first.**
-
-<br>
-
-<img src="docs/readme/hero.webp" alt="AntiGem on a phone: code editor, live browser preview, Claude Code chat, Linux terminal and model picker" width="100%">
+[![Attribution](https://img.shields.io/badge/Base-AntiGem%20by%20Santosh%20Kurmi-purple?style=flat-square)](NOTICE)
+[![Source](https://img.shields.io/badge/GitHub-Openagent--1-181717?style=flat-square)](https://github.com/ytcrystalbuisness24-spec/Openagent-1)
 
 </div>
 
 ---
+
+## Attribution & Modification Notice
+
+- **Original Work:** `Copyright (c) Santosh Kurmi - AntiGem` (v3.0.0-beta.7, licensed under [GNU GPL v3.0](LICENSE)).
+- **Modifications:** `Modified and extended for OpenAgent, 2026` by Hypron Technologies (`https://github.com/ytcrystalbuisness24-spec/Openagent-1`). See [`NOTICE`](NOTICE) and [`LICENSE`](LICENSE) for full open-source compliance details.
+
+---
+
+> *(Upstream AntiGem README documentation preserved below for reference)*
 
 > **A small confession about the UI**
 >
@@ -283,4 +276,7 @@ AntiGem is free software, provided as is, without warranty, as described in the 
 
 ## License
 
-Copyright (C) 2026 Santosh Kurmi. Licensed under the [GNU General Public License v3.0](LICENSE) or any later version.
+- `Copyright (c) Santosh Kurmi - AntiGem` (v3.0.0-beta.7)
+- `Modified and extended for OpenAgent, 2026` (Hypron Technologies)
+
+Licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE). See [`NOTICE`](NOTICE) for full copyright attribution and third-party license notices. Public source repository: https://github.com/ytcrystalbuisness24-spec/Openagent-1.

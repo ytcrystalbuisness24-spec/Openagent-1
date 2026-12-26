@@ -1,0 +1,26 @@
+Openagent (ai.openagt) — Source Attribution & Legal Notice
+===========================================================
+
+Original Base Project Attribution:
+Copyright (c) Santosh Kurmi - AntiGem (v3.0.0-beta.7)
+Licensed under the GNU General Public License v3.0 (GPL-3.0).
+
+Modification Notice:
+Modified and extended for OpenAgent, 2026 (Hypron Technologies).
+Public source repository: https://github.com/ytcrystalbuisness24-spec/Openagent-1
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version. See the LICENSE file in the root
+directory for the complete text of GPL-3.0.
+
+Additional Third-Party Open-Source Notices:
+- Termux terminal emulator & termux-am components: GPL-3.0 / Apache-2.0
+  (see `termux-terminal-emulator/LICENSE.md` and `termux-am/LICENSE`).
+- Jarvis Live audio cue `.wav` sound effects (`app/src/main/res/raw/jarvis_cue_*.wav`):
+  Sourced under the MIT License (original software copyrights preserved; UI assets and branding remain distinct under Openagent).
+- External third-party AI coding CLIs (Antigravity, OpenAI Codex, Claude Code,
+  OpenCode, DeepSeek Harness, Kilo Code, Freebuff CLI, OmniRush CLI, Hermes Agent)
+  are accessed via users' own official accounts, OAuth sessions, and BYOK keys
+  under each provider's respective Terms of Service.

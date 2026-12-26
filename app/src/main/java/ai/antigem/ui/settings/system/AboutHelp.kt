@@ -29,7 +29,9 @@ import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
@@ -138,6 +140,7 @@ internal fun AboutHelp(support: Boolean, open: (SettingsSection) -> Unit) {
 internal fun AppInformation() {
     val context = LocalContext.current
     val bridge by BridgeInfo.version.collectAsState()
+    var showGplDialog by remember { mutableStateOf(false) }
     val details = L.settings.dialog
     val colors = homeAccents()
     fun link(title: String, url: String, icon: androidx.compose.ui.graphics.vector.ImageVector) =
@@ -212,6 +215,51 @@ internal fun AppInformation() {
             SettingsDetailRow(details.nativeArchitecture, Build.SUPPORTED_ABIS.firstOrNull() ?: BuildConfig.TARGET_ABI,
                 Modifier.searchableSetting(SettingsSection.ABOUT, L.settings.dialog.nativeArchitecture, keywords = "cpu abi"))
         }
+        ConnectionCard {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(Icons.Outlined.Gavel, null, Modifier.size(22.dp), tint = colors[0])
+                Text(
+                    "About & Open Source Licenses",
+                    fontSize = 14.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Text(
+                "Forked from AntiGem (v3.0.0-beta.7) by Santosh Kurmi, licensed under the GNU General Public License v3.0 (GPL-3.0). Modified and extended for OpenAgent, 2026 (Hypron Technologies).",
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                "Copyright (c) Santosh Kurmi - AntiGem · GPL-3.0",
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        ai.antigem.data.local.OpenagentFreeCliCatalog.openUrlInAppBrowser(
+                            context,
+                            ai.antigem.data.local.OpenagentFreeCliCatalog.REPO_URL
+                        )
+                    }
+                ) {
+                    Text("Source Code (GitHub)", fontSize = 11.5.sp)
+                }
+                OutlinedButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { showGplDialog = true }
+                ) {
+                    Text("GPL-3.0 License Text", fontSize = 11.5.sp)
+                }
+            }
+        }
         SearchableSetting(SettingsSection.ABOUT, L.settings.dialog.resourcesRepository, keywords = "website privacy terms support email github community links help") {
             Column {
                 SettingsGroupLabel(details.resourcesRepository)
@@ -220,12 +268,59 @@ internal fun AppInformation() {
                     link("Privacy Policy", ai.antigem.data.local.OpenagentFreeCliCatalog.PRIVACY_URL, Icons.Outlined.PrivacyTip),
                     link("Terms of Service", ai.antigem.data.local.OpenagentFreeCliCatalog.TERMS_URL, Icons.Outlined.Description),
                     link("Support (${ai.antigem.data.local.OpenagentFreeCliCatalog.SUPPORT_EMAIL})", "mailto:${ai.antigem.data.local.OpenagentFreeCliCatalog.SUPPORT_EMAIL}", Icons.Outlined.Email),
-                    link(details.githubRepository, ai.antigem.data.local.OpenagentFreeCliCatalog.REPO_URL, Icons.Outlined.Code),
+                    link("Open Source Repository (GPL-3.0)", ai.antigem.data.local.OpenagentFreeCliCatalog.REPO_URL, Icons.Outlined.Code),
+                    link("Full GPL-3.0 License Text", "${ai.antigem.data.local.OpenagentFreeCliCatalog.REPO_URL}/blob/main/LICENSE", Icons.Outlined.Gavel),
                     link(details.releaseChangelogs, "${ai.antigem.data.local.OpenagentFreeCliCatalog.REPO_URL}/releases", Icons.Outlined.History)
                 ))
                 Spacer(Modifier.height(10.dp))
                 ai.antigem.ui.ads.OpenagentTextSponsoredStrip()
             }
         }
+    }
+
+    if (showGplDialog) {
+        AlertDialog(
+            onDismissRequest = { showGplDialog = false },
+            title = { Text("GNU General Public License v3.0", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Copyright (c) Santosh Kurmi - AntiGem (v3.0.0-beta.7)\nModified and extended for OpenAgent, 2026 (Hypron Technologies).",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        """
+                        GNU GENERAL PUBLIC LICENSE
+                        Version 3, 29 June 2007
+
+                        Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
+                        Everyone is permitted to copy and distribute verbatim copies of this license document, but changing it is not allowed.
+
+                        This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+                        This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+                        Complete verbatim GPL-3.0 text & full source code are available at:
+                        https://github.com/ytcrystalbuisness24-spec/Openagent-1/blob/main/LICENSE
+                        """.trimIndent(),
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showGplDialog = false
+                    ai.antigem.data.local.OpenagentFreeCliCatalog.openUrlInAppBrowser(
+                        context,
+                        "${ai.antigem.data.local.OpenagentFreeCliCatalog.REPO_URL}/blob/main/LICENSE"
+                    )
+                }) { Text("Open Full Text") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGplDialog = false }) { Text(L.common.close) }
+            }
+        )
     }
 }
