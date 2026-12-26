@@ -105,8 +105,10 @@ internal object TermuxPackages {
                     if (line.startsWith("exit ")) {
                         val code = line.substringAfter(' ')
                         if (code == "0") return
-                        throw IOException(if (code == "130") L.onboarding.packages.interrupted
-                            else L.onboarding.packages.exitCode(code))
+                        if (code == "130") throw IOException(L.onboarding.packages.interrupted)
+                        val detail = runCatching { File(dir, "err").takeIf { it.isFile }?.readText()?.trim().orEmpty() }.getOrDefault("")
+                        val base = L.onboarding.packages.exitCode(code)
+                        throw IOException(if (detail.isNotEmpty()) "$base\n$detail" else base)
                     }
                     onStep(PackageStep.valueOf(line))
                 }

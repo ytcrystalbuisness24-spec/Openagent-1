@@ -149,11 +149,11 @@ internal fun AgentIconRow(
         if (onOpenCursorCli != null) {
             val accent = if (monochrome) ink else MaterialTheme.colorScheme.primary
             ChatPickerBadge(
-                label = "Cursor CLI",
+                label = "Cursor",
                 background = pickerFill(accent, monochrome, selected = false),
                 modifier = Modifier
                     .clickable(role = Role.Button, onClick = onOpenCursorCli)
-                    .semantics { contentDescription = "Open Cursor CLI in the in-app terminal" }
+                    .semantics { contentDescription = "Open Cursor in the in-app terminal" }
             ) {
                 Icon(Icons.Outlined.Terminal, null, tint = accent, modifier = Modifier.size(24.dp))
             }
@@ -161,11 +161,11 @@ internal fun AgentIconRow(
         if (onOpenAccountsHub != null) {
             val accent = if (monochrome) ink else Color(0xFF818CF8)
             ChatPickerBadge(
-                label = "Free Quotas",
+                label = "Accounts",
                 background = pickerFill(accent, monochrome, selected = false),
                 modifier = Modifier
                     .clickable(role = Role.Button, onClick = onOpenAccountsHub)
-                    .semantics { contentDescription = "Connected Free Quotas and Unified Sign-In" }
+                    .semantics { contentDescription = "Sign-In and Custom API Keys" }
             ) {
                 Icon(Icons.Outlined.Key, null, tint = accent, modifier = Modifier.size(22.dp))
             }

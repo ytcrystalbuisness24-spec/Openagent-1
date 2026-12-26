@@ -320,6 +320,38 @@ fun dshStatusEntry(
     }
 }
 
+fun cursorStatusEntry(
+    state: ai.antigem.data.agent.cursor.CursorState,
+    status: ai.antigem.data.agent.cursor.CursorStatus?,
+    serverRestarting: Boolean,
+    onSetup: () -> Unit,
+    onRestartServer: () -> Unit
+): AgentStatusEntry {
+    val color = when (state) {
+        ai.antigem.data.agent.cursor.CursorState.READY -> SystemStatus.READY.dotColor
+        ai.antigem.data.agent.cursor.CursorState.CHECKING -> SystemStatus.STARTING.dotColor
+        else -> SystemStatus.OFFLINE.dotColor
+    }
+    if (serverRestarting) {
+        return AgentStatusEntry(AgentKind.CURSOR, L.common.restarting, SystemStatus.STARTING.dotColor, L.agents.agentStatusUi.theLocalServerIsRestarting, pending = true)
+    }
+    val action = when (state) {
+        ai.antigem.data.agent.cursor.CursorState.NOT_INSTALLED -> AgentStatusAction(L.common.install, onSetup)
+        ai.antigem.data.agent.cursor.CursorState.OFFLINE, ai.antigem.data.agent.cursor.CursorState.DISABLED -> AgentStatusAction(L.common.restart, onRestartServer)
+        else -> null
+    }
+    val detail = status?.version?.takeIf { it.isNotBlank() } ?: state.label
+    return AgentStatusEntry(
+        agent = AgentKind.CURSOR,
+        label = state.label,
+        color = color,
+        detail = detail,
+        action = action,
+        pending = state == ai.antigem.data.agent.cursor.CursorState.CHECKING,
+        isReady = state == ai.antigem.data.agent.cursor.CursorState.READY
+    )
+}
+
 fun claudePlanLabel(raw: String): String = when (raw.lowercase()) {
     "pro" -> L.agents.agentStatusUi.pro
     "max" -> L.agents.agentStatusUi.max
@@ -432,8 +464,9 @@ fun AgentStatusIndicator(
     val openCode = entries.find { it.agent == AgentKind.OPENCODE }
     val codex = entries.find { it.agent == AgentKind.CODEX }
     val dsh = entries.find { it.agent == AgentKind.DSH }
+    val cursor = entries.find { it.agent == AgentKind.CURSOR }
     // one slice per enabled agent
-    val colors = listOfNotNull(agy, claude, openCode, codex, dsh).map { it.color }
+    val colors = listOfNotNull(agy, claude, openCode, codex, dsh, cursor).map { it.color }
     Box(
         modifier = modifier
             .a11yMinTouchTarget(talkBackOn)

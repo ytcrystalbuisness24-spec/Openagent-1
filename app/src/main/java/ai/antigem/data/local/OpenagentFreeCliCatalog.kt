@@ -106,7 +106,7 @@ object OpenagentFreeCliCatalog {
             id = "antigravity",
             displayName = "Antigravity",
             commandName = "agy",
-            freeTierMode = "Original Google Account Quota + Custom API Key only",
+            freeTierMode = "Official Google Account + Custom API Key",
             loginUrl = "https://accounts.google.com/",
             envKeyName = "GEMINI_API_KEY",
             installHint = "Official Google account or Settings API Key",
@@ -116,37 +116,37 @@ object OpenagentFreeCliCatalog {
             id = "opencode",
             displayName = "OpenCode",
             commandName = "opencode",
-            freeTierMode = "Original OpenCode Account Quota + Custom API Key only",
+            freeTierMode = "Official OpenCode Account + Custom API Key",
             loginUrl = "https://opencode.ai/",
             envKeyName = "OPENROUTER_API_KEY",
-            installHint = "Official OpenCode login or Settings custom provider",
+            installHint = "Official OpenCode login or Settings custom API Key",
             supportsExtraQuotas = false
         ),
         CliProviderSpec(
             id = "codex",
             displayName = "OpenAI Codex",
             commandName = "codex",
-            freeTierMode = "Official ChatGPT Login + Key + Kilo, Freebuff, Omnirush & Hermes",
+            freeTierMode = "Official Account + Built-in Free Models & Custom API Key",
             loginUrl = "https://chatgpt.com/",
             envKeyName = "OPENAI_API_KEY",
-            installHint = "codex login + auto-linked 4 free quota providers",
+            installHint = "codex login + Settings API Key",
             supportsExtraQuotas = true
         ),
         CliProviderSpec(
             id = "claude",
             displayName = "Claude Code",
             commandName = "claude",
-            freeTierMode = "Official Claude Login + Key + Kilo, Freebuff, Omnirush & Hermes",
+            freeTierMode = "Official Account + Built-in Free Models & Custom API Key",
             loginUrl = "https://claude.ai/",
             envKeyName = "ANTHROPIC_API_KEY",
-            installHint = "claude login + auto-linked 4 free quota providers",
+            installHint = "claude login + Settings API Key",
             supportsExtraQuotas = true
         ),
         CliProviderSpec(
             id = "cursor",
-            displayName = "Cursor CLI",
+            displayName = "Cursor",
             commandName = "cursor-agent",
-            freeTierMode = "Official Cursor CLI Login + Key + Kilo, Freebuff, Omnirush & Hermes",
+            freeTierMode = "Official Account + Built-in Free Models & Custom API Key",
             loginUrl = "https://cursor.com/dashboard",
             envKeyName = "CURSOR_API_KEY",
             installHint = "curl -fsSL https://cursor.com/install | bash",
@@ -156,10 +156,10 @@ object OpenagentFreeCliCatalog {
             id = "deepseek",
             displayName = "DeepSeek Harness",
             commandName = "dsh",
-            freeTierMode = "Official DeepSeek Login + Key + Kilo, Freebuff, Omnirush & Hermes",
+            freeTierMode = "Official Account + Built-in Free Models & Custom API Key",
             loginUrl = "https://platform.deepseek.com/",
             envKeyName = "DEEPSEEK_API_KEY",
-            installHint = "DeepSeek account + auto-linked 4 free quota providers",
+            installHint = "DeepSeek account + Settings API Key",
             supportsExtraQuotas = true
         )
     )
@@ -168,7 +168,7 @@ object OpenagentFreeCliCatalog {
     val OFFICIAL_ONLY_CLIS: List<CliProviderSpec> = PRIMARY_CLIS.filter { !it.supportsExtraQuotas }
 
     val DEFAULT_KILO_FREE_MODELS = listOf(
-        FreeModelEntry("kilo-auto/free", "Kilo Auto Free", "kilo"),
+        FreeModelEntry("kilo-auto/free", "Auto Free", "kilo"),
         FreeModelEntry("nvidia/nemotron-3.5-lightning", "Nemotron 3.5 Lightning", "kilo"),
         FreeModelEntry("upstage/solar-mini-4-5-free", "Solar Mini 4.5", "kilo"),
         FreeModelEntry("nvidia/nemotron-3.5-super-vl:free", "Nemotron 3.5 Super VL", "kilo"),
@@ -176,16 +176,16 @@ object OpenagentFreeCliCatalog {
     )
 
     val DEFAULT_FREEBUFF_MODELS = listOf(
-        FreeModelEntry("freebuff/auto-free", "Freebuff Auto", "freebuff")
+        FreeModelEntry("freebuff/auto-free", "Flash Auto Free", "freebuff")
     )
 
     val DEFAULT_OMNIRUSH_MODELS = listOf(
-        FreeModelEntry("omnirush/gpt-6-astra", "Omnirush GPT-6 Astra", "omnirush"),
-        FreeModelEntry("omnirush/gpt-6.1-sol", "Omnirush GPT-6.1 Sol", "omnirush")
+        FreeModelEntry("omnirush/gpt-6-astra", "Astra 6", "omnirush"),
+        FreeModelEntry("omnirush/gpt-6.1-sol", "Sol 6.1", "omnirush")
     )
 
     val DEFAULT_HERMES_MODELS = listOf(
-        FreeModelEntry("hermes/nous-hermes-3", "Hermes Agent Auto", "hermes")
+        FreeModelEntry("hermes/nous-hermes-3", "Agent Auto 3", "hermes")
     )
 
     private val _kiloFreeModels = MutableStateFlow(DEFAULT_KILO_FREE_MODELS)

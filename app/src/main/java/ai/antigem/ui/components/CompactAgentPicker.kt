@@ -75,14 +75,14 @@ internal fun CompactAgentPicker(
         }
         if (onOpenCursorCli != null) {
             add(AgentChoice(
-                "cursor-cli", "Cursor CLI", false,
+                "cursor-cli", "Cursor", false,
                 { Icon(Icons.Outlined.Terminal, null, Modifier.size(it.dp), tint = MaterialTheme.colorScheme.primary) },
                 pick = onOpenCursorCli
             ))
         }
         if (onOpenAccountsHub != null) {
             add(AgentChoice(
-                "accounts-hub", "Connected Free Quotas", false,
+                "accounts-hub", "Accounts & API Keys", false,
                 { Icon(Icons.Outlined.Key, null, Modifier.size(it.dp), tint = Color(0xFF818CF8)) },
                 pick = onOpenAccountsHub
             ))

@@ -97,6 +97,8 @@ object JarvisTasks {
     private val codexBackends = ConcurrentHashMap<String, ai.antigem.data.agent.codex.CodexChatBackend>()
     /** DeepSeek Harness task chats → their own backend, like the Codex ones. */
     private val dshBackends = ConcurrentHashMap<String, ai.antigem.data.agent.dsh.DshChatBackend>()
+    /** Cursor task chats → their own backend. */
+    private val cursorBackends = ConcurrentHashMap<String, ai.antigem.data.agent.cursor.CursorChatBackend>()
     private val attachedAt = ConcurrentHashMap<String, Long>()
     private val progressSig = ConcurrentHashMap<String, String>()
     /** Approvals waiting in Antigravity chats that are not on screen (tasks and the Jarvis chat), from the hub. */
@@ -151,6 +153,8 @@ object JarvisTasks {
 
     fun dshBackendOf(id: String): ai.antigem.data.agent.dsh.DshChatBackend? = dshBackends[id]
 
+    fun cursorBackendOf(id: String): ai.antigem.data.agent.cursor.CursorChatBackend? = cursorBackends[id]
+
     // ------------------------------------------------------------------ starting and steering
 
     private fun newClaudeBackend() = ClaudeChatBackend(app, scope, ChatSessionStore(), vm.claudePrefs, ClaudeBridgeClient())
@@ -186,6 +190,24 @@ object JarvisTasks {
         val prompt = (if (hiddenNote.isNotBlank()) PromptExpansion.hidden(hiddenNote) else "") + PromptExpansion.expand(text)
         val id = when (agent) {
             AgentKind.LOCAL -> error("Jarvis can't run tasks in the on-device chat.")
+            AgentKind.CURSOR -> {
+                val b = newCursorBackend()
+                if (b.state.value.isBlocking || b.state.value == ai.antigem.data.agent.cursor.CursorState.CHECKING) b.refreshStatus()
+                if (b.state.value.isBlocking) { b.stop(); error("Cursor is not available: ${b.state.value.label}.") }
+                val id = runCatching { b.createChatNow(projectPath, modelId) }.getOrElse { b.stop(); throw it }
+                b.sendMessage(prompt)
+                cursorBackends[id] = b
+                attachedAt[id] = System.currentTimeMillis()
+                scope.launch {
+                    delay(4000)
+                    runCatching { vm.cursorBackend.refreshSessions() }
+                    if (!title.isNullOrBlank()) {
+                        delay(4000)
+                        runCatching { b.renameConversation(id, title.trim().take(60)) }
+                    }
+                }
+                id
+            }
             AgentKind.DSH -> {
                 val b = newDshBackend()
                 if (b.state.value.isBlocking || b.state.value == ai.antigem.data.agent.dsh.DshState.CHECKING) b.refreshStatus()
@@ -324,6 +346,15 @@ object JarvisTasks {
         val outgoing = ai.antigem.data.context.GlobalContext.taskFollowUp(PromptExpansion.expand(text))
         when (t.agent) {
             AgentKind.LOCAL -> return "Jarvis can't run tasks in the on-device chat."
+            AgentKind.CURSOR -> {
+                if (vm.currentConversation.value?.id == t.id) {
+                    vm.cursorBackend.sendMessage(outgoing)
+                } else {
+                    val b = ensureCursorBackend(t.id)
+                    if (b.currentConversation.value?.id != t.id) { b.selectConversation(t.id); delay(900) }
+                    b.sendMessage(outgoing)
+                }
+            }
             AgentKind.DSH -> {
                 if (vm.currentConversation.value?.id == t.id) {
                     vm.dshBackend.sendMessage(outgoing)
@@ -377,6 +408,7 @@ object JarvisTasks {
         val t = find(id) ?: return "No task with that id."
         when (t.agent) {
             AgentKind.LOCAL -> {}
+            AgentKind.CURSOR -> (cursorBackends[t.id] ?: vm.cursorBackend).stopStreaming()
             AgentKind.DSH -> (dshBackends[t.id] ?: vm.dshBackend).interrupt(t.id).onFailure { return "Could not stop: ${it.message}" }
             AgentKind.CLAUDE -> {
                 if (vm.currentConversation.value?.id == t.id) vm.claudeBackend.stopStreaming()
@@ -418,6 +450,7 @@ object JarvisTasks {
     suspend fun fullReply(t: Task): String {
         val msgs = when (t.agent) {
             AgentKind.LOCAL -> emptyList()
+            AgentKind.CURSOR -> cursorBackends[t.id]?.messages?.value?.takeIf { it.isNotEmpty() } ?: runCatching { JarvisController.readChat(t.id) }.getOrDefault(emptyList())
             AgentKind.DSH -> dshBackends[t.id]?.messages?.value?.takeIf { it.isNotEmpty() } ?: runCatching { JarvisController.readChat(t.id) }.getOrDefault(emptyList())
             AgentKind.CLAUDE -> claudeBackends[t.id]?.messages?.value?.takeIf { it.isNotEmpty() } ?: runCatching { JarvisController.readChat(t.id) }.getOrDefault(emptyList())
             AgentKind.OPENCODE -> openCodeBackends[t.id]?.messages?.value?.takeIf { it.isNotEmpty() } ?: runCatching { JarvisController.readChat(t.id) }.getOrDefault(emptyList())
@@ -497,6 +530,15 @@ object JarvisTasks {
         newDshBackend().also { it.selectConversation(id) }
     }
 
+    private fun newCursorBackend() = ai.antigem.data.agent.cursor.CursorChatBackend(
+        app, scope, ChatSessionStore(), vm.cursorPrefs, ai.antigem.data.agent.cursor.CursorBridgeClient()
+    ).also { it.start() }
+
+    private fun ensureCursorBackend(id: String): ai.antigem.data.agent.cursor.CursorChatBackend = cursorBackends.getOrPut(id) {
+        attachedAt[id] = System.currentTimeMillis()
+        newCursorBackend().also { it.selectConversation(id) }
+    }
+
     private fun ensureBackend(id: String): ClaudeChatBackend = claudeBackends.getOrPut(id) {
         attachedAt[id] = System.currentTimeMillis()
         newClaudeBackend().also { it.selectConversation(id) }
@@ -512,6 +554,7 @@ object JarvisTasks {
         openCodeBackends.remove(id)?.let { runCatching { it.stop() } }
         codexBackends.remove(id)?.let { runCatching { it.stop() } }
         dshBackends.remove(id)?.let { runCatching { it.stop() } }
+        cursorBackends.remove(id)?.let { runCatching { it.stop() } }
         attachedAt.remove(id)
         progressSig.remove(id)
         clearAgyPending(id)
@@ -519,6 +562,9 @@ object JarvisTasks {
 
     private fun isRunningNow(t: Task): Boolean = when (t.agent) {
         AgentKind.LOCAL -> false
+        AgentKind.CURSOR -> cursorBackends[t.id]?.isCurrentChatActivelyRunning?.value == true ||
+            (vm.currentConversation.value?.id == t.id && vm.cursorBackend.isCurrentChatActivelyRunning.value) ||
+            vm.cursorBackend.conversations.value.any { it.id == t.id && it.isRunning }
         AgentKind.DSH -> dshBackends[t.id]?.isCurrentChatActivelyRunning?.value == true ||
             (vm.currentConversation.value?.id == t.id && vm.dshBackend.isCurrentChatActivelyRunning.value) ||
             vm.dshBackend.conversations.value.any { it.id == t.id && it.isRunning }
@@ -564,6 +610,14 @@ object JarvisTasks {
         val sig: String
         when (t.agent) {
             AgentKind.LOCAL -> { running = false; sig = "" }
+            AgentKind.CURSOR -> {
+                val b = ensureCursorBackend(t.id)
+                running = b.isCurrentChatActivelyRunning.value
+                val msgs = b.messages.value
+                val last = msgs.lastOrNull()
+                error = b.conversationError.value
+                sig = "${msgs.size}:${last?.content?.length}:${last?.toolCalls?.size}"
+            }
             AgentKind.DSH -> {
                 val b = ensureDshBackend(t.id)
                 running = b.isCurrentChatActivelyRunning.value

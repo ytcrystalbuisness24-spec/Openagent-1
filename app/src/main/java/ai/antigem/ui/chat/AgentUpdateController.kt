@@ -207,6 +207,7 @@ internal class AgentUpdateController(
         AgentKind.OPENCODE -> vm.openCodeBackend.cliJob.value.let { it to (it?.exit_code == 0) }
         AgentKind.CODEX -> vm.codexBackend.cliJob.value.let { it to (it?.exit_code == 0) }
         AgentKind.DSH -> vm.dshBackend.cliJob.value.let { it to (it?.exit_code == 0) }
+        AgentKind.CURSOR -> vm.cursorBackend.status.value?.job.let { it to (it?.status == "done") }
         AgentKind.AGY -> BridgeInfo.job.value.let { it to (it?.exitCode == 0) }
         AgentKind.LOCAL -> null to false
     }
@@ -242,6 +243,7 @@ internal class AgentUpdateController(
                         AgentKind.OPENCODE -> vm.openCodeBackend.startCliJob("update")
                         AgentKind.CODEX -> vm.codexBackend.startCliJob("update")
                         AgentKind.DSH -> vm.dshBackend.startCliJob("update")
+                        AgentKind.CURSOR -> kotlinx.coroutines.Job().apply { vm.cursorBackend.installOrUpdateCli(); complete() }
                         AgentKind.AGY -> BridgeInfo.updateAgy(app)
                         AgentKind.LOCAL -> error("No CLI")
                     }

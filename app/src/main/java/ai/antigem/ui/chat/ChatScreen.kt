@@ -868,7 +868,18 @@ fun ChatScreen(
             onRetry = { viewModel.dshBackend.retryConnections() }
         )
     } else null
-    val agentEntries = listOfNotNull(agyEntry, claudeEntry, openCodeEntry, codexEntry, dshEntry)
+    val agentEntries = listOfNotNull(
+        agyEntry, claudeEntry, openCodeEntry, codexEntry, dshEntry,
+        if (ai.antigem.domain.model.AgentKind.CURSOR in enabledAgents) {
+            ai.antigem.ui.agents.cursorStatusEntry(
+                state = ai.antigem.ui.cursor.cursorStateOnScreen(),
+                status = viewModel.cursorBackend.status.collectAsState().value,
+                serverRestarting = serverRestarting,
+                onSetup = { navigation.settings(SettingsSection.CURSOR) },
+                onRestartServer = restartLocalServer
+            )
+        } else null
+    )
 
     // Codex's "/" commands that open a screen of the app instead of going to Codex
     val handleCodexCommand: (ai.antigem.data.agent.codex.CodexChatBackend.AppCommand) -> Unit = { cmd ->
@@ -2552,10 +2563,11 @@ fun ChatScreen(
                 else if (isAgyChat && customAgy) systemConnectionState.isReady && enabledModels.isNotEmpty() && currentConv?.isCloud != true
                 else if (ai.antigem.ui.local.isLocalChatOnScreen()) ai.antigem.ui.local.localStateOnScreen() == ai.antigem.data.agent.local.LocalState.READY
                 else if (ai.antigem.ui.dsh.isDshChatOnScreen()) !ai.antigem.ui.dsh.dshStateOnScreen().isBlocking
+                else if (ai.antigem.ui.cursor.isCursorChatOnScreen()) !ai.antigem.ui.cursor.cursorStateOnScreen().isBlocking
                 else if (isCodexChat) codexState != ai.antigem.data.agent.codex.CodexState.OFFLINE && codexState != ai.antigem.data.agent.codex.CodexState.NOT_INSTALLED && codexState != ai.antigem.data.agent.codex.CodexState.DISABLED && codexState != ai.antigem.data.agent.codex.CodexState.OUTDATED
                 else if (isOpenCodeChat) !openCodeState.isBlocking else if (isClaudeChat) !claudeState.isBlocking else systemConnectionState.canSend,
             isAuth = when {
-                needsApiModel || ai.antigem.ui.local.isLocalChatOnScreen() || ai.antigem.ui.dsh.isDshChatOnScreen() || isOpenCodeChat -> true
+                needsApiModel || ai.antigem.ui.local.isLocalChatOnScreen() || ai.antigem.ui.dsh.isDshChatOnScreen() || ai.antigem.ui.cursor.isCursorChatOnScreen() || isOpenCodeChat -> true
                 isCodexChat -> codexState != CodexState.SIGNED_OUT
                 isClaudeChat -> !claudeChatState.needsSignIn
                 else -> customAgy || systemConnectionState.isAuth
@@ -2567,6 +2579,10 @@ fun ChatScreen(
             else if (ai.antigem.ui.dsh.isDshChatOnScreen()) when (ai.antigem.ui.dsh.dshStateOnScreen()) {
                 ai.antigem.data.agent.dsh.DshState.NOT_INSTALLED -> L.chat.screen.dshIsNotInstalledOnThe
                 ai.antigem.data.agent.dsh.DshState.DISABLED, ai.antigem.data.agent.dsh.DshState.OUTDATED -> L.chat.screen.restartTheServerToUseDsh
+                else -> L.chat.screen.theServerIsOfflineStartIt
+            }
+            else if (ai.antigem.ui.cursor.isCursorChatOnScreen()) when (ai.antigem.ui.cursor.cursorStateOnScreen()) {
+                ai.antigem.data.agent.cursor.CursorState.NOT_INSTALLED -> "Cursor is not installed yet. Tap Install or add an API Key in Settings."
                 else -> L.chat.screen.theServerIsOfflineStartIt
             }
             else if (isCodexChat) when (codexState) {
@@ -2656,9 +2672,9 @@ fun ChatScreen(
             onAddAttachment = { viewModel.addAttachment(it) },
             onAttachClick = { showAttachmentSelector = true },
             isTranscribingAudio = isTranscribingAudio,
-            speechManager = if (isClaudeChat) viewModel.claudeVoice else if (isCodexChat || isOpenCodeChat || ai.antigem.ui.local.isLocalChatOnScreen() || ai.antigem.ui.dsh.isDshChatOnScreen()) viewModel.codexVoice else viewModel.speechManager,
-            // Claude, Codex, dsh and the on-device chat cannot take audio: a voice note becomes text
-            voiceNotesAsText = isClaudeChat || isCodexChat || ai.antigem.ui.local.isLocalChatOnScreen() || ai.antigem.ui.dsh.isDshChatOnScreen(),
+            speechManager = if (isClaudeChat) viewModel.claudeVoice else if (isCodexChat || isOpenCodeChat || ai.antigem.ui.local.isLocalChatOnScreen() || ai.antigem.ui.dsh.isDshChatOnScreen() || ai.antigem.ui.cursor.isCursorChatOnScreen()) viewModel.codexVoice else viewModel.speechManager,
+            // Claude, Codex, dsh, Cursor and the on-device chat cannot take audio: a voice note becomes text
+            voiceNotesAsText = isClaudeChat || isCodexChat || ai.antigem.ui.local.isLocalChatOnScreen() || ai.antigem.ui.dsh.isDshChatOnScreen() || ai.antigem.ui.cursor.isCursorChatOnScreen(),
             // dictation everywhere (the phone or Claude turns speech into text); voice notes (audio the model
             // hears) only for Antigravity: Claude, Codex, OpenCode and the on-device chat take no audio
             voiceEnabled = true,
@@ -3085,6 +3101,11 @@ fun ChatScreen(
                                 entry = agentEntries.firstOrNull { it.agent == ai.antigem.domain.model.AgentKind.DSH },
                                 onServerLogs = { showLocalServerOutputDialog = true }
                             )
+                        } else if (ai.antigem.ui.cursor.isCursorChatOnScreen() && ai.antigem.ui.cursor.cursorStateOnScreen() != ai.antigem.data.agent.cursor.CursorState.READY) {
+                            ai.antigem.ui.cursor.CursorSetupPromptOnScreen(
+                                entry = agentEntries.firstOrNull { it.agent == ai.antigem.domain.model.AgentKind.CURSOR },
+                                onServerLogs = { showLocalServerOutputDialog = true }
+                            )
                         } else if (ai.antigem.ui.local.isLocalChatOnScreen() && ai.antigem.ui.local.localStateOnScreen() != ai.antigem.data.agent.local.LocalState.READY) {
                             val localState = ai.antigem.ui.local.localStateOnScreen()
                             ai.antigem.ui.agents.AgentSetupPrompt(
@@ -3123,7 +3144,7 @@ fun ChatScreen(
                                     onAction = agyEntry?.action?.onClick ?: openAgyProvider
                                 )
                             }
-                        } else when (if (isClaudeChat || isOpenCodeChat || isCodexChat || ai.antigem.ui.local.isLocalChatOnScreen() || ai.antigem.ui.dsh.isDshChatOnScreen()) null else systemConnectionState.status) {
+                        } else when (if (isClaudeChat || isOpenCodeChat || isCodexChat || ai.antigem.ui.local.isLocalChatOnScreen() || ai.antigem.ui.dsh.isDshChatOnScreen() || ai.antigem.ui.cursor.isCursorChatOnScreen()) null else systemConnectionState.status) {
                             ai.antigem.data.remote.SystemStatus.CHECKING_AUTH -> {
                                 ai.antigem.ui.components.NewChatCheckingAuthPromptCard()
                             }
@@ -3231,7 +3252,7 @@ fun ChatScreen(
                                 if (showWorkingRow) {
                                     item(key = "working_spinner", contentType = "working_spinner") {
                                         ai.antigem.ui.components.AgentWorkingSpinner(
-                                            color = if (isClaudeChat) ai.antigem.ui.components.ClaudeAccent else if (isOpenCodeChat) ai.antigem.ui.components.OpenCodeAccent else if (isCodexChat) ai.antigem.ui.components.CodexAccent else if (ai.antigem.ui.local.isLocalChatOnScreen()) ai.antigem.ui.components.LocalAccent else if (ai.antigem.ui.dsh.isDshChatOnScreen()) ai.antigem.ui.components.DshAccent else ai.antigem.ui.components.AgyAccent,
+                                            color = if (isClaudeChat) ai.antigem.ui.components.ClaudeAccent else if (isOpenCodeChat) ai.antigem.ui.components.OpenCodeAccent else if (isCodexChat) ai.antigem.ui.components.CodexAccent else if (ai.antigem.ui.local.isLocalChatOnScreen()) ai.antigem.ui.components.LocalAccent else if (ai.antigem.ui.dsh.isDshChatOnScreen()) ai.antigem.ui.components.DshAccent else if (ai.antigem.ui.cursor.isCursorChatOnScreen()) ai.antigem.ui.components.CursorAccent else ai.antigem.ui.components.AgyAccent,
                                             compacting = (isClaudeChat && claudeCompacting) || (isAgyChat && agyCompacting),
                                             // "Clauding" only in Claude chats
                                             claude = isClaudeChat,
@@ -3601,6 +3622,8 @@ fun ChatScreen(
             )
         } else if (ai.antigem.ui.dsh.isDshChatOnScreen()) {
             ai.antigem.ui.dsh.DshModelPickerOnScreen(dismiss)
+        } else if (ai.antigem.ui.cursor.isCursorChatOnScreen()) {
+            ai.antigem.ui.cursor.CursorModelPickerOnScreen(dismiss)
         } else if (ai.antigem.ui.local.isLocalChatOnScreen()) {
             ai.antigem.ui.local.LocalModelPicker(
                 viewModel.localBackend,

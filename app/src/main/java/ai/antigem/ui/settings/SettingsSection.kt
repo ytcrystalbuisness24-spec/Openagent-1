@@ -12,6 +12,7 @@ internal val AgentKind.settingsSection: SettingsSection
         AgentKind.OPENCODE -> SettingsSection.OPENCODE
         AgentKind.CODEX -> SettingsSection.CODEX
         AgentKind.DSH -> SettingsSection.DSH
+        AgentKind.CURSOR -> SettingsSection.CURSOR
         AgentKind.LOCAL -> SettingsSection.LOCAL
     }
 
@@ -151,6 +152,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     DSH({ L.common.deepseekHarness }, { L.settings.dialog.installProvidersAndKeysMcpServers }),
     /** One DeepSeek Harness page (which one: the agent page enum). */
     DSH_PAGE({ L.common.deepseekHarness }, { L.settings.dialog.installProvidersAndKeysMcpServers }),
+    CURSOR({ "Cursor" }, { "Official Cursor login, built-in free models & custom API key" }),
     AGENTS({ L.settings.dialog.agents }, { L.settings.dialog.runAntigravityClaudeCodeOpencodeCodex }),
     ENVIRONMENT({ L.settings.environment.title }, { L.settings.environment.hint }),
     GLOBAL_CONTEXT({ L.settings.dialog.globalContext }, { L.settings.dialog.whatEveryChatIsToldAbout }),
@@ -275,7 +277,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
         HOME_WIDGETS, HOME_LOOK, HOME_CHATS, HOME_MENU, HOME_SCRIPTS, HOME_TERMINAL, HOME_SECURITY -> HOME_SCREEN
         STEM_BUNDLE, STEM_INSTRUCTIONS -> STEM_RENDERING
         MESSAGE_QUEUE, STEM_RENDERING, FLOATING_PILLS, BOTTOM_NAVIGATION -> CHAT_NAVIGATION
-        ANTIGRAVITY, CLAUDE, OPENCODE, CODEX, DSH, LOCAL, AGENT_SELECTION -> AGENTS
+        ANTIGRAVITY, CLAUDE, OPENCODE, CODEX, DSH, CURSOR, LOCAL, AGENT_SELECTION -> AGENTS
         SERVERS, CONNECT_PC, GITHUB, GITLAB -> CONNECTIONS
         ADB_CONNECT, ANDROID_AUTOMATION, NETWORK_INTERCEPTOR, REA, ANDROID_DEV -> DEVICE_TOOLS
         WEBVIEW_EXTENSIONS, SLASH_COMMANDS, AGENT_TOOLS -> EXTENSIONS

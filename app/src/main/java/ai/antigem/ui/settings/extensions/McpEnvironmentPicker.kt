@@ -212,7 +212,7 @@ private fun Modifier.headerNameTarget(agent: AgentKind): Modifier = when (agent)
     AgentKind.OPENCODE -> searchableSetting(SettingsSection.OPENCODE_PAGE, L.settings.environment.headerName, hint = L.settings.environment.pickHint, page = "MCP")
     AgentKind.CODEX -> searchableSetting(SettingsSection.CODEX_PAGE, L.settings.environment.headerName, hint = L.settings.environment.pickHint, page = "MCP")
     AgentKind.DSH -> searchableSetting(SettingsSection.DSH_PAGE, L.settings.environment.headerName, hint = L.settings.environment.pickHint, page = "MCP")
-    AgentKind.LOCAL -> this
+    AgentKind.LOCAL, AgentKind.CURSOR -> this
 }
 
 private fun Modifier.bearerTarget(agent: AgentKind): Modifier = when (agent) {
@@ -221,5 +221,5 @@ private fun Modifier.bearerTarget(agent: AgentKind): Modifier = when (agent) {
     AgentKind.OPENCODE -> searchableSetting(SettingsSection.OPENCODE_PAGE, L.settings.environment.bearer, hint = L.settings.environment.pickHint, page = "MCP")
     AgentKind.CODEX -> searchableSetting(SettingsSection.CODEX_PAGE, L.settings.environment.bearer, hint = L.settings.environment.pickHint, page = "MCP")
     AgentKind.DSH -> searchableSetting(SettingsSection.DSH_PAGE, L.settings.environment.bearer, hint = L.settings.environment.pickHint, page = "MCP")
-    AgentKind.LOCAL -> this
+    AgentKind.LOCAL, AgentKind.CURSOR -> this
 }

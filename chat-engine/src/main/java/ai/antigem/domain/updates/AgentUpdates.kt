@@ -8,7 +8,7 @@ object AgentUpdates {
     const val START_DELAY = 120_000L
     const val DAY = 86_400_000L
     // Updating agy can restart the entire bridge.
-    val order = listOf(AgentKind.CLAUDE, AgentKind.CODEX, AgentKind.OPENCODE, AgentKind.DSH, AgentKind.AGY)
+    val order = listOf(AgentKind.CLAUDE, AgentKind.CODEX, AgentKind.OPENCODE, AgentKind.DSH, AgentKind.CURSOR, AgentKind.AGY)
 
     fun due(now: Long, last: Long, days: Int): Boolean =
         last <= 0 || last > now || now - last >= days.coerceIn(1, 365) * DAY

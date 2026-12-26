@@ -1,5 +1,8 @@
 # Sourced by the installer's private Bash PTY. The arguments come from TermuxTool only.
 # Keep results off the scrollback so wrapping, clearing the screen and user input have no effect.
+export TMPDIR="${PREFIX}/tmp"
+mkdir -p "$TMPDIR" "$PREFIX/var/cache/apt/archives/partial" "$PREFIX/var/lib/apt/lists/partial" "$PREFIX/etc/apt/sources.list.d" 2>/dev/null || true
+
 report() {
     printf '%s\n' "$1" >> "$setup/status" || exit 1
 }
@@ -20,7 +23,65 @@ run() {
     printf '\033[1;36m$'
     printf ' %q' "$@"
     printf '\033[0m\n'
-    "$@" || finish "$?"
+    "$@" 2>&1 | tee "$setup/last.log"
+    local rc=${PIPESTATUS[0]}
+    if [ "$rc" != 0 ]; then
+        tail -n 6 "$setup/last.log" > "$setup/err" 2>/dev/null || true
+        finish "$rc"
+    fi
+}
+
+apt_opts=(
+    -y
+    -o Acquire::Retries=6
+    -o Acquire::http::Timeout=30
+    -o Acquire::https::Timeout=30
+    -o Acquire::ForceIPv4=true
+    -o Dpkg::Options::=--force-confdef
+    -o Dpkg::Options::=--force-confold
+)
+
+apt_update_resilient() {
+    rm -f "$PREFIX/var/lib/apt/lists/lock" "$PREFIX/var/cache/apt/archives/lock" "$PREFIX/var/lib/dpkg/lock"* 2>/dev/null || true
+    dpkg --force-confdef --force-confold --configure -a >/dev/null 2>&1 || true
+    apt-get "${apt_opts[@]}" update 2>&1 | tee "$setup/last.log"
+    if [ "${PIPESTATUS[0]}" = 0 ]; then
+        return 0
+    fi
+    local mirrors=(
+        "https://packages-cf.termux.dev/apt/termux-main"
+        "https://grimler.se/termux/termux-main"
+        "https://mirror.accum.se/mirror/termux.dev/termux-main"
+        "https://packages.termux.dev/apt/termux-main"
+    )
+    local m
+    for m in "${mirrors[@]}"; do
+        printf 'Switching Termux mirror -> %s\n' "$m"
+        printf 'deb %s stable main\n' "$m" > "$PREFIX/etc/apt/sources.list"
+        rm -f "$PREFIX/etc/apt/sources.list.d/"*.list 2>/dev/null || true
+        apt-get "${apt_opts[@]}" update 2>&1 | tee "$setup/last.log"
+        if [ "${PIPESTATUS[0]}" = 0 ]; then
+            return 0
+        fi
+    done
+    tail -n 6 "$setup/last.log" > "$setup/err" 2>/dev/null || true
+    return 100
+}
+
+apt_install_resilient() {
+    apt-get "${apt_opts[@]}" install --fix-missing "$@" 2>&1 | tee "$setup/last.log"
+    if [ "${PIPESTATUS[0]}" = 0 ]; then
+        return 0
+    fi
+    printf 'Retrying package install with mirror refresh...\n'
+    apt_update_resilient || return 100
+    apt-get "${apt_opts[@]}" --fix-broken install >/dev/null 2>&1 || true
+    apt-get "${apt_opts[@]}" install --fix-missing "$@" 2>&1 | tee "$setup/last.log"
+    if [ "${PIPESTATUS[0]}" = 0 ]; then
+        return 0
+    fi
+    tail -n 6 "$setup/last.log" > "$setup/err" 2>/dev/null || true
+    return 100
 }
 
 plugin() {
@@ -35,15 +96,19 @@ plugin() {
 }
 
 export DEBIAN_FRONTEND=noninteractive
-options=(-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 report UPGRADE
 if [ "$repair" = yes ]; then
     run dpkg --force-confdef --force-confold --configure -a
 fi
-# pkg upgrade refreshes the mirror's package lists before apt full-upgrade.
-run pkg upgrade "${options[@]}"
+run apt_update_resilient
+apt-get "${apt_opts[@]}" upgrade --fix-missing 2>&1 | tee "$setup/last.log"
+if [ "${PIPESTATUS[0]}" != 0 ]; then
+    apt_update_resilient || finish 100
+    run apt-get "${apt_opts[@]}" upgrade --fix-missing
+fi
+
 report INSTALL
-run pkg install "${options[@]}" "$@"
+run apt_install_resilient "$@"
 
 report VERIFY
 for package in "$@"; do

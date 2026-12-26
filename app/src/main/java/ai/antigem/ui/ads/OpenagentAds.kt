@@ -248,7 +248,7 @@ fun OpenagentBannerAd(modifier: Modifier = Modifier) {
  */
 @Composable
 fun OpenagentTextSponsoredStrip(
-    headline: String = "Openagent ${ai.antigem.data.local.OpenagentFreeCliCatalog.DISPLAY_VERSION} · Hypron Technologies · Banner & Text Ads",
+    headline: String = "Openagent ${ai.antigem.data.local.OpenagentFreeCliCatalog.DISPLAY_VERSION} · Hypron Technologies",
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -360,15 +360,24 @@ fun OpenagentFourSideMotionBadge(
             }
         }
 
-        Image(
-            painter = painterResource(id = ai.antigem.R.drawable.openagent_logo),
-            contentDescription = "Openagent",
-            contentScale = ContentScale.Fit,
+        Surface(
+            shape = CircleShape,
+            color = Color.White,
+            border = BorderStroke(1.5.dp, Color(0xFF7C3AED).copy(alpha = 0.25f)),
             modifier = Modifier
-                .size(62.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .size(66.dp)
                 .scale(0.96f + 0.05f * drawProgress)
-        )
+        ) {
+            Image(
+                painter = painterResource(id = ai.antigem.R.drawable.openagent_logo),
+                contentDescription = "Openagent",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .size(62.dp)
+                    .padding(6.dp)
+                    .clip(CircleShape)
+            )
+        }
 
         FourSideAccentChip("CLIs", topP, Color(0xFF00D4FF), Alignment.TopCenter, 0, (-12 * (1f - topP)).roundToInt())
         FourSideAccentChip("Live", rightP, Color(0xFFA855F7), Alignment.CenterEnd, (12 * (1f - rightP)).roundToInt(), 0)

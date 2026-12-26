@@ -65,6 +65,7 @@ private fun agentName(agent: AgentKind) = when (agent) {
     AgentKind.OPENCODE -> SettingsSection.OPENCODE.title
     AgentKind.LOCAL -> L.common.onDevice
     AgentKind.DSH -> L.common.deepseekHarness
+    AgentKind.CURSOR -> "Cursor"
 }
 
 /** owner/repo, owner/repo@branch or a GitHub link → a link any agent can open. */
@@ -98,6 +99,7 @@ fun repoSetupPrompt(source: String, agent: AgentKind, kind: RepoSetupKind): Stri
         AgentKind.OPENCODE -> "copy each skill folder (the folder holding SKILL.md, with all its files) to ~/.config/opencode/skills/<skill-name>/"
         AgentKind.LOCAL -> "skip skills: the on-device chat has none"
         AgentKind.DSH -> "copy each skill folder (the folder holding SKILL.md, with all its files) to ~/.dsh/skills/<skill-name>/"
+        AgentKind.CURSOR -> "copy each skill folder (the folder holding SKILL.md, with all its files) to ~/.cursor/skills/<skill-name>/"
     }
     val plugins = when (agent) {
         AgentKind.CLAUDE -> listOf(
@@ -120,8 +122,9 @@ fun repoSetupPrompt(source: String, agent: AgentKind, kind: RepoSetupKind): Stri
         )
         AgentKind.LOCAL -> listOf("Skip plugins: the on-device chat has none.")
         AgentKind.DSH -> listOf(
-            "DeepSeek Harness plugins are npm packages installed in AntiGem (Settings → DeepSeek Harness → Plugins); it can't load Claude Code, Codex or Antigravity plugin bundles: install their skills and MCP servers separately instead."
+            "DeepSeek Harness plugins are npm packages installed in Openagent (Settings → DeepSeek Harness → Plugins); it can't load Claude Code, Codex or Antigravity plugin bundles: install their skills and MCP servers separately instead."
         )
+        AgentKind.CURSOR -> listOf("Install skills and MCP servers for Cursor under Settings → Cursor.")
     }
     val mcp = when (agent) {
         AgentKind.CLAUDE -> "`claude mcp add --scope user <name> -- <command> [args]`, or `claude mcp add --scope user --transport http <name> <url>`; check with `claude mcp list`"
@@ -129,7 +132,8 @@ fun repoSetupPrompt(source: String, agent: AgentKind, kind: RepoSetupKind): Stri
         AgentKind.AGY -> "`agy mcp add <name> <command> [args]` (flags go before the name), or `agy mcp add <name> <url>`; check with `agy mcp list`"
         AgentKind.OPENCODE -> "`opencode mcp add --global <name> -- <command> [args]`, or `opencode mcp add --global <name> --url <url>`; check with `opencode mcp list`"
         AgentKind.LOCAL -> "skip MCP servers: the on-device chat has no tools"
-        AgentKind.DSH -> "don't add MCP servers yourself: tell the user to add them in AntiGem (Settings → DeepSeek Harness → MCP servers), with the command or URL to use"
+        AgentKind.DSH -> "don't add MCP servers yourself: tell the user to add them in Openagent (Settings → DeepSeek Harness → MCP servers), with the command or URL to use"
+        AgentKind.CURSOR -> "configure MCP servers under Settings → Cursor or ~/.cursor/mcp.json"
     }
     return buildString {
         appendLine("Set up this GitHub repository for ${name}: ${url}")

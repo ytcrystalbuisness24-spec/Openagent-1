@@ -8,7 +8,7 @@ package ai.antigem.data.local
  *   while exporting Cursor's linked Kilo Code, Freebuff, Omnirush, and Hermes quota env vars.
  */
 internal object CursorCliLauncher {
-    const val TITLE = "Cursor CLI"
+    const val TITLE = "Cursor"
 
     val command = """
         set -o pipefail
@@ -21,9 +21,9 @@ internal object CursorCliLauncher {
                 fi
                 env -u CURSOR_API_KEY pkg install -y curl || exec bash -i
             fi
-            printf '%s\n' 'Installing Official Cursor CLI (https://cursor.com/install)...'
+            printf '%s\n' 'Installing Cursor (https://cursor.com/install)...'
             curl https://cursor.com/install -fsS | env -u CURSOR_API_KEY bash || {
-                printf '%s\n' 'Cursor CLI installation failed. Check the network and retry from the agent picker.'
+                printf '%s\n' 'Cursor installation failed. Check the network and retry from the agent picker.'
                 exec bash -i
             }
         fi
@@ -59,7 +59,7 @@ internal object CursorCliLauncher {
         fi
         if [ -n "${'$'}bin_cmd" ]; then
             if [ -z "${'$'}{CURSOR_API_KEY:-}" ] && [ ! -f "${'$'}HOME/.cursor/cli-config.json" ]; then
-                printf '%s\n' 'Cursor CLI: starting official company account login (Free Tier + Linked Quotas)...'
+                printf '%s\n' 'Cursor: starting official company account login...'
                 run_cursor_cli "${'$'}bin_cmd" login || true
             fi
             run_cursor_cli "${'$'}bin_cmd"

@@ -100,6 +100,7 @@ internal fun AgentUpdateSettings() {
                 AgentKind.OPENCODE -> Modifier.searchableSetting(SettingsSection.UPDATES, L.settings.agentUpdates.openCode)
                 AgentKind.CODEX -> Modifier.searchableSetting(SettingsSection.UPDATES, L.common.codex)
                 AgentKind.DSH -> Modifier.searchableSetting(SettingsSection.UPDATES, L.common.deepseekHarness)
+                AgentKind.CURSOR -> Modifier.searchableSetting(SettingsSection.UPDATES, "Cursor")
                 AgentKind.AGY -> Modifier.searchableSetting(SettingsSection.UPDATES, L.common.antigravity)
                 AgentKind.LOCAL -> continue
             }

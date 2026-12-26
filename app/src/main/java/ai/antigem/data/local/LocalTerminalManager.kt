@@ -1695,7 +1695,7 @@ object LocalTerminalManager {
                 if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
                     android.widget.Toast.makeText(
                         app,
-                        "Set up In-App Linux before launching Cursor CLI.",
+                        "Set up In-App Linux before launching Cursor.",
                         android.widget.Toast.LENGTH_LONG
                     ).show()
                     return@withLock
@@ -1723,7 +1723,7 @@ object LocalTerminalManager {
                 if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
                     android.widget.Toast.makeText(
                         app,
-                        "Set up In-App Linux before launching Freebuff PTY.",
+                        "Set up In-App Linux before launching the terminal session.",
                         android.widget.Toast.LENGTH_LONG
                     ).show()
                     return@withLock
@@ -1734,7 +1734,7 @@ object LocalTerminalManager {
                     workingDir = null,
                     forceShell = "bash",
                     initialCommand = OpenagentFreeCliCatalog.buildFreebuffCliLaunchCommand(app),
-                    sessionTitle = "Freebuff Quota (Termux PTY)",
+                    sessionTitle = "Openagent Shell (Termux PTY)",
                     startup = null,
                     preferredShell = TerminalShell.BASH,
                     forceTermux = true

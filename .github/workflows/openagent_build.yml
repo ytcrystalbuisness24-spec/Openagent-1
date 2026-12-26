@@ -53,6 +53,11 @@ jobs:
           fi
           keytool -list -v -keystore app/release.jks -storepass 123456 -alias antigem | grep -E "SHA1:|SHA256:" > sha_fingerprints.txt || true
 
+      - name: Run Go bridge unit tests
+        run: |
+          cd agy_ide_bridge
+          go test ./pkg/cursor/... ./pkg/attention/... ./pkg/devicelink/...
+
       - name: Run unit tests, build debug APK, release APK, and release AAB
         run: |
           chmod +x gradlew

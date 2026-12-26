@@ -17,7 +17,8 @@ object ChatBackups {
         CLAUDE("claude", AgentKind.CLAUDE, listOf(".claude", ".claude.json", ".antigem/claude-rewinds", ".antigem/claude-attachments")),
         CODEX("codex", AgentKind.CODEX, listOf(".codex")),
         OPENCODE("opencode", AgentKind.OPENCODE, listOf(".local/share/opencode", ".config/opencode", ".antigem_bridge/opencode")),
-        DSH("dsh", AgentKind.DSH, listOf(".dsh", ".local/share/dsh/config.json", ".local/share/dsh/meta.json"));
+        DSH("dsh", AgentKind.DSH, listOf(".dsh", ".local/share/dsh/config.json", ".local/share/dsh/meta.json")),
+        CURSOR("cursor", AgentKind.CURSOR, listOf(".cursor", ".local/share/openagent-cursor"));
 
         /** The agent's main folder: without it, there is nothing of the agent to back up. */
         val mainPath: String get() = paths.first()
@@ -29,6 +30,7 @@ object ChatBackups {
                 CODEX -> L.common.codex
                 OPENCODE -> "OpenCode"
                 DSH -> L.common.deepseekHarness
+                CURSOR -> "Cursor"
             }
     }
 

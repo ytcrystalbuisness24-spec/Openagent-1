@@ -22,7 +22,7 @@ fun AppIconImage(contentDescription: String?, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clipToBounds()
-            .background(Color(0xFF0B0E14))
+            .background(Color.White)
     ) {
         Image(
             painter = painterResource(id = R.drawable.openagent_logo),

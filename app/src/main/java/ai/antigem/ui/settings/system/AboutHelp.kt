@@ -160,7 +160,7 @@ internal fun AppInformation() {
                 }
             }
             Text(
-                "Antigravity & OpenCode run on official company accounts + Settings custom API keys. Codex, Claude Code, Cursor CLI & DeepSeek Harness auto-link Kilo Code, Freebuff, Omnirush & Hermes quotas on sign-in.",
+                "Multi-agent mobile workspace powered by official accounts, built-in free quotas, and Settings custom API keys across Antigravity, OpenCode, OpenAI Codex, Claude Code, Cursor & DeepSeek Harness.",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
