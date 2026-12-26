@@ -16,8 +16,8 @@
 
 ## Attribution & Modification Notice
 
-- **Original Work:** `Copyright (c) Santosh Kurmi - AntiGem` (v3.0.0-beta.7, licensed under [GNU GPL v3.0](LICENSE)).
-- **Modifications:** `Modified and extended for OpenAgent, 2026` by Hypron Technologies (`https://github.com/ytcrystalbuisness24-spec/Openagent-1`). See [`NOTICE`](NOTICE) and [`LICENSE`](LICENSE) for full open-source compliance details.
+- `Copyright (c) Santosh Kurmi (AntiGem) - Licensed under GPL-3.0. Modified and extended for OpenAgent (2026).`
+- See [`NOTICE`](NOTICE), [`LICENSE`](LICENSE), and https://github.com/ytcrystalbuisness24-spec/Openagent-1 for full open-source compliance details.
 
 ---
 
@@ -276,7 +276,6 @@ AntiGem is free software, provided as is, without warranty, as described in the 
 
 ## License
 
-- `Copyright (c) Santosh Kurmi - AntiGem` (v3.0.0-beta.7)
-- `Modified and extended for OpenAgent, 2026` (Hypron Technologies)
+`Copyright (c) Santosh Kurmi (AntiGem) - Licensed under GPL-3.0. Modified and extended for OpenAgent (2026).`
 
 Licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE). See [`NOTICE`](NOTICE) for full copyright attribution and third-party license notices. Public source repository: https://github.com/ytcrystalbuisness24-spec/Openagent-1.

@@ -1,5 +1,4 @@
 <resources>
-    <string name="google_web_client_id" translatable="false">73521166860-c625od8cv14u31121ujn7ps5kem2m8hl.apps.googleusercontent.com</string>
     <string name="discord_invite_url" translatable="false">https://website-eight-lilac-65.vercel.app/</string>
     <string name="anti_term_name">OpenTerm</string>
     <string name="interceptor_name">Interceptor</string>

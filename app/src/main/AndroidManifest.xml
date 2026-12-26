@@ -67,7 +67,7 @@
         android:theme="@style/Theme.Gemini">
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="${ADMOB_APP_ID}" />
         <!-- WorkManager sets itself up on first use from AntiGemApplication.workManagerConfiguration, not from the
              startup provider: Android may create the app without running providers first (it crashed then). Only
              WorkManager's entry is removed; the provider's other startup entries stay. -->
@@ -755,7 +755,7 @@
             android:theme="@style/Theme.Gemini">
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="${ADMOB_APP_ID}" />
             <intent-filter>
                 <action android:name="android.intent.action.MANAGE_SPACE" />
                 <category android:name="android.intent.category.DEFAULT" />

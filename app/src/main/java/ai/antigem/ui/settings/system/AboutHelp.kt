@@ -229,13 +229,13 @@ internal fun AppInformation() {
                 )
             }
             Text(
-                "Forked from AntiGem (v3.0.0-beta.7) by Santosh Kurmi, licensed under the GNU General Public License v3.0 (GPL-3.0). Modified and extended for OpenAgent, 2026 (Hypron Technologies).",
+                "Copyright (c) Santosh Kurmi (AntiGem) - Licensed under GPL-3.0. Modified and extended for OpenAgent (2026).",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                "Copyright (c) Santosh Kurmi - AntiGem · GPL-3.0",
+                "Original base: AntiGem v3.0.0-beta.7 · Openagent by Hypron Technologies",
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary

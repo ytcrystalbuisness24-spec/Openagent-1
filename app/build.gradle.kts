@@ -104,9 +104,23 @@ android {
         buildConfigField("long", "NETCAP_SIZE", "${netcapSize}L")
         buildConfigField("boolean", "IS_BETA", "$isBetaBuild")
         buildConfigField("boolean", "IS_ALPHA", "$isAlphaBuild")
-        // Official Google AdMob Test Banner Ad Unit & Test App ID (Banner + Text Ads ONLY)
-        buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-3940256099942544~3347511713\"")
-        buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
+        val localProps = java.util.Properties().apply {
+            val f = rootProject.file("local.properties")
+            if (f.exists()) f.inputStream().use(::load)
+        }
+        fun secretOrLocal(key: String, fallback: String): String =
+            System.getenv(key)?.trim()?.ifEmpty { null }
+                ?: localProps.getProperty(key)?.trim()?.ifEmpty { null }
+                ?: fallback
+
+        val admobAppId = secretOrLocal("ADMOB_APP_ID", "ca-app-pub-3940256099942544~3347511713")
+        val admobBannerUnitId = secretOrLocal("ADMOB_BANNER_UNIT_ID", "ca-app-pub-3940256099942544/6300978111")
+        val googleWebClientId = secretOrLocal("GOOGLE_WEB_CLIENT_ID", "")
+
+        manifestPlaceholders["ADMOB_APP_ID"] = admobAppId
+        buildConfigField("String", "ADMOB_APP_ID", "\"$admobAppId\"")
+        buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"$admobBannerUnitId\"")
+        resValue("string", "google_web_client_id", googleWebClientId)
     }
 
     // the glibc runtime of this build's CPU (assets/glibc-min-<abi>.tar.xz)
