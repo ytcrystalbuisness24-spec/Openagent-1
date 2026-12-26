@@ -60,10 +60,18 @@ jobs:
           cd agy_ide_bridge
           go test ./pkg/attention/... ./pkg/devicelink/...
 
-      - name: Run unit tests, build debug APK, release APK, and release AAB
+      - name: Run unit tests
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease -Pabi=arm64 --no-daemon --stacktrace
+          ./gradlew :app:testDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
+
+      - name: Build debug APK
+        run: |
+          ./gradlew :app:assembleDebug -Pabi=arm64 --no-daemon -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
+
+      - name: Build release APK and release AAB
+        run: |
+          ./gradlew :app:assembleRelease :app:bundleRelease -Pabi=arm64 --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
 
       - name: Prepare release summary and artifacts
         run: |
