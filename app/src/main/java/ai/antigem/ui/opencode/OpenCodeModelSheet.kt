@@ -56,6 +56,13 @@ import ai.antigem.i18n.L
 fun OpenCodeModelPicker(backend: OpenCodeChatBackend, onDismiss: () -> Unit) {
     val confirmChoice = ai.antigem.ui.components.rememberChatConfirmation()
     val models by backend.availableModels.collectAsState()
+    val selected by backend.selectedModelId.collectAsState()
+    val isRunning by backend.isCurrentChatActivelyRunning.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val refreshing by backend.isRefreshingModels.collectAsState()
+    val error by backend.modelsError.collectAsState()
+    val search = rememberTextFieldState()
+    val query = search.text.toString()
     // OpenCode uses strictly its official quota + user Settings custom providers (no Kilo/Freebuff/Omnirush/Hermes).
     LaunchedEffect(Unit) {
         backend.refreshModels()
