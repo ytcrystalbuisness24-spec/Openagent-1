@@ -80,7 +80,7 @@ internal fun ChatViewModel.observeActiveWork(): Flow<ActiveWork> {
         turns(AgentKind.CODEX, codexBackend.conversations, codexBackend.currentConversation, codexBackend.isCurrentChatActivelyRunning),
         turns(AgentKind.DSH, dshBackend.conversations, dshBackend.currentConversation, dshBackend.isCurrentChatActivelyRunning),
         turns(AgentKind.CURSOR, cursorBackend.conversations, cursorBackend.currentConversation, cursorBackend.isCurrentChatActivelyRunning)
-    ) { a, b, c, d, e, f -> a + b + c + d + e + f }
+    ) { maps -> maps.fold(emptyMap()) { acc, m -> acc + m } }
     val busyInstances = agyBackend.activeInstances.map { instances ->
         instances.filter { it.isBusy }.map { it.conversationId }.toSet()
     }.distinctUntilChanged()

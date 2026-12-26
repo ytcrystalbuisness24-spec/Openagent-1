@@ -86,7 +86,7 @@ class CursorChatBackend(
     val isRefreshingModels: StateFlow<Boolean> = _isRefreshingModels.asStateFlow()
 
     private val _selectedModelId = MutableStateFlow(prefs.selectedModelId)
-    override val selectedModelId: StateFlow<String>
+    val selectedModelId: StateFlow<String>
         get() = _selectedModelId.asStateFlow()
 
     // Back-compat alias when accessed via ViewModel
@@ -104,7 +104,7 @@ class CursorChatBackend(
             AiModel(id = "gpt-5", displayName = "GPT-5"),
             AiModel(id = "gemini-2.5-pro", displayName = "Gemini 2.5 Pro")
         )
-        val extra = OpenagentFreeCliCatalog.filterFreeModelsForCli(app, "cursor", OpenagentFreeCliCatalog.allCascadeFreeModels.value)
+        val extra = OpenagentFreeCliCatalog.freeModelsForCli(app, "cursor", OpenagentFreeCliCatalog.allCascadeFreeModels.value)
         return OpenagentFreeCliCatalog.mergeModelsForPicker(official, extra)
     }
 
@@ -170,7 +170,7 @@ class CursorChatBackend(
                     AiModel(id = "gemini-2.5-pro", displayName = "Gemini 2.5 Pro")
                 )
             }
-            val extra = OpenagentFreeCliCatalog.filterFreeModelsForCli(
+            val extra = OpenagentFreeCliCatalog.freeModelsForCli(
                 app, "cursor", OpenagentFreeCliCatalog.allCascadeFreeModels.value
             )
             _availableModels.value = OpenagentFreeCliCatalog.mergeModelsForPicker(official, extra)
@@ -202,7 +202,7 @@ class CursorChatBackend(
         prefs.selectedModelId = modelId
         store.currentConversation.value?.let { c ->
             if (c.agent == AgentKind.CURSOR) {
-                store.updateCurrentConversation { it.copy(modelId = modelId) }
+                store.currentConversation.value = c.copy(modelId = modelId)
             }
         }
         scope.launch(Dispatchers.IO) {
@@ -234,14 +234,14 @@ class CursorChatBackend(
 
     fun setWorkspaceOfNewChat(uri: String) {
         val conv = store.currentConversation.value?.takeIf { it.agent == AgentKind.CURSOR } ?: return
-        store.setCurrentConversation(conv.copy(workspaceUri = uri))
+        store.currentConversation.value = conv.copy(workspaceUri = uri)
     }
 
     fun createChatNow(projectPath: String? = null, modelId: String? = null): String {
         val id = UUID.randomUUID().toString()
         val chosen = modelId?.takeIf { it.isNotBlank() } ?: _selectedModelId.value
         if (chosen != _selectedModelId.value) selectModel(chosen)
-        store.setCurrentConversation(
+        store.currentConversation.value =
             Conversation(
                 id = id,
                 title = "New Chat",
@@ -249,8 +249,7 @@ class CursorChatBackend(
                 workspaceUri = projectPath.orEmpty(),
                 agent = AgentKind.CURSOR
             )
-        )
-        store.setMessages(emptyList())
+        store.messages.value = emptyList()
         _conversationError.value = null
         return id
     }
@@ -276,8 +275,8 @@ class CursorChatBackend(
             modelId = _selectedModelId.value,
             agent = AgentKind.CURSOR
         )
-        store.setCurrentConversation(conv)
-        store.setMessages(emptyList())
+        store.currentConversation.value = conv
+        store.messages.value = emptyList()
         _conversationError.value = null
         _isStreaming.value = false
         _isCurrentChatActivelyRunning.value = false
@@ -290,7 +289,7 @@ class CursorChatBackend(
             val res = client.transcript(id)
             res.onSuccess { sess ->
                 if (sess != null) {
-                    store.setCurrentConversation(
+                    store.currentConversation.value =
                         Conversation(
                             id = sess.id,
                             title = sess.title.ifBlank { "Cursor Chat" },
@@ -300,8 +299,7 @@ class CursorChatBackend(
                             updatedAt = sess.updated_at,
                             agent = AgentKind.CURSOR
                         )
-                    )
-                    store.setMessages(sess.events.mapIndexed { idx, ev ->
+                    store.messages.value = sess.events.mapIndexed { idx, ev ->
                         ChatMessage(
                             id = "${sess.id}-${ev.seq}-$idx",
                             conversationId = sess.id,
@@ -328,7 +326,7 @@ class CursorChatBackend(
                 title = trimmed.take(48),
                 modelId = _selectedModelId.value,
                 agent = AgentKind.CURSOR
-            ).also { store.setCurrentConversation(it) }
+            ).also { store.currentConversation.value = it }
 
         val userMsg = ChatMessage(
             id = UUID.randomUUID().toString(),
@@ -344,7 +342,7 @@ class CursorChatBackend(
             isStreaming = true,
             modelId = _selectedModelId.value
         )
-        store.setMessages(store.messages.value + userMsg + assistantPlaceholder)
+        store.messages.value = store.messages.value + userMsg + assistantPlaceholder
         _isStreaming.value = true
         _isCurrentChatActivelyRunning.value = true
         _conversationError.value = null
@@ -450,7 +448,7 @@ class CursorChatBackend(
                         )
                     )
                 }
-                store.setMessages(list)
+                store.messages.value = list
             }
             "tool.call" -> {
                 val tName = frame.str("tool_name").orEmpty()
@@ -468,7 +466,7 @@ class CursorChatBackend(
                         status = "RUNNING"
                     )
                     list[idx] = existing.copy(toolCalls = existing.toolCalls + tc)
-                    store.setMessages(list)
+                    store.messages.value = list
                 }
             }
             "turn.completed" -> {
@@ -477,7 +475,7 @@ class CursorChatBackend(
                 if (idx >= 0) {
                     val finalContent = frame.str("content").orEmpty().ifBlank { list[idx].content }
                     list[idx] = list[idx].copy(content = finalContent, isStreaming = false)
-                    store.setMessages(list)
+                    store.messages.value = list
                 }
                 _isStreaming.value = false
                 _isCurrentChatActivelyRunning.value = false
@@ -485,14 +483,14 @@ class CursorChatBackend(
             }
             "turn.stopped" -> {
                 val list = store.messages.value.map { if (it.isStreaming) it.copy(isStreaming = false) else it }
-                store.setMessages(list)
+                store.messages.value = list
                 _isStreaming.value = false
                 _isCurrentChatActivelyRunning.value = false
             }
             "turn.error" -> {
                 val err = frame.str("error").orEmpty().ifBlank { "Cursor error" }
                 val list = store.messages.value.map { if (it.isStreaming) it.copy(isStreaming = false) else it }
-                store.setMessages(list)
+                store.messages.value = list
                 _conversationError.value = err
                 _isStreaming.value = false
                 _isCurrentChatActivelyRunning.value = false
