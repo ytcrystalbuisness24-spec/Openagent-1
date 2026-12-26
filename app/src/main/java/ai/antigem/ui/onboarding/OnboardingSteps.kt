@@ -422,9 +422,10 @@ internal fun SequentialCliSetupStep(onDone: () -> Unit) {
                     if (index < clis.lastIndex) index++ else onDone()
                 }
             )
-            SetupTextButton(L.common.skip) {
-                if (index < clis.lastIndex) index++ else onDone()
-            }
+            SetupTextButton(
+                text = L.common.skip,
+                onClick = { if (index < clis.lastIndex) index++ else onDone() }
+            )
         }
     ) {
         SetupCard(Modifier.staggerIn(2)) {

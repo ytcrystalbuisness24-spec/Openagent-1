@@ -7,8 +7,8 @@ import android.media.SoundPool
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Low-latency SoundPool player for Jarvis Live MIT-licensed audio cues (`assets/sounds/*.wav`
- * from upstream MIT archive, branded neutrally under Openagent / Jarvis Live).
+ * Low-latency SoundPool player for Jarvis Live MIT-licensed audio cues
+ * (upstream WAV cues packaged under raw resources for Openagent / Jarvis Live).
  */
 internal object JarvisCuePlayer {
     private const val KIND_START = 0
