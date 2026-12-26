@@ -1,0 +1,70 @@
+name: Sync Google Play Store Badge
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-play-store:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Google Play listing status
+        id: check
+        run: |
+          PLAY_URL="https://play.google.com/store/apps/details?id=ai.openagt"
+          STATUS=$(curl -sS -o /dev/null -w "%{http_code}" -L "$PLAY_URL" || echo "000")
+          echo "HTTP status for $PLAY_URL: $STATUS"
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+          echo "url=$PLAY_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repository
+        if: steps.check.outputs.status == '200'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Update README badge and disable cron schedule
+        if: steps.check.outputs.status == '200'
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          play_url = "https://play.google.com/store/apps/details?id=ai.openagt"
+          badge = (
+              "<!-- PLAY_STORE_BADGE_START -->\n"
+              f"[![Get it on Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png)]({play_url})\n"
+              "<!-- PLAY_STORE_BADGE_END -->"
+          )
+
+          readme_path = Path("README.md")
+          readme = readme_path.read_text(encoding="utf-8")
+          new_readme, count = re.subn(
+              r"<!-- PLAY_STORE_BADGE_START -->[\s\S]*?<!-- PLAY_STORE_BADGE_END -->",
+              badge,
+              readme,
+          )
+          if count > 0:
+              readme_path.write_text(new_readme, encoding="utf-8")
+
+          wf_path = Path(".github/workflows/playstore_badge_sync.yml")
+          wf = wf_path.read_text(encoding="utf-8")
+          wf = wf.replace(
+              "  schedule:\n    - cron: '0 */6 * * *'",
+              "  # schedule disabled automatically after Play Store listing went live\n  # schedule:\n  #   - cron: '0 */6 * * *'"
+          )
+          wf_path.write_text(wf, encoding="utf-8")
+          PY
+
+      - name: Commit updated Google Play badge
+        if: steps.check.outputs.status == '200'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git add README.md .github/workflows/playstore_badge_sync.yml
+            git commit -m "chore: switch README badge to Get it on Google Play and disable cron [skip ci]"
+            git push
+          fi
