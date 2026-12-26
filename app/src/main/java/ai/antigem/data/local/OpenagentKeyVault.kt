@@ -21,10 +21,28 @@ import javax.crypto.spec.GCMParameterSpec
 object OpenagentKeyVault {
 
     private const val TAG = "OpenagentKeyVault"
-    private const val PREFS_NAME = "openagent_byok_vault"
+    private const val BASE_PREFS_NAME = "openagent_byok_vault"
     private const val KEY_ALIAS = "openagent_vault_aes256"
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
+
+    @Volatile private var activeUid: String? = null
+
+    internal fun prefsNameForUser(uid: String?): String {
+        val clean = uid?.trim()?.replace(Regex("[^A-Za-z0-9_-]"), "_").orEmpty()
+        return if (clean.isEmpty()) BASE_PREFS_NAME else "${BASE_PREFS_NAME}_u_$clean"
+    }
+
+    private fun currentPrefsName(): String = prefsNameForUser(activeUid)
+
+    @Synchronized
+    fun setActiveUserScope(uid: String?) {
+        val normalized = uid?.trim()?.takeIf { it.isNotEmpty() }
+        if (activeUid != normalized) {
+            activeUid = normalized
+            _revision.value++
+        }
+    }
 
     val SUPPORTED_KEYS = listOf(
         "OPENAI_API_KEY" to "OpenAI Codex CLI",
@@ -93,7 +111,7 @@ object OpenagentKeyVault {
 
     @Synchronized
     fun setKey(context: Context, envName: String, value: String) {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val prefs = context.applicationContext.getSharedPreferences(currentPrefsName(), Context.MODE_PRIVATE)
         val trimmed = value.trim()
         if (trimmed.isEmpty()) {
             prefs.edit().remove(envName).apply()
@@ -106,7 +124,7 @@ object OpenagentKeyVault {
     @Synchronized
     fun getKey(context: Context, envName: String): String? {
         val stored = context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getSharedPreferences(currentPrefsName(), Context.MODE_PRIVATE)
             .getString(envName, null) ?: return null
         return decrypt(stored)?.takeIf { it.isNotBlank() }
     }
@@ -122,9 +140,14 @@ object OpenagentKeyVault {
     }
 
     @Synchronized
-    fun clearAll(context: Context) {
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    fun clearAll(context: Context, clearCustomPrefixKeys: Boolean = true) {
+        val app = context.applicationContext
+        app.getSharedPreferences(currentPrefsName(), Context.MODE_PRIVATE)
             .edit().clear().apply()
+        if (clearCustomPrefixKeys && activeUid != null) {
+            app.getSharedPreferences(BASE_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().clear().apply()
+        }
         _revision.value++
     }
 }

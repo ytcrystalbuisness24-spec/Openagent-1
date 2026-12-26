@@ -5,6 +5,9 @@ import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import ai.antigem.data.local.LocalQuotaRouter
+import ai.antigem.data.local.OpenagentCustomProviders
+import ai.antigem.data.local.OpenagentFreeQuotaRouter
 import ai.antigem.data.local.OpenagentKeyVault
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -57,13 +60,28 @@ object FirebaseAccountManager {
         val firebaseAuth = firebaseApp?.let { runCatching { FirebaseAuth.getInstance(it) }.getOrNull() }
         auth = firebaseAuth
         if (firebaseAuth == null) {
+            syncUserScope(null)
             _state.value = State(error = "Firebase is not configured. Guest mode remains available.")
             return
         }
+        syncUserScope(firebaseAuth.currentUser)
         _state.value = State(configured = true, user = firebaseAuth.currentUser)
         listener = FirebaseAuth.AuthStateListener { current ->
+            syncUserScope(current.currentUser)
             _state.value = State(configured = true, user = current.currentUser)
         }.also(firebaseAuth::addAuthStateListener)
+    }
+
+    private fun syncUserScope(user: FirebaseUser?) {
+        val scopedUid = user?.takeUnless { it.isAnonymous }?.uid
+        OpenagentKeyVault.setActiveUserScope(scopedUid)
+        OpenagentCustomProviders.setActiveUserScope(scopedUid)
+        if (::appContext.isInitialized) {
+            runCatching {
+                OpenagentFreeQuotaRouter.syncQuotaConfigs(appContext)
+                LocalQuotaRouter.refresh(appContext)
+            }
+        }
     }
 
     suspend fun continueAsGuest() {
@@ -206,12 +224,14 @@ object FirebaseAccountManager {
 
     fun signOut() {
         runCatching { auth?.signOut() }
+        syncUserScope(null)
         _state.value = _state.value.copy(user = null, localGuest = false, error = null)
     }
 
     suspend fun deleteAccount(activity: Activity, password: String?) {
         val firebaseAuth = auth ?: unavailable()
         val user = firebaseAuth.currentUser ?: error("There is no signed-in Firebase account to delete.")
+        val app = activity.applicationContext
         try {
             user.delete().await()
         } catch (e: FirebaseAuthRecentLoginRequiredException) {
@@ -219,16 +239,20 @@ object FirebaseAccountManager {
             val providers = user.providerData.map { it.providerId }.toSet()
             val credential = when {
                 "password" in providers -> {
-                    if (password.isNullOrEmpty() || email.isBlank()) throw RecentLoginRequired()
+                    if (password.isNullOrEmpty() || email.isBlank()) throw RecentLoginRequired(requiresPassword = true)
                     EmailAuthProvider.getCredential(email, password)
                 }
                 GoogleAuthProvider.PROVIDER_ID in providers -> googleCredential(activity)
-                else -> throw RecentLoginRequired()
+                else -> throw RecentLoginRequired(requiresPassword = false)
             }
             user.reauthenticate(credential).await()
             user.delete().await()
         }
-        OpenagentKeyVault.clearAll(activity.applicationContext)
+        OpenagentKeyVault.clearAll(app)
+        OpenagentCustomProviders.clearAll(app)
+        OpenagentFreeQuotaRouter.clearAllUserQuotaData(app)
+        syncUserScope(null)
+        _state.value = _state.value.copy(user = null, localGuest = false, error = null)
     }
 
     fun clearError() {
@@ -238,7 +262,12 @@ object FirebaseAccountManager {
     private fun unavailable(): FirebaseAuth =
         throw IllegalStateException(_state.value.error ?: "Firebase Authentication is unavailable.")
 
-    class RecentLoginRequired : IllegalStateException("Sign in again before deleting this account.")
+    class RecentLoginRequired(
+        val requiresPassword: Boolean = true
+    ) : IllegalStateException(
+        if (requiresPassword) "Enter your password to verify account deletion."
+        else "Sign out and sign back in with your phone OTP before deleting this account."
+    )
 }
 
 private suspend fun <T> com.google.android.gms.tasks.Task<T>.await(): T =

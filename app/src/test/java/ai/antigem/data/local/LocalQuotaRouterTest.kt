@@ -1,6 +1,9 @@
 package ai.antigem.data.local
 
 import com.sun.net.httpserver.HttpServer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -107,6 +110,25 @@ class LocalQuotaRouterTest {
                 assertEquals(503, resp.code)
                 assertTrue(resp.body?.string().orEmpty().contains("configuration_required"))
             }
+        } finally {
+            engine.stop()
+        }
+    }
+
+    @Test
+    fun healthEndpointAndEscapedErrorJsonRemainValidUnderSpecialCharacters() {
+        val engine = LocalQuotaRouterEngine(targetsProvider = { emptyList() })
+        try {
+            val port = engine.start(0)
+            val http = OkHttpClient()
+            http.newCall(Request.Builder().url("http://127.0.0.1:$port/health").get().build()).execute().use { resp ->
+                assertEquals(200, resp.code)
+                val body = resp.body?.string().orEmpty()
+                assertTrue(body.contains("\"status\":\"ok\""))
+            }
+            val rawErr = engine.buildErrorJson("Line 1\nLine \"quoted\" \\ backslash", "upstream_error")
+            val parsed = Json.parseToJsonElement(rawErr).jsonObject
+            assertEquals("Line 1\nLine \"quoted\" \\ backslash", parsed["error"]!!.jsonObject["message"]!!.jsonPrimitive.content)
         } finally {
             engine.stop()
         }

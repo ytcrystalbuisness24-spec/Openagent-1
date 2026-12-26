@@ -24,10 +24,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,10 +63,10 @@ fun ChainedCliLoginWizard(
     val context = LocalContext.current
     val steps = remember(cliId) { OpenagentFreeCliCatalog.chainedStepsForCli(cliId) }
     if (steps.isEmpty()) {
-        onDismiss()
+        LaunchedEffect(cliId) { onDismiss() }
         return
     }
-    var stepIndex by remember(cliId) { mutableIntStateOf(0) }
+    var stepIndex by rememberSaveable(cliId) { mutableIntStateOf(0) }
     val step = steps[stepIndex.coerceIn(0, steps.lastIndex)]
     var keyDraft by remember(step.envKeyName) {
         mutableStateOf(OpenagentKeyVault.getKey(context, step.envKeyName).orEmpty())

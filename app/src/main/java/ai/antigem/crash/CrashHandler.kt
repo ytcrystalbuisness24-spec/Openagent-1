@@ -35,7 +35,8 @@ object CrashHandler {
         runCatching { app.registerActivityLifecycleCallbacks(CrashBreadcrumbs.activityCallbacks) }
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             val shown = runCatching {
-                reportFile(app).apply { parentFile?.mkdirs() }.writeText(buildReport(app, thread, error))
+                val safeReport = sanitizeSensitiveText(buildReport(app, thread, error))
+                reportFile(app).apply { parentFile?.mkdirs() }.writeText(safeReport)
                 app.startActivity(
                     Intent(app, CrashActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -109,6 +110,24 @@ object CrashHandler {
 
     /** [read]'s text, or "unknown" when it fails (a crash report must never fail because of one detail). */
     private inline fun safe(read: () -> String): String = runCatching(read).getOrDefault("unknown")
+
+    private val REDACT_RULES: List<Pair<Regex, String>> = listOf(
+        Regex("""(?i)(Authorization\s*:\s*(?:Bearer|Basic)\s+)[^\s,;'"\n]+""") to "$1[REDACTED]",
+        Regex("""(?i)(Bearer\s+)[A-Za-z0-9._~+/=-]{12,}""") to "$1[REDACTED]",
+        Regex("""(?i)((?:x-api-key|api[_-]?key|token|secret|password)\s*[:=]\s*['"]?)[^\s,;'"\n]{6,}""") to "$1[REDACTED]",
+        Regex("""\bsk-(?:ant|proj|live|test)?-?[A-Za-z0-9_-]{16,}""") to "[REDACTED_KEY]",
+        Regex("""\bAIza[0-9A-Za-z_-]{25,}""") to "[REDACTED_GOOGLE_KEY]",
+        Regex("""\b(?:ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{20,}""") to "[REDACTED_GH_TOKEN]"
+    )
+
+    /** Strips accidental provider keys, auth headers, or tokens before persisting crash logs. */
+    internal fun sanitizeSensitiveText(raw: String): String {
+        var out = raw
+        for ((pattern, replacement) in REDACT_RULES) {
+            out = pattern.replace(out, replacement)
+        }
+        return out
+    }
 
     /** Like "45 s", "12 min 4 s" or "3 h 20 min". */
     private fun duration(ms: Long): String {

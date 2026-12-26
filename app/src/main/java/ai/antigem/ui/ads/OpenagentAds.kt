@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.util.Log
+import android.view.View
 import android.view.ViewGroup
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -192,8 +193,7 @@ object OpenagentConsentManager {
 fun OpenagentBannerAd(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() } ?: return
-    // Policy & UX guard: never render banner ads when the soft keyboard is active so users never tap ads accidentally while typing.
-    if (WindowInsets.isImeVisible) return
+    val imeVisible = WindowInsets.isImeVisible
     var canShow by remember(activity) { mutableStateOf(OpenagentConsentManager.canRequestAds()) }
     var privacyReq by remember(activity) { mutableStateOf(OpenagentConsentManager.isPrivacyOptionsRequired()) }
 
@@ -204,14 +204,17 @@ fun OpenagentBannerAd(modifier: Modifier = Modifier) {
         }
     }
 
+    // Policy & UX guard: pause & hide banner with 0.dp height while keyboard is open without
+    // destroying/recreating AdView, preventing repeated artificial ad requests on keyboard toggles.
     Surface(
-        modifier = modifier.fillMaxWidth().imePadding(),
+        modifier = if (imeVisible) modifier.fillMaxWidth().height(0.dp)
+        else modifier.fillMaxWidth().imePadding(),
         color = Color.Transparent
     ) {
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             if (canShow) {
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val widthDp = maxWidth.value.toInt().coerceIn(300, 720)
+                    val widthDp = maxWidth.value.toInt().coerceIn(280, 720)
                     val adSize = remember(activity, widthDp) {
                         AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp)
                     }
@@ -231,18 +234,26 @@ fun OpenagentBannerAd(modifier: Modifier = Modifier) {
                     androidx.compose.ui.viewinterop.AndroidView(
                         factory = { adView },
                         update = { view ->
-                            if (view.tag != "loaded") {
-                                view.tag = "loaded"
-                                view.loadAd(AdRequest.Builder().build())
+                            if (imeVisible) {
+                                view.visibility = View.GONE
+                                view.pause()
+                            } else {
+                                view.visibility = View.VISIBLE
+                                view.resume()
+                                if (view.tag != "loaded") {
+                                    view.tag = "loaded"
+                                    view.loadAd(AdRequest.Builder().build())
+                                }
                             }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(adSize.height.dp)
+                            .height(if (imeVisible) 0.dp else adSize.height.dp)
+                            .alpha(if (imeVisible) 0f else 1f)
                     )
                 }
             }
-            if (privacyReq) {
+            if (privacyReq && !imeVisible) {
                 TextButton(
                     onClick = {
                         OpenagentConsentManager.showPrivacyOptions(activity) { ok ->

@@ -675,6 +675,38 @@ object OpenagentFreeQuotaRouter {
         _revision.value++
     }
 
+    /** Clears all wizard/quota preferences, generated router.env, and gateway config blocks on account deletion. */
+    @Synchronized
+    fun clearAllUserQuotaData(context: Context) {
+        val app = context.applicationContext
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        runCatching {
+            val homeDir = LocalEnvironmentManager.getHomeDir(app)
+            File(homeDir, ".openagent_quotas/router.env").delete()
+            val codexCfg = File(homeDir, ".codex/config.toml")
+            if (codexCfg.exists()) {
+                val strip = Regex("""(?:\r?\n)*\[model_providers\.(?:openagent_router|kilo|opencode_zen|custom_[a-zA-Z0-9_]+)\][\s\S]*?(?=\n\[|\z)""")
+                val updated = strip.replace(codexCfg.readText(), "").trimStart('\n', '\r')
+                codexCfg.writeText(if (updated.isEmpty() || updated.endsWith("\n")) updated else "$updated\n")
+            }
+            val claudeCfg = File(homeDir, ".claude/settings.json")
+            if (claudeCfg.exists()) {
+                val root = runCatching { JSONObject(claudeCfg.readText()) }.getOrNull()
+                val env = root?.optJSONObject("env")
+                if (root != null && env != null) {
+                    if (env.optString("ANTHROPIC_BASE_URL") == OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL) {
+                        env.remove("ANTHROPIC_BASE_URL")
+                        env.remove("ANTHROPIC_AUTH_TOKEN")
+                    }
+                    root.put("env", env)
+                    claudeCfg.writeText(root.toString(2) + "\n")
+                }
+            }
+        }
+        syncQuotaConfigs(app)
+        _revision.value++
+    }
+
     fun getAttachedQuotasForCli(context: Context, cliId: String): Set<String> {
         val spec = OpenagentFreeCliCatalog.PRIMARY_CLIS.firstOrNull { it.id == cliId } ?: return emptySet()
         if (!spec.supportsExtraQuotas) return emptySet()

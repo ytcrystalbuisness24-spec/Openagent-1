@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,15 +80,15 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
     val authState by FirebaseAccountManager.state.collectAsState()
     val vaultRev by OpenagentKeyVault.revision.collectAsState()
 
-    var authTab by remember { mutableStateOf("email") } // "email" or "phone"
-    var isSignUp by remember { mutableStateOf(false) }
-    var email by remember { mutableStateOf("") }
+    var authTab by rememberSaveable { mutableStateOf("email") } // "email" or "phone"
+    var isSignUp by rememberSaveable { mutableStateOf(false) }
+    var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var displayName by remember { mutableStateOf("") }
-    var phoneNumber by remember { mutableStateOf("+91") }
-    var verificationId by remember { mutableStateOf<String?>(null) }
+    var displayName by rememberSaveable { mutableStateOf("") }
+    var phoneNumber by rememberSaveable { mutableStateOf("+91") }
+    var verificationId by rememberSaveable { mutableStateOf<String?>(null) }
     var resendToken by remember { mutableStateOf<PhoneAuthProvider.ForceResendingToken?>(null) }
-    var otpCode by remember { mutableStateOf("") }
+    var otpCode by rememberSaveable { mutableStateOf("") }
 
     var busy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
@@ -404,7 +405,7 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
             ConnectionCard {
                 Text(L.account.cliStatusTitle, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(
-                    "Sequential status of your 7 primary coding CLIs on this device:",
+                    "Sequential status of your 5 core coding CLIs on this device:",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -477,7 +478,7 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
                             runCatching { FirebaseAccountManager.deleteAccount(act, null) }
                                 .onSuccess { Toast.makeText(context, L.account.deleted, Toast.LENGTH_LONG).show() }
                                 .onFailure { err ->
-                                    if (err is FirebaseAccountManager.RecentLoginRequired) {
+                                    if (err is FirebaseAccountManager.RecentLoginRequired && err.requiresPassword) {
                                         deletePasswordPrompt = true
                                     } else {
                                         statusMessage = err.message ?: L.account.deletionNeedsLogin

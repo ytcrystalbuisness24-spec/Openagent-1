@@ -109,8 +109,25 @@ data class CustomProviderTestResult(
  */
 object OpenagentCustomProviders {
 
-    private const val PREFS_NAME = "openagent_custom_providers"
+    private const val BASE_PREFS_NAME = "openagent_custom_providers"
     private const val KEY_LIST = "providers_json"
+    @Volatile private var activeUid: String? = null
+
+    internal fun prefsNameForUser(uid: String?): String {
+        val clean = uid?.trim()?.replace(Regex("[^A-Za-z0-9_-]"), "_").orEmpty()
+        return if (clean.isEmpty()) BASE_PREFS_NAME else "${BASE_PREFS_NAME}_u_$clean"
+    }
+
+    private fun currentPrefsName(): String = prefsNameForUser(activeUid)
+
+    @Synchronized
+    fun setActiveUserScope(uid: String?) {
+        val normalized = uid?.trim()?.takeIf { it.isNotEmpty() }
+        if (activeUid != normalized) {
+            activeUid = normalized
+            _revision.value++
+        }
+    }
 
     private val _revision = MutableStateFlow(0)
     val revision: StateFlow<Int> = _revision.asStateFlow()
@@ -124,7 +141,7 @@ object OpenagentCustomProviders {
 
     fun list(context: Context): List<CustomProviderSpec> {
         val raw = context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getSharedPreferences(currentPrefsName(), Context.MODE_PRIVATE)
             .getString(KEY_LIST, null) ?: return emptyList()
         return deserializeList(raw)
     }
@@ -161,12 +178,21 @@ object OpenagentCustomProviders {
         _revision.value++
     }
 
+    @Synchronized
+    fun clearAll(context: Context) {
+        val app = context.applicationContext
+        list(app).forEach { OpenagentKeyVault.setKey(app, it.vaultKeyName, "") }
+        app.getSharedPreferences(currentPrefsName(), Context.MODE_PRIVATE).edit().clear().apply()
+        syncAllToCliConfigs(app)
+        _revision.value++
+    }
+
     fun getApiKey(context: Context, spec: CustomProviderSpec): String? =
         OpenagentKeyVault.getKey(context.applicationContext, spec.vaultKeyName)
 
     private fun persistList(context: Context, list: List<CustomProviderSpec>) {
         context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getSharedPreferences(currentPrefsName(), Context.MODE_PRIVATE)
             .edit().putString(KEY_LIST, serializeList(list)).apply()
     }
 
@@ -311,12 +337,22 @@ object OpenagentCustomProviders {
         }
         File(homeDir, ".openagent_custom_providers.json").writeText(manifest.toString() + "\n")
 
-        // Sync Codex TOML entries cleanly for providers targeting `codex`
+        // Sync Codex TOML entries cleanly for providers targeting `codex`, removing disabled/deleted ones
         val codexProviders = active.filter { "codex" in it.targetClis }
-        if (codexProviders.isNotEmpty()) {
-            val codexDir = File(homeDir, ".codex").apply { mkdirs() }
-            val cfg = File(codexDir, "config.toml")
+        val activeSectionIds = codexProviders.mapTo(HashSet()) {
+            "custom_${it.id.replace(Regex("[^a-zA-Z0-9_]"), "_")}"
+        }
+        val codexDir = File(homeDir, ".codex")
+        val cfg = File(codexDir, "config.toml")
+        if (cfg.exists() || codexProviders.isNotEmpty()) {
+            codexDir.mkdirs()
             var text = if (cfg.exists()) cfg.readText() else ""
+            // Strip any stale `[model_providers.custom_*]` sections no longer active
+            val anyCustomRegex = Regex("""(?:\r?\n)*\[model_providers\.(custom_[a-zA-Z0-9_]+)\][\s\S]*?(?=\n\[|\z)""")
+            text = anyCustomRegex.replace(text) { m ->
+                if (m.groupValues[1] in activeSectionIds) m.value else ""
+            }.trimStart('\n', '\r')
+
             codexProviders.forEach { p ->
                 val sectionId = "custom_${p.id.replace(Regex("[^a-zA-Z0-9_]"), "_")}"
                 val block = """
@@ -335,7 +371,9 @@ object OpenagentCustomProviders {
                     text = text + sep + block + "\n"
                 }
             }
-            cfg.writeText(if (text.isEmpty() || text.endsWith("\n")) text else "$text\n")
+            if (cfg.exists() || text.isNotBlank()) {
+                cfg.writeText(if (text.isEmpty() || text.endsWith("\n")) text else "$text\n")
+            }
         }
     }
 }

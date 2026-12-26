@@ -73,6 +73,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -228,15 +229,15 @@ internal fun SignInStep(onContinue: () -> Unit) {
     val scope = rememberCoroutineScope()
     val authState by FirebaseAccountManager.state.collectAsState()
 
-    var mode by remember { mutableStateOf("email") }
-    var isSignUp by remember { mutableStateOf(false) }
-    var email by remember { mutableStateOf("") }
+    var mode by rememberSaveable { mutableStateOf("email") }
+    var isSignUp by rememberSaveable { mutableStateOf(false) }
+    var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var displayName by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("+91") }
-    var verificationId by remember { mutableStateOf<String?>(null) }
+    var displayName by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf("+91") }
+    var verificationId by rememberSaveable { mutableStateOf<String?>(null) }
     var resendToken by remember { mutableStateOf<PhoneAuthProvider.ForceResendingToken?>(null) }
-    var otpCode by remember { mutableStateOf("") }
+    var otpCode by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
 
@@ -395,7 +396,7 @@ internal fun SignInStep(onContinue: () -> Unit) {
 internal fun SequentialCliSetupStep(onDone: () -> Unit) {
     val context = LocalContext.current
     val clis = OpenagentFreeCliCatalog.PRIMARY_CLIS
-    var index by remember { mutableIntStateOf(0) }
+    var index by rememberSaveable { mutableIntStateOf(0) }
     val current = clis[index.coerceIn(0, clis.lastIndex)]
     val vaultRev by OpenagentKeyVault.revision.collectAsState()
     var keyDraft by remember(current.envKeyName, vaultRev) {
@@ -488,6 +489,9 @@ internal fun PermissionsStep(onNext: () -> Unit) {
                 onClick = { if (state.notification) onNext() else state.requestNotification() },
                 icon = if (state.notification) Icons.AutoMirrored.Filled.ArrowForward else Icons.Outlined.NotificationsActive
             )
+            if (!state.notification) {
+                SetupTextButton(L.common.skip, onNext)
+            }
         }
     ) {
         AppPermissionsCard(state, Modifier.staggerIn(2), panel = Modifier.chatGlass(SetupShape)) { onAllow ->

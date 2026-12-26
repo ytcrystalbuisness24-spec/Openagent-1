@@ -241,7 +241,7 @@ class LocalQuotaRouterEngine(
                             lastFailoverReason = "$lastReason -> switched"
                         )
                     } else {
-                        val errJson = """{"error":{"message":"$lastReason","type":"upstream_error"}}"""
+                        val errJson = buildErrorJson(lastReason ?: "Upstream request failed", "upstream_error")
                         writeHttpResponse(output, 502, "Bad Gateway", mapOf("Content-Type" to "application/json"), errJson.toByteArray())
                         return
                     }
@@ -251,6 +251,16 @@ class LocalQuotaRouterEngine(
             writeHttpResponse(output, lastErrorStatus, "Error", mapOf("Content-Type" to lastContentType), lastErrorBody)
         }
     }
+
+    internal fun buildErrorJson(message: String, type: String): String = buildJsonObject {
+        put(
+            "error",
+            buildJsonObject {
+                put("message", message)
+                put("type", type)
+            }
+        )
+    }.toString()
 
     internal fun shouldFailover(code: Int): Boolean =
         code == 429 || code == 402 || code == 403 || code == 401 || code == 408 || code >= 500

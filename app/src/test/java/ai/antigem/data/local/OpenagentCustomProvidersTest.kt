@@ -1,6 +1,7 @@
 package ai.antigem.data.local
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -58,5 +59,14 @@ class OpenagentCustomProvidersTest {
             modelId = "model-a"
         )
         assertEquals("CUSTOM_PROVIDER_custom_api_01", spec.vaultKeyName)
+    }
+
+    @Test
+    fun customProviderStorageIsolatesSignedInUsers() {
+        assertEquals("openagent_custom_providers", OpenagentCustomProviders.prefsNameForUser(null))
+        val a = OpenagentCustomProviders.prefsNameForUser("uid_alpha")
+        val b = OpenagentCustomProviders.prefsNameForUser("uid_beta")
+        assertNotEquals(a, b)
+        assertNotEquals("openagent_custom_providers", a)
     }
 }
