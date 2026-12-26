@@ -842,7 +842,7 @@ func (m *Manager) handleCancel(w http.ResponseWriter, r *http.Request) {
 		delete(m.active, req.SessionID)
 	}
 	m.mu.Unlock()
-	attention.Default().Finish(attention.Cursor, req.SessionID, attention.Stopped, "")
+	attention.Default().TurnEnded(attention.Cursor, req.SessionID, attention.Stopped, "", "")
 	m.emit(wsEvent{Type: "turn.stopped", SessionID: req.SessionID})
 	writeJSON(w, http.StatusOK, map[string]interface{}{"success": true})
 }
@@ -982,7 +982,7 @@ func (m *Manager) executeTurn(ctx context.Context, s *Session, prompt string) {
 		delete(m.active, s.ID)
 		m.mu.Unlock()
 	}()
-	attention.Default().Set(attention.Cursor, s.ID, attention.Working, s.Title, "")
+	attention.Default().TurnStarted(attention.Cursor, s.ID)
 	m.emit(wsEvent{Type: "turn.started", SessionID: s.ID})
 
 	model := strings.TrimSpace(s.Model)
@@ -1056,7 +1056,7 @@ func (m *Manager) executeTurn(ctx context.Context, s *Session, prompt string) {
 	}
 
 	if runErr != nil && ctx.Err() == nil {
-		attention.Default().Finish(attention.Cursor, s.ID, attention.Failed, runErr.Error())
+		attention.Default().TurnEnded(attention.Cursor, s.ID, attention.Failed, "", runErr.Error())
 		m.emit(wsEvent{Type: "turn.error", SessionID: s.ID, Error: runErr.Error()})
 		return
 	}
@@ -1075,7 +1075,7 @@ func (m *Manager) executeTurn(ctx context.Context, s *Session, prompt string) {
 		s.UpdatedAt = assistantEv.CreatedAt
 		_ = m.saveSession(s)
 	}
-	attention.Default().Finish(attention.Cursor, s.ID, attention.Done, "")
+	attention.Default().TurnEnded(attention.Cursor, s.ID, attention.Done, ans, "")
 	m.emit(wsEvent{Type: "turn.completed", SessionID: s.ID, Content: ans})
 }
 

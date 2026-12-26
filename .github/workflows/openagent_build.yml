@@ -55,6 +55,8 @@ jobs:
 
       - name: Run Go bridge unit tests
         run: |
+          cp version.json agy_ide_bridge/pkg/buildinfo/version.json
+          trap 'rm -f agy_ide_bridge/pkg/buildinfo/version.json' EXIT
           cd agy_ide_bridge
           go test ./pkg/cursor/... ./pkg/attention/... ./pkg/devicelink/...
 
