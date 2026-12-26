@@ -17,7 +17,7 @@ enum class TermuxTool(val packages: String, val core: Boolean = false, val defau
     ZSH("zsh", core = true),
     SEARCH("ripgrep", core = true),
     SSH("openssh", core = true),
-    ARCHIVES("zip unzip", core = true),
+    ARCHIVES("zip unzip curl", core = true),
     PYTHON("python python-pip"),
     NODE("nodejs-lts npm"),
     CLANG("clang make"),

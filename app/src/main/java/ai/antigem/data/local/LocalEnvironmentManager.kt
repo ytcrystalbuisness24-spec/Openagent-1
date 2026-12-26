@@ -59,7 +59,7 @@ object LocalEnvironmentManager {
     private const val UNPACK_RATIO = 3.2
     private val ENV_LABEL get() = L.local.environmentManager.theLinuxEnvironment
 
-    const val BOOTSTRAP_SIZE_LABEL = "~35 MB"
+    const val BOOTSTRAP_SIZE_LABEL = "~350 MB"
 
     private const val NOTIFICATION_CHANNEL_ID = "antigem_bootstrap_install"
     private const val NOTIFICATION_ID = 4096
@@ -882,7 +882,9 @@ object LocalEnvironmentManager {
             } else null
             val expectedArchive = release?.size ?: 0L
             if (expectedArchive > 0) {
-                val total = expectedArchive + (expectedArchive * UNPACK_RATIO).toLong() + StorageSpace.MARGIN_BYTES
+                val baseTotal = expectedArchive + (expectedArchive * UNPACK_RATIO).toLong() + StorageSpace.MARGIN_BYTES
+                val fullEnvMinBytes = 420L * 1024 * 1024
+                val total = maxOf(baseTotal, fullEnvMinBytes)
                 val shortage = StorageSpace.shortage(appContext.filesDir, expectedArchive + StorageSpace.MARGIN_BYTES, ENV_LABEL)
                     ?: StorageSpace.shortage(appContext.filesDir, total, ENV_LABEL, reclaimable = oldEnvBytes)
                 if (shortage != null) {
@@ -1520,8 +1522,10 @@ object LocalEnvironmentManager {
 
             if (release != null) {
                 TermuxPackages.pending(appContext).writeText(release.tag)
-                updateInstallNotification(appContext, "", "", -2, ongoing = false, force = true)
-                _installerState.value = LocalInstallerState.Packages(release.tag)
+                val fullPlan = LocalInstallerState.Packages(tag = release.tag, selected = TermuxTool.recommended)
+                _installerState.value = fullPlan
+                log("Base bootstrap extracted. Automatically downloading & installing full Linux stack (~350 MB total)...")
+                launchPackages(appContext, authPreferences, fullPlan)
             } else {
                 finishInstallation(appContext, authPreferences, "local-archive")
             }

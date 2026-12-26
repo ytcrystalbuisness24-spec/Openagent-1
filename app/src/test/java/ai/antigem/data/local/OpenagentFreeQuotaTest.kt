@@ -90,4 +90,13 @@ class OpenagentFreeQuotaTest {
             OpenagentFreeCliCatalog.PRIMARY_CLIS.map { it.id }
         )
     }
+
+    @Test
+    fun fullLinuxBootstrapAndRecommendedPackagesConfigured() {
+        assertEquals("~350 MB", LocalEnvironmentManager.BOOTSTRAP_SIZE_LABEL)
+        assertTrue(TermuxTool.ARCHIVES.packages.contains("curl"))
+        assertTrue(TermuxTool.recommended.containsAll(
+            listOf(TermuxTool.GIT, TermuxTool.PYTHON, TermuxTool.NODE, TermuxTool.ZSH, TermuxTool.CLANG, TermuxTool.SSH)
+        ))
+    }
 }

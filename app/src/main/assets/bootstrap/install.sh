@@ -52,7 +52,7 @@ for package in "$@"; do
     printf '%s %s\n' "$package" "$state"
     [ "$state" = installed ] || finish 1
     case "$package" in
-        git|python|npm|zsh|clang|zip|unzip) run command -v "$package" ;;
+        git|python|npm|zsh|clang|zip|unzip|curl) run command -v "$package" ;;
         ripgrep) run command -v rg ;;
         openssh) run command -v ssh ;;
         nodejs-lts) run command -v node ;;
