@@ -222,24 +222,30 @@ internal fun AppInformation() {
             ) {
                 Icon(Icons.Outlined.Gavel, null, Modifier.size(22.dp), tint = colors[0])
                 Text(
-                    "About & Open Source Licenses",
+                    "OpenAgent · Open Source License",
                     fontSize = 14.sp,
                     lineHeight = 19.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
             Text(
-                "Copyright (c) Santosh Kurmi (AntiGem) - Licensed under GPL-3.0. Modified and extended for OpenAgent (2026).",
+                "OpenAgent is free, open-source software released under the GNU General Public License v3.0 (GPL-3.0). Built by Hypron Technologies.",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text(
-                "Original base: AntiGem v3.0.0-beta.7 · Openagent by Hypron Technologies",
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = colors[0].copy(alpha = 0.14f)
+            ) {
+                Text(
+                    "Licensed under GNU GPL-3.0 · OpenAgent",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors[0],
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     modifier = Modifier.weight(1f),
@@ -256,7 +262,7 @@ internal fun AppInformation() {
                     modifier = Modifier.weight(1f),
                     onClick = { showGplDialog = true }
                 ) {
-                    Text("GPL-3.0 License Text", fontSize = 11.5.sp)
+                    Text("GNU GPL-3.0 License", fontSize = 11.5.sp)
                 }
             }
         }
@@ -285,7 +291,7 @@ internal fun AppInformation() {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Copyright (c) Santosh Kurmi - AntiGem (v3.0.0-beta.7)\nModified and extended for OpenAgent, 2026 (Hypron Technologies).",
+                        "OpenAgent — GNU General Public License v3.0 (Hypron Technologies)",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
