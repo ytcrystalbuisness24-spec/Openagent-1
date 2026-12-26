@@ -436,8 +436,8 @@ fun JarvisEventCard(raw: String, onOpenChat: (String) -> Unit) {
 fun JarvisChatWelcome(onExample: (String) -> Unit) {
     val onSurface = MaterialTheme.colorScheme.onSurface
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 520.dp)) {
-        JarvisBotBadge(72.dp, Cyan, animated = true)
-        Spacer(Modifier.height(14.dp))
+        ai.antigem.ui.ads.OpenagentFourSideMotionBadge()
+        Spacer(Modifier.height(10.dp))
         Text(L.jarvis.commandCenter.jarvisCommandCenter, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, color = onSurface, modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(6.dp))
         Text(

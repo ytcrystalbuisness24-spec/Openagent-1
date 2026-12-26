@@ -3140,16 +3140,24 @@ fun ChatScreen(
                                 }
                             } else {
                                 if (minHeight >= 124.dp || !isFreshNewChat) {
-                                    Text(
-                                        text = L.chat.screen.whatAreWeBuilding,
-                                        fontSize = 22.sp,
-                                        lineHeight = 28.sp,
-                                        letterSpacing = (-0.55).sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.semantics { heading() }
-                                    )
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        if (minHeight >= 220.dp) {
+                                            ai.antigem.ui.ads.OpenagentFourSideMotionBadge()
+                                        }
+                                        Text(
+                                            text = L.chat.screen.whatAreWeBuilding,
+                                            fontSize = 22.sp,
+                                            lineHeight = 28.sp,
+                                            letterSpacing = (-0.55).sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.semantics { heading() }
+                                        )
+                                    }
                                 }
                             }
                         }

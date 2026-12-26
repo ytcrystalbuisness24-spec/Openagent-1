@@ -58,4 +58,36 @@ class OpenagentFreeQuotaTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun freeModelsForCliRespectsOfficialOnlyAndCascadeFiltering() {
+        val allFour = setOf("kilo", "freebuff", "omnirush", "hermes")
+        assertTrue(OpenagentFreeCliCatalog.freeModelsForCli("antigravity", allFour).isEmpty())
+        assertTrue(OpenagentFreeCliCatalog.freeModelsForCli("opencode", allFour).isEmpty())
+
+        for (cli in listOf("codex", "claude", "cursor", "deepseek")) {
+            val allModels = OpenagentFreeCliCatalog.freeModelsForCli(cli, allFour)
+            assertTrue("Expected models for $cli", allModels.any { it.id == "kilo-auto/free" })
+            assertTrue("Expected freebuff for $cli", allModels.any { it.id == "freebuff/auto-free" })
+            assertTrue("Expected omnirush for $cli", allModels.any { it.id == "omnirush/gpt-6-astra" })
+            assertTrue("Expected hermes for $cli", allModels.any { it.id == "hermes/nous-hermes-3" })
+
+            val onlyHermes = OpenagentFreeCliCatalog.freeModelsForCli(cli, setOf("hermes"))
+            assertTrue(onlyHermes.all { it.id.startsWith("hermes/") })
+            assertFalse(onlyHermes.any { it.id == "kilo-auto/free" })
+        }
+    }
+
+    @Test
+    fun catalogMetadataAndSixPrimaryClisMatchSpec() {
+        assertEquals("V1.0.0 Hv-beta", OpenagentFreeCliCatalog.DISPLAY_VERSION)
+        assertEquals("hyprontech.pvt.ltd@gmail.com", OpenagentFreeCliCatalog.SUPPORT_EMAIL)
+        assertEquals("https://website-eight-lilac-65.vercel.app/", OpenagentFreeCliCatalog.WEBSITE_URL)
+        assertEquals("https://website-eight-lilac-65.vercel.app/privacy", OpenagentFreeCliCatalog.PRIVACY_URL)
+        assertEquals("https://website-eight-lilac-65.vercel.app/terms", OpenagentFreeCliCatalog.TERMS_URL)
+        assertEquals(
+            listOf("antigravity", "codex", "claude", "opencode", "cursor", "deepseek"),
+            OpenagentFreeCliCatalog.PRIMARY_CLIS.map { it.id }
+        )
+    }
 }
