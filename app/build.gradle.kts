@@ -3,6 +3,7 @@ import ai.antigem.build.StrictJson
 import ai.antigem.guide.GuideWriter
 import com.android.build.api.variant.ResValue
 import java.security.MessageDigest
+import java.util.Properties
 
 // The highest version_code determines the build, the bridge version and the release assets.
 // ReleaseConfig validates the current file. CheckVersionJsonTask also checks its history.
@@ -104,9 +105,10 @@ android {
         buildConfigField("long", "NETCAP_SIZE", "${netcapSize}L")
         buildConfigField("boolean", "IS_BETA", "$isBetaBuild")
         buildConfigField("boolean", "IS_ALPHA", "$isAlphaBuild")
-        val localProps = java.util.Properties().apply {
-            val f = rootProject.file("local.properties")
-            if (f.exists()) f.inputStream().use(::load)
+        val localProps = Properties()
+        val localPropsFile = rootProject.file("local.properties")
+        if (localPropsFile.exists()) {
+            localPropsFile.inputStream().use { localProps.load(it) }
         }
         fun secretOrLocal(key: String, fallback: String): String =
             System.getenv(key)?.trim()?.ifEmpty { null }
