@@ -86,7 +86,7 @@ class OpenagentFreeQuotaTest {
         assertEquals("https://website-eight-lilac-65.vercel.app/privacy", OpenagentFreeCliCatalog.PRIVACY_URL)
         assertEquals("https://website-eight-lilac-65.vercel.app/terms", OpenagentFreeCliCatalog.TERMS_URL)
         assertEquals(
-            listOf("antigravity", "codex", "claude", "opencode", "cursor", "deepseek"),
+            listOf("antigravity", "opencode", "codex", "claude", "cursor", "deepseek"),
             OpenagentFreeCliCatalog.PRIMARY_CLIS.map { it.id }
         )
     }
