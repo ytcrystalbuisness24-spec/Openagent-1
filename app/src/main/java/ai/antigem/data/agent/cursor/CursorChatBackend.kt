@@ -308,7 +308,7 @@ class CursorChatBackend(
                             modelId = ev.model.ifBlank { null },
                             createdAt = ev.created_at
                         )
-                    })
+                    }
                 }
             }.onFailure {
                 _conversationError.value = it.message
