@@ -5,12 +5,17 @@ import ai.antigem.data.remote.AgyHubClient
 import ai.antigem.domain.model.AgentKind
 import ai.antigem.i18n.L
 import ai.antigem.ui.components.label
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -32,7 +37,12 @@ class AccountsUiTest {
         compose.setContent {
             MaterialTheme {
                 var open by remember { mutableStateOf(false) }
-                AccountsButton { open = true }
+                Button(
+                    onClick = { open = true },
+                    modifier = Modifier.semantics { contentDescription = L.agents.accountsUi.accounts }
+                ) {
+                    Text(L.agents.accountsUi.accounts)
+                }
                 if (open) AccountsDialog(
                     currentAgent = AgentKind.CODEX,
                     agy = null,

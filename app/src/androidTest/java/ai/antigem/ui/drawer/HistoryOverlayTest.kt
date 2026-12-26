@@ -7,9 +7,7 @@ import ai.antigem.ui.chat.HistorySettingsSlide
 import ai.antigem.ui.chat.historyBehindSettings
 import ai.antigem.ui.chat.historySettingsSlide
 import ai.antigem.ui.components.hiddenWhileOffscreen
-import ai.antigem.ui.settings.HomeRefreshes
 import ai.antigem.ui.settings.LocalSettingsPresented
-import ai.antigem.ui.settings.SettingsSection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,10 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -70,14 +68,18 @@ class HistoryOverlayTest {
                         Text("Gear", Modifier.clickable { open = true })
                     }) {}
                     ChatSettingsOverlay(open, slide, pane) {
-                        val scope = rememberCoroutineScope()
-                        val refresh = remember(scope) { HomeRefreshes(scope) }
+                        var checkedOnce by remember { mutableStateOf(false) }
                         DisposableEffect(Unit) {
                             mounts.incrementAndGet()
                             onDispose { }
                         }
-                        if (cardVisible) {
-                            refresh.Once(SettingsSection.GITHUB) { checks.incrementAndGet() }
+                        if (LocalSettingsPresented.current && cardVisible) {
+                            LaunchedEffect(Unit) {
+                                if (!checkedOnce) {
+                                    checkedOnce = true
+                                    checks.incrementAndGet()
+                                }
+                            }
                         }
                         Text(if (LocalSettingsPresented.current) "Settings" else "Hidden settings")
                     }
@@ -195,7 +197,7 @@ class HistoryOverlayTest {
         gear.assertDoesNotExist()
         compose.runOnIdle {
             assertAligned()
-            assertEquals(1f, requireNotNull(motion).opacity.value, 0f)
+            assertEquals(1f, requireNotNull(motion).progress.value, 0f)
             open = false
         }
         gear.assertIsDisplayed()
@@ -207,8 +209,8 @@ class HistoryOverlayTest {
                 val width = settings.size.width.toFloat()
                 val distance = width - settings.positionInRoot().x
                 assertTrue(distance > 0f && distance < width)
-                val opacity = requireNotNull(motion).opacity.value
-                assertTrue(opacity > 0f && opacity < 1f)
+                val progress = requireNotNull(motion).progress.value
+                assertTrue(progress > 0f && progress < 1f)
                 assertAligned()
                 open = false
             }
