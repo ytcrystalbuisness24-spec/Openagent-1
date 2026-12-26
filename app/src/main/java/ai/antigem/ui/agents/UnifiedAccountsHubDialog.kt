@@ -242,15 +242,19 @@ fun UnifiedAccountsHubDialog(
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedButton(
                                     onClick = {
-                                        onDismiss()
-                                        OpenagentFreeCliCatalog.signInCliAndCascadeQuotas(context, spec.id, onNavigateToBrowser)
+                                        if (spec.supportsExtraQuotas && !wizardDone) {
+                                            wizardCliId = spec.id
+                                        } else {
+                                            onDismiss()
+                                            OpenagentFreeCliCatalog.signInCliAndCascadeQuotas(context, spec.id, onNavigateToBrowser)
+                                        }
                                     },
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Icon(Icons.Outlined.OpenInBrowser, null, Modifier.size(14.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Account Login", fontSize = 11.sp, maxLines = 1)
+                                    Text(if (spec.supportsExtraQuotas && !wizardDone) "Start Free Login" else "Account Login", fontSize = 11.sp, maxLines = 1)
                                 }
                                 OutlinedButton(
                                     onClick = { keyEditor = spec.displayName to spec.envKeyName },

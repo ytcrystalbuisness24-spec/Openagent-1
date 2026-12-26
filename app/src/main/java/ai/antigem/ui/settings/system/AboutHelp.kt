@@ -160,7 +160,7 @@ internal fun AppInformation() {
                 }
             }
             Text(
-                "All AI services are accessed directly via users' own official third-party accounts & quotas (BYOK / OAuth), with zero unauthorized reverse-proxying. Antigravity & OpenCode stay native; Codex, Claude Code & DeepSeek Harness support on-device Keystore failover routing.",
+                "All AI services are accessed directly via users' own official third-party free accounts & quotas (BYOK / OAuth), with zero unauthorized reverse-proxying. Antigravity & OpenCode stay native; Codex, Claude Code & DeepSeek Harness support on-device Keystore failover routing.",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

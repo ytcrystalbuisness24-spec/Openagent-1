@@ -39,7 +39,7 @@ object OpenagentFreeCliCatalog {
     const val OPENCODE_ZEN_BASE_URL = "https://opencode.ai/zen/v1"
     const val OPENCODE_ZEN_MODELS_URL = "https://opencode.ai/zen/v1/models"
     const val OPENCODE_LOGIN_URL = "https://opencode.ai/auth"
-    const val KILO_LOGIN_URL = "https://app.kilo.ai/"
+    const val KILO_LOGIN_URL = "https://kilo.ai"
     const val FREEBUFF_HOME_URL = "https://freebuff.com/"
     const val OMNIRUSH_HOME_URL = "https://omnirush.ai/"
     const val HERMES_REPO_URL = "https://github.com/NousResearch/hermes-agent"
@@ -61,8 +61,8 @@ object OpenagentFreeCliCatalog {
             ChainedStepSpec(
                 stepNumber = 1,
                 id = "official",
-                title = "Step 1 · ${official.displayName} Official Account",
-                subtitle = official.freeTierMode,
+                title = "Step 1 · ${official.displayName} Official Free Account",
+                subtitle = "Sign in with your official free company account to use available free quota/credits, or save an optional Keystore API key.",
                 loginUrl = official.loginUrl,
                 envKeyName = official.envKeyName,
                 terminalLaunchId = official.id
@@ -70,8 +70,8 @@ object OpenagentFreeCliCatalog {
             ChainedStepSpec(
                 stepNumber = 2,
                 id = "opencode_zen",
-                title = "Step 2 · OpenCode Zen Free Tier",
-                subtitle = "Sign in at opencode.ai and store your OpenCode Zen API key for fallback routing (https://opencode.ai/zen/v1).",
+                title = "Step 2 · OpenCode Zen Free Quota",
+                subtitle = "Auto-next: Sign up or log in at opencode.ai to unlock free OpenCode Zen quota (https://opencode.ai/zen/v1).",
                 loginUrl = OPENCODE_LOGIN_URL,
                 envKeyName = "OPENCODE_ZEN_API_KEY",
                 terminalLaunchId = "opencode"
@@ -79,8 +79,8 @@ object OpenagentFreeCliCatalog {
             ChainedStepSpec(
                 stepNumber = 3,
                 id = "kilo",
-                title = "Step 3 · Kilo Code Gateway (kilo-auto/free)",
-                subtitle = "Sign in with Kilo Code (app.kilo.ai / kilo auth login) to unlock zero-markup Gateway and free fallback models.",
+                title = "Step 3 · Kilo Code (kilo.ai / kilo-auto/free)",
+                subtitle = "Auto-next: Log in at https://kilo.ai (or `kilo auth login`) to unlock `kilo-auto/free` and zero-markup Gateway models.",
                 loginUrl = KILO_LOGIN_URL,
                 envKeyName = "KILOCODE_API_KEY",
                 terminalLaunchId = "kilo"
@@ -88,8 +88,8 @@ object OpenagentFreeCliCatalog {
             ChainedStepSpec(
                 stepNumber = 4,
                 id = "hermes",
-                title = "Step 4 · Hermes Agent & Memory Routing",
-                subtitle = "Configure NousResearch Hermes (~/.hermes/config.yaml) and optional OpenRouter/Hermes key.",
+                title = "Step 4 · Hermes Free Endpoint & Memory",
+                subtitle = "Auto-next: Configure NousResearch Hermes (~/.hermes/config.yaml) so persistent memory & free endpoint routing stay linked.",
                 loginUrl = HERMES_REPO_URL,
                 envKeyName = "HERMES_API_KEY",
                 terminalLaunchId = "hermes"

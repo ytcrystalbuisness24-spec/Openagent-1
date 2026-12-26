@@ -444,7 +444,7 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
                 }
                 HorizontalDivider(Modifier.padding(vertical = 6.dp))
                 Text(
-                    "All AI services are accessed via users' own official third-party accounts & quotas (BYOK / OAuth), with zero unauthorized reverse-proxying.",
+                    "All AI services are accessed directly via users' own official third-party free accounts & quotas (BYOK / OAuth), with zero unauthorized reverse-proxying.",
                     fontSize = 11.sp,
                     lineHeight = 16.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
