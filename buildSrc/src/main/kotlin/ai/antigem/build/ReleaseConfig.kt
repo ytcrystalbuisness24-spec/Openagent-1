@@ -103,7 +103,7 @@ private fun readRelease(json: Map<*, *>, channel: String): Release {
         else "\"version_code\"$where must be an integer from 1 to 2100000000 without quotes, not ${shown(code)}")
 
     val name = json["version_name"]
-    val suffix = if (stable) "" else """-$channel\.[1-9]\d*"""
+    val suffix = if (stable) """(?:-[A-Za-z0-9.-]+)?""" else """-$channel\.[1-9]\d*"""
     val pattern = Regex("""\d+\.\d+\.\d+$suffix""")
     if (name !is String || !pattern.matches(name)) versionJsonError(
         if (name == null) "\"version_name\" is missing$where"

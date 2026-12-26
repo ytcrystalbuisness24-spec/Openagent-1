@@ -14,7 +14,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 private const val FEED = "https://raw.githubusercontent.com/antigem/antigem/main/published.json"
-private val versionPattern = Regex("""[0-9]+\.[0-9]+\.[0-9]+(?:-(?:beta|alpha)\.[1-9][0-9]*)?""")
+private val versionPattern = Regex("""[0-9]+\.[0-9]+\.[0-9]+(?:-(?:beta|alpha)\.[1-9][0-9]*|-Hv-beta)?""")
 private val shaPattern = Regex("[a-f0-9]{64}")
 private val json = Json { ignoreUnknownKeys = true }
 
@@ -77,7 +77,7 @@ internal class PublishedUpdates(
 ) {
     private fun read(url: String): JsonObject {
         val request = Request.Builder().url(url)
-            .header("User-Agent", "antiGem-Updater/$installedName")
+            .header("User-Agent", "Openagent-Updater/$installedName")
             .header("Cache-Control", "no-cache")
             .build()
         return client.newCall(request).execute().use { response ->
