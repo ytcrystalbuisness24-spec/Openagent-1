@@ -242,6 +242,19 @@ object OpenagentFreeCliCatalog {
      * (Codex, Claude Code, Cursor CLI, DeepSeek Harness). Always returns empty for
      * Antigravity and OpenCode so they stay strictly on their official accounts + custom keys.
      */
+    fun filterFreeModelsForCli(
+        cliId: String,
+        attachedProviderIds: Set<String>,
+        pool: List<FreeModelEntry> = _allCascadeFreeModels.value
+    ): List<FreeModelEntry> {
+        val spec = PRIMARY_CLIS.firstOrNull { it.id == cliId } ?: return emptyList()
+        if (!spec.supportsExtraQuotas) return emptyList()
+        val activeIds = attachedProviderIds.ifEmpty {
+            QuotaProviderId.entries.map { it.id }.toSet()
+        }
+        return pool.filter { it.quotaProviderId in activeIds }
+    }
+
     fun freeModelsForCli(
         context: Context,
         cliId: String,
@@ -249,11 +262,11 @@ object OpenagentFreeCliCatalog {
     ): List<FreeModelEntry> {
         val spec = PRIMARY_CLIS.firstOrNull { it.id == cliId } ?: return emptyList()
         if (!spec.supportsExtraQuotas) return emptyList()
-        val attached = OpenagentFreeQuotaRouter.getAttachedQuotasForCli(context, cliId)
-        val activeIds = attached.ifEmpty {
-            QuotaProviderId.entries.map { it.id }.toSet()
-        }
-        return pool.filter { it.quotaProviderId in activeIds }
+        return filterFreeModelsForCli(
+            cliId = cliId,
+            attachedProviderIds = OpenagentFreeQuotaRouter.getAttachedQuotasForCli(context, cliId),
+            pool = pool
+        )
     }
 
     /**

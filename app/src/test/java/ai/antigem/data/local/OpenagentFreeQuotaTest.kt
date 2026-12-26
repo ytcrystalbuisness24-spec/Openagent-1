@@ -62,17 +62,17 @@ class OpenagentFreeQuotaTest {
     @Test
     fun freeModelsForCliRespectsOfficialOnlyAndCascadeFiltering() {
         val allFour = setOf("kilo", "freebuff", "omnirush", "hermes")
-        assertTrue(OpenagentFreeCliCatalog.freeModelsForCli("antigravity", allFour).isEmpty())
-        assertTrue(OpenagentFreeCliCatalog.freeModelsForCli("opencode", allFour).isEmpty())
+        assertTrue(OpenagentFreeCliCatalog.filterFreeModelsForCli("antigravity", allFour).isEmpty())
+        assertTrue(OpenagentFreeCliCatalog.filterFreeModelsForCli("opencode", allFour).isEmpty())
 
         for (cli in listOf("codex", "claude", "cursor", "deepseek")) {
-            val allModels = OpenagentFreeCliCatalog.freeModelsForCli(cli, allFour)
+            val allModels = OpenagentFreeCliCatalog.filterFreeModelsForCli(cli, allFour)
             assertTrue("Expected models for $cli", allModels.any { it.id == "kilo-auto/free" })
             assertTrue("Expected freebuff for $cli", allModels.any { it.id == "freebuff/auto-free" })
             assertTrue("Expected omnirush for $cli", allModels.any { it.id == "omnirush/gpt-6-astra" })
             assertTrue("Expected hermes for $cli", allModels.any { it.id == "hermes/nous-hermes-3" })
 
-            val onlyHermes = OpenagentFreeCliCatalog.freeModelsForCli(cli, setOf("hermes"))
+            val onlyHermes = OpenagentFreeCliCatalog.filterFreeModelsForCli(cli, setOf("hermes"))
             assertTrue(onlyHermes.all { it.id.startsWith("hermes/") })
             assertFalse(onlyHermes.any { it.id == "kilo-auto/free" })
         }
