@@ -110,6 +110,16 @@ internal fun ChatSettingsContent(
                             vm.floatingSwitcherItems.homeValue(), vm.floatingSwitcherOrientation.homeValue())
                     }
                 BATTERY -> BatteryPage(nav::open)
+                ACCOUNT -> AccountScreen(onOpenBrowser = { url ->
+                    ai.antigem.data.local.OpenagentFreeCliCatalog.openUrlInAppBrowser(context, url)
+                })
+                CUSTOM_PROVIDERS -> CustomProvidersScreen()
+                OPTIONAL_INTEGRATIONS -> OptionalIntegrationsScreen(
+                    onOpenTerminal = onOpenTerminal,
+                    onOpenBrowser = { url ->
+                        ai.antigem.data.local.OpenagentFreeCliCatalog.openUrlInAppBrowser(context, url)
+                    }
+                )
                 NOTIFICATIONS -> ai.antigem.ui.settings.notifications.NotificationsPage(nav::open)
                 LANGUAGE, LANGUAGE_STORE, LANGUAGE_CREATE -> LanguageScreen(section, nav::open) { nav.open(SettingsRoute.LanguageTexts(it)) }
                 LANGUAGE_TEXTS -> ai.antigem.ui.settings.language.LanguageTextsScreen((route as SettingsRoute.LanguageTexts).id,
@@ -200,7 +210,7 @@ internal fun ChatSettingsContent(
                 EGM, EGM_SETUP, EGM_REVIEW, EGM_REPORTS, EGM_INSTRUCTIONS,
                 ANTIGRAVITY, AGY_CLI, AGY_ACCOUNT, AGY_ACCOUNTS, AGY_PROVIDER, AGY_PRIVACY, AGY_VOICE, AGY_CLOUD,
                 COMMANDS, AGY_RULES, AGY_PROJECTS, AGY_APPROVAL, LOCAL, LOCAL_RUNTIME, LOCAL_MODELS, LOCAL_DEFAULTS,
-                CLAUDE, OPENCODE, CODEX, DSH, CURSOR, CLAUDE_PAGE, OPENCODE_PAGE, CODEX_PAGE, DSH_PAGE ->
+                CLAUDE, OPENCODE, CODEX, DSH, CLAUDE_PAGE, OPENCODE_PAGE, CODEX_PAGE, DSH_PAGE ->
                     AgentDestination(vm, visit, nav, agentStatuses)
                 MESSAGE_QUEUE -> ai.antigem.ui.settings.chat.MessageQueueSettings(vm.messageQueue)
                 STEM_RENDERING, STEM_BUNDLE, STEM_INSTRUCTIONS -> StemRenderingScreen(section, nav::open)
@@ -314,9 +324,10 @@ private fun SettingsDestination(
             EGM, EGM_SETUP, EGM_REVIEW, EGM_REPORTS, EGM_INSTRUCTIONS,
             LOCAL, LOCAL_RUNTIME, LOCAL_MODELS, LOCAL_DEFAULTS, AGY_ACCOUNT, AGY_ACCOUNTS, AGY_PROVIDER, AGY_PRIVACY,
             AGY_RULES, AGY_PROJECTS, AGY_APPROVAL,
-            ANTIGRAVITY, CLAUDE, CODEX, DSH, CURSOR, OPENCODE, AGY_CLI, AGY_VOICE, AGY_CLOUD, HOME_SCREEN,
+            ANTIGRAVITY, CLAUDE, CODEX, DSH, OPENCODE, AGY_CLI, AGY_VOICE, AGY_CLOUD, HOME_SCREEN,
             WEBVIEW_EXTENSIONS, PLUGIN_REPOSITORIES, PLUGIN_AUTHORS, MCP, AGY_MCP_CATALOG, SKILLS_PLUGINS, AGY_PLUGINS,
             UPDATES, DONATE, DEVELOPER, DEV_RUNTIME, DEV_LOGS, PROJECT_CHECKPOINTS, CHANGELOG,
+            ACCOUNT, CUSTOM_PROVIDERS, OPTIONAL_INTEGRATIONS,
             SLASH_COMMANDS, FILE_PICKER, BACKUPS, DATA_PROTECTION, COMMANDS, DIAGNOSTICS, ABOUT -> render(target, chroot)
             CLAUDE_PAGE, CODEX_PAGE, DSH_PAGE -> render(target, chroot)
             else -> LegacySettingsBody { render(target, chroot) }

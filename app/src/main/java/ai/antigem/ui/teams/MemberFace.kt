@@ -27,7 +27,7 @@ import ai.antigem.ui.components.pet.PetLook
 enum class FaceState { READY, WORKING, CANT_WORK, PAUSED }
 
 /** The kinds a member can wear (picture pets come later: their art is heavy for a list). */
-val MEMBER_PETS = listOf(PetKind.GEMMY, PetKind.KITSU, PetKind.FROST, PetKind.BEEP, PetKind.MOCHI, PetKind.CINDER, PetKind.MIST, PetKind.LOTL)
+val MEMBER_PETS = listOf(PetKind.ASTRA, PetKind.KITSU, PetKind.FROST, PetKind.BEEP, PetKind.MOCHI, PetKind.CINDER, PetKind.MIST, PetKind.LOTL)
 
 /** A still face: the member's pet holding one pose (no frames), or its emoji on its colour. Decoration only for TalkBack. */
 @Composable
@@ -62,7 +62,7 @@ fun FaceArt(look: MemberLook, size: Dp, name: String) {
         Text(look.emoji, fontSize = (size.value * 0.5f).sp)
         return
     }
-    val kind = remember(look.pet) { runCatching { PetKind.valueOf(look.pet) }.getOrDefault(PetKind.GEMMY) }
+    val kind = remember(look.pet) { PetKind.of(look.pet.lowercase()) }
     if (kind == PetKind.PACK) {
         Text(name.take(1).uppercase(), fontSize = (size.value * 0.45f).sp)
         return

@@ -44,7 +44,6 @@ object MemberHealth {
             AgentKind.CODEX -> vm.codexBackend.state.value.let { if (it.isBlocking && it != CodexState.SIGNED_OUT) return Status(false, "Codex: ${it.label}", fixOf(it.label)) }
             AgentKind.OPENCODE -> vm.openCodeBackend.state.value.let { if (it.isBlocking) return Status(false, "OpenCode: ${it.label}", fixOf(it.label)) }
             AgentKind.DSH -> vm.dshBackend.state.value.let { if (it.isBlocking) return Status(false, "DeepSeek Harness: ${it.label}", fixOf(it.label)) }
-            AgentKind.CURSOR -> vm.cursorBackend.state.value.let { if (it.isBlocking) return Status(false, "Cursor: ${it.label}", fixOf(it.label)) }
             AgentKind.AGY -> if (!vm.systemConnectionState.value.isHubOnline) return Status(false, "Antigravity is not reachable", Fix.OPEN_TROUBLESHOOT)
             AgentKind.LOCAL -> {}
         }
@@ -75,7 +74,6 @@ object MemberHealth {
         AgentKind.OPENCODE -> vm.openCodeBackend.availableModels.value
         AgentKind.CODEX -> vm.codexBackend.availableModels.value
         AgentKind.DSH -> vm.dshBackend.availableModels.value
-        AgentKind.CURSOR -> vm.cursorBackend.availableModels.value
         AgentKind.AGY -> vm.agyBackend.enabledModels.value
         AgentKind.LOCAL -> emptyList()
     }
@@ -110,7 +108,6 @@ object MemberHealth {
         AgentKind.OPENCODE -> "OpenCode"
         AgentKind.AGY -> "Antigravity"
         AgentKind.DSH -> "DeepSeek Harness"
-        AgentKind.CURSOR -> "Cursor"
         AgentKind.LOCAL -> "On-device"
     }
 

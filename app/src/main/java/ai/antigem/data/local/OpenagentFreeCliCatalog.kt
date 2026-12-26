@@ -19,11 +19,11 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * Registry of Openagent's 6 Primary Coding CLIs and strict separation of quota rules:
- * - Antigravity & OpenCode: ONLY their original official company account quota + Settings custom API key.
- * - Codex, Claude Code, Cursor CLI, DeepSeek Harness: Official CLI company account + Settings API key
- *   + individually attached Kilo Code, Freebuff, Omnirush, and Hermes quotas with automatic multi-provider
- *   sign-in cascade inside the app browser & embedded Termux Linux PTY.
+ * Genuine catalog of Openagent's 7 Primary Coding CLIs (in exact sequential setup order)
+ * plus Optional Settings Integrations (Omnirush / OmniRoute & NousResearch Hermes Agent).
+ *
+ * Every CLI here maps to an official upstream binary/service with real authentication and zero
+ * synthetic model names, mock quotas, or fake proxy spoofing.
  */
 object OpenagentFreeCliCatalog {
 
@@ -37,7 +37,8 @@ object OpenagentFreeCliCatalog {
     const val KILO_GATEWAY_BASE_URL = "https://api.kilo.ai/api/gateway"
     const val KILO_GATEWAY_MODELS_URL = "https://ai-gateway.kilo.ai/api/v1/models"
     const val FREEBUFF_HOME_URL = "https://freebuff.com/"
-    const val OMNIRUSH_HOME_URL = "https://omnirush.ai/"
+    const val OMNIROUTE_DEFAULT_BASE_URL = "http://127.0.0.1:20128/v1"
+    const val OMNIRUSH_HOME_URL = "https://github.com/diegosouzapw/OmniRoute"
     const val HERMES_REPO_URL = "https://github.com/NousResearch/hermes-agent"
     const val HERMES_INSTALL_URL = "https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh"
 
@@ -52,7 +53,7 @@ object OpenagentFreeCliCatalog {
         KILO(
             id = "kilo",
             displayName = "Kilo Code",
-            description = "Kilo Gateway (api.kilo.ai/api/gateway) · npm @kilocode/cli",
+            description = "Official Kilo CLI & live free-tier gateway (api.kilo.ai/api/gateway) · npm @kilocode/cli",
             loginUrl = "https://app.kilo.ai/",
             envKeyName = "KILOCODE_API_KEY",
             cliCommand = "kilo"
@@ -60,30 +61,15 @@ object OpenagentFreeCliCatalog {
         FREEBUFF(
             id = "freebuff",
             displayName = "Freebuff",
-            description = "CodebuffAI free coding agent · npm freebuff",
+            description = "Official CodebuffAI ad-supported unlimited free coding CLI · npm freebuff",
             loginUrl = FREEBUFF_HOME_URL,
             envKeyName = "FREEBUFF_TOKEN",
             cliCommand = "freebuff"
-        ),
-        OMNIRUSH(
-            id = "omnirush",
-            displayName = "Omnirush",
-            description = "OmniRush CLI & OmniRoute · npm omnirush@latest",
-            loginUrl = OMNIRUSH_HOME_URL,
-            envKeyName = "OMNIRUSH_TOKEN",
-            cliCommand = "omnirush"
-        ),
-        HERMES(
-            id = "hermes",
-            displayName = "Hermes",
-            description = "NousResearch Hermes Agent (~/.hermes/config.yaml)",
-            loginUrl = "https://github.com/login",
-            envKeyName = "HERMES_API_KEY",
-            cliCommand = "hermes"
         )
     }
 
     data class CliProviderSpec(
+        val stepOrder: Int,
         val id: String,
         val displayName: String,
         val commandName: String,
@@ -91,7 +77,8 @@ object OpenagentFreeCliCatalog {
         val loginUrl: String,
         val envKeyName: String,
         val installHint: String,
-        val supportsExtraQuotas: Boolean
+        val supportsExtraQuotas: Boolean,
+        val optionalInSettings: Boolean = false
     )
 
     data class FreeModelEntry(
@@ -100,101 +87,135 @@ object OpenagentFreeCliCatalog {
         val quotaProviderId: String
     )
 
-    /** Official-only vs Extra-Quota-Cascaded 6 Primary CLIs. */
+    /**
+     * Exact 7 Primary CLIs in sequential setup order:
+     * 1. Codex -> 2. Kilo Code -> 3. Freebuff -> 4. Antigravity -> 5. OpenCode -> 6. Claude Code -> 7. DeepSeek Harness
+     */
     val PRIMARY_CLIS: List<CliProviderSpec> = listOf(
         CliProviderSpec(
-            id = "antigravity",
-            displayName = "Antigravity",
-            commandName = "agy",
-            freeTierMode = "Official Google Account + Custom API Key",
-            loginUrl = "https://accounts.google.com/",
-            envKeyName = "GEMINI_API_KEY",
-            installHint = "Official Google account or Settings API Key",
-            supportsExtraQuotas = false
-        ),
-        CliProviderSpec(
-            id = "opencode",
-            displayName = "OpenCode",
-            commandName = "opencode",
-            freeTierMode = "Official OpenCode Account + Custom API Key",
-            loginUrl = "https://opencode.ai/",
-            envKeyName = "OPENROUTER_API_KEY",
-            installHint = "Official OpenCode login or Settings custom API Key",
-            supportsExtraQuotas = false
-        ),
-        CliProviderSpec(
+            stepOrder = 1,
             id = "codex",
             displayName = "OpenAI Codex",
             commandName = "codex",
-            freeTierMode = "Official Account + Built-in Free Models & Custom API Key",
+            freeTierMode = "Official ChatGPT/OpenAI Login (`codex login`) + Optional OpenAI Key / Kilo Gateway",
             loginUrl = "https://chatgpt.com/",
             envKeyName = "OPENAI_API_KEY",
-            installHint = "codex login + Settings API Key",
+            installHint = "npm install -g @openai/codex && codex login",
             supportsExtraQuotas = true
         ),
         CliProviderSpec(
+            stepOrder = 2,
+            id = "kilo",
+            displayName = "Kilo Code",
+            commandName = "kilo",
+            freeTierMode = "Official Kilo Auth (`kilo auth login`) + Live Free Gateway Models",
+            loginUrl = "https://app.kilo.ai/",
+            envKeyName = "KILOCODE_API_KEY",
+            installHint = "npm install -g @kilocode/cli && kilo auth login",
+            supportsExtraQuotas = false
+        ),
+        CliProviderSpec(
+            stepOrder = 3,
+            id = "freebuff",
+            displayName = "Freebuff",
+            commandName = "freebuff",
+            freeTierMode = "Official CodebuffAI Ad-Supported Free Coding CLI (Termux PTY)",
+            loginUrl = FREEBUFF_HOME_URL,
+            envKeyName = "FREEBUFF_TOKEN",
+            installHint = "npm install -g freebuff && freebuff",
+            supportsExtraQuotas = false
+        ),
+        CliProviderSpec(
+            stepOrder = 4,
+            id = "antigravity",
+            displayName = "Antigravity",
+            commandName = "agy",
+            freeTierMode = "Official Google Account Quota + Settings Custom API Key",
+            loginUrl = "https://accounts.google.com/",
+            envKeyName = "GEMINI_API_KEY",
+            installHint = "Official Google Sign-In or GEMINI_API_KEY",
+            supportsExtraQuotas = false
+        ),
+        CliProviderSpec(
+            stepOrder = 5,
+            id = "opencode",
+            displayName = "OpenCode",
+            commandName = "opencode",
+            freeTierMode = "Official OpenCode CLI & Custom OpenAI/OpenRouter Providers",
+            loginUrl = "https://opencode.ai/",
+            envKeyName = "OPENROUTER_API_KEY",
+            installHint = "curl -fsSL https://opencode.ai/v2/install | bash",
+            supportsExtraQuotas = false
+        ),
+        CliProviderSpec(
+            stepOrder = 6,
             id = "claude",
             displayName = "Claude Code",
             commandName = "claude",
-            freeTierMode = "Official Account + Built-in Free Models & Custom API Key",
+            freeTierMode = "Official Anthropic Login (`claude`) + Optional Anthropic Key / Kilo Gateway",
             loginUrl = "https://claude.ai/",
             envKeyName = "ANTHROPIC_API_KEY",
-            installHint = "claude login + Settings API Key",
+            installHint = "npm install -g @anthropic-ai/claude-code && claude",
             supportsExtraQuotas = true
         ),
         CliProviderSpec(
-            id = "cursor",
-            displayName = "Cursor",
-            commandName = "cursor-agent",
-            freeTierMode = "Official Account + Built-in Free Models & Custom API Key",
-            loginUrl = "https://cursor.com/dashboard",
-            envKeyName = "CURSOR_API_KEY",
-            installHint = "curl -fsSL https://cursor.com/install | bash",
-            supportsExtraQuotas = true
-        ),
-        CliProviderSpec(
+            stepOrder = 7,
             id = "deepseek",
             displayName = "DeepSeek Harness",
             commandName = "dsh",
-            freeTierMode = "Official Account + Built-in Free Models & Custom API Key",
+            freeTierMode = "Official DeepSeek API Key / Platform + Optional Kilo Gateway",
             loginUrl = "https://platform.deepseek.com/",
             envKeyName = "DEEPSEEK_API_KEY",
-            installHint = "DeepSeek account + Settings API Key",
+            installHint = "DeepSeek Platform API Key or Kilo Gateway",
             supportsExtraQuotas = true
         )
     )
 
+    /** Optional Settings-only CLI integrations (excluded from main setup wizard & main drawer clutter). */
+    val OPTIONAL_SETTINGS_CLIS: List<CliProviderSpec> = listOf(
+        CliProviderSpec(
+            stepOrder = 8,
+            id = "omnirush",
+            displayName = "Omnirush / OmniRoute",
+            commandName = "omniroute",
+            freeTierMode = "Optional local OpenAI-compatible router at 127.0.0.1:20128/v1",
+            loginUrl = OMNIRUSH_HOME_URL,
+            envKeyName = "OMNIRUSH_TOKEN",
+            installHint = "npm install -g omniroute && omniroute",
+            supportsExtraQuotas = false,
+            optionalInSettings = true
+        ),
+        CliProviderSpec(
+            stepOrder = 9,
+            id = "hermes",
+            displayName = "Hermes Agent",
+            commandName = "hermes",
+            freeTierMode = "Optional NousResearch Hermes Agent (~/.hermes/config.yaml)",
+            loginUrl = HERMES_REPO_URL,
+            envKeyName = "HERMES_API_KEY",
+            installHint = "curl -fsSL $HERMES_INSTALL_URL | bash && hermes setup",
+            supportsExtraQuotas = false,
+            optionalInSettings = true
+        )
+    )
+
+    /** CLIs that can attach Kilo Gateway's live `:free` models alongside their own official quota. */
     val QUOTA_CASCADE_CLIS: List<CliProviderSpec> = PRIMARY_CLIS.filter { it.supportsExtraQuotas }
     val OFFICIAL_ONLY_CLIS: List<CliProviderSpec> = PRIMARY_CLIS.filter { !it.supportsExtraQuotas }
 
+    /** Genuine default Kilo auto-free router model ID documented by Kilo Gateway. */
     val DEFAULT_KILO_FREE_MODELS = listOf(
-        FreeModelEntry("kilo-auto/free", "Auto Free", "kilo"),
-        FreeModelEntry("nvidia/nemotron-3.5-lightning", "Nemotron 3.5 Lightning", "kilo"),
-        FreeModelEntry("upstage/solar-mini-4-5-free", "Solar Mini 4.5", "kilo"),
-        FreeModelEntry("nvidia/nemotron-3.5-super-vl:free", "Nemotron 3.5 Super VL", "kilo"),
-        FreeModelEntry("prime-intellect/intellect-4:free", "Intellect 4", "kilo")
-    )
-
-    val DEFAULT_FREEBUFF_MODELS = listOf(
-        FreeModelEntry("freebuff/auto-free", "Flash Auto Free", "freebuff")
-    )
-
-    val DEFAULT_OMNIRUSH_MODELS = listOf(
-        FreeModelEntry("omnirush/gpt-6-astra", "Astra 6", "omnirush"),
-        FreeModelEntry("omnirush/gpt-6.1-sol", "Sol 6.1", "omnirush")
-    )
-
-    val DEFAULT_HERMES_MODELS = listOf(
-        FreeModelEntry("hermes/nous-hermes-3", "Agent Auto 3", "hermes")
+        FreeModelEntry("kilo-auto/free", "Kilo Auto Free", "kilo")
     )
 
     private val _kiloFreeModels = MutableStateFlow(DEFAULT_KILO_FREE_MODELS)
     val kiloFreeModels: StateFlow<List<FreeModelEntry>> = _kiloFreeModels.asStateFlow()
 
-    private val _allCascadeFreeModels = MutableStateFlow(
-        DEFAULT_KILO_FREE_MODELS + DEFAULT_FREEBUFF_MODELS + DEFAULT_OMNIRUSH_MODELS + DEFAULT_HERMES_MODELS
-    )
+    private val _allCascadeFreeModels = MutableStateFlow(DEFAULT_KILO_FREE_MODELS)
     val allCascadeFreeModels: StateFlow<List<FreeModelEntry>> = _allCascadeFreeModels.asStateFlow()
+
+    private val _lastFetchError = MutableStateFlow<String?>(null)
+    val lastFetchError: StateFlow<String?> = _lastFetchError.asStateFlow()
 
     private val httpClient by lazy {
         OkHttpClient.Builder()
@@ -203,11 +224,19 @@ object OpenagentFreeCliCatalog {
             .build()
     }
 
+    /**
+     * Fetches real live free-tier models (`pricing.prompt == "0"` or `:free`) directly from
+     * `https://ai-gateway.kilo.ai/api/v1/models`. Never invents synthetic model entries.
+     */
     suspend fun refreshKiloFreeModels(): List<FreeModelEntry> = withContext(Dispatchers.IO) {
+        var fetchErr: String? = null
         val fetched = runCatching {
             val req = Request.Builder().url(KILO_GATEWAY_MODELS_URL).get().build()
             httpClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@use emptyList()
+                if (!resp.isSuccessful) {
+                    fetchErr = "HTTP ${resp.code}"
+                    return@use emptyList()
+                }
                 val arr = JSONObject(resp.body?.string().orEmpty()).optJSONArray("data")
                     ?: return@use emptyList()
                 val items = mutableListOf<FreeModelEntry>()
@@ -216,31 +245,30 @@ object OpenagentFreeCliCatalog {
                     val id = obj.optString("id").trim()
                     if (id.isEmpty()) continue
                     val pricing = obj.optJSONObject("pricing")
-                    val free = id.endsWith(":free") || id.contains("auto/free") ||
-                        id.endsWith("-free") || pricing?.optString("prompt") == "0"
+                    val free = id.endsWith(":free") || id == "kilo-auto/free" ||
+                        pricing?.optString("prompt") == "0"
                     if (!free) continue
                     val clean = obj.optString("name").ifBlank { id.substringAfter('/') }
                         .replace("(free)", "", ignoreCase = true)
                         .trim()
                     items.add(FreeModelEntry(id, clean, "kilo"))
-                    if (items.size >= 30) break
                 }
                 items
             }
+        }.onFailure {
+            fetchErr = it.message ?: "Network error"
         }.getOrDefault(emptyList())
 
+        _lastFetchError.value = fetchErr
         val kiloMerged = (DEFAULT_KILO_FREE_MODELS + fetched).distinctBy { it.id }
         _kiloFreeModels.value = kiloMerged
-        val combined = (kiloMerged + DEFAULT_FREEBUFF_MODELS + DEFAULT_OMNIRUSH_MODELS + DEFAULT_HERMES_MODELS)
-            .distinctBy { it.id }
-        _allCascadeFreeModels.value = combined
-        combined
+        _allCascadeFreeModels.value = kiloMerged
+        kiloMerged
     }
 
     /**
-     * Returns free-tier models ONLY for CLIs that support the 4 connected quota providers
-     * (Codex, Claude Code, Cursor CLI, DeepSeek Harness). Always returns empty for
-     * Antigravity and OpenCode so they stay strictly on their official accounts + custom keys.
+     * Returns live Kilo Gateway free-tier models for CLIs that support Kilo Gateway routing
+     * (`codex`, `claude`, `deepseek`). Returns empty for `antigravity`, `opencode`, and `freebuff`.
      */
     fun filterFreeModelsForCli(
         cliId: String,
@@ -249,10 +277,8 @@ object OpenagentFreeCliCatalog {
     ): List<FreeModelEntry> {
         val spec = PRIMARY_CLIS.firstOrNull { it.id == cliId } ?: return emptyList()
         if (!spec.supportsExtraQuotas) return emptyList()
-        val activeIds = attachedProviderIds.ifEmpty {
-            QuotaProviderId.entries.map { it.id }.toSet()
-        }
-        return pool.filter { it.quotaProviderId in activeIds }
+        if ("kilo" !in attachedProviderIds && attachedProviderIds.isNotEmpty()) return emptyList()
+        return pool.filter { it.quotaProviderId == "kilo" }
     }
 
     fun freeModelsForCli(
@@ -269,10 +295,6 @@ object OpenagentFreeCliCatalog {
         )
     }
 
-    /**
-     * Merges a CLI's official models with its allowed extra free models into a clean
-     * deduplicated list for the vertical models-only selector.
-     */
     fun mergeModelsForPicker(
         officialModels: List<AiModel>,
         extraFreeModels: List<FreeModelEntry>
@@ -289,7 +311,7 @@ object OpenagentFreeCliCatalog {
                         id = f.id,
                         displayName = f.name,
                         baseName = f.name,
-                        description = "Free tier"
+                        description = "Kilo Free tier"
                     )
                 )
             }
@@ -301,6 +323,23 @@ object OpenagentFreeCliCatalog {
         val cookie = CookieManager.getInstance().getCookie(url)
         !cookie.isNullOrBlank()
     }.getOrDefault(false)
+
+    /** Checks genuinely on disk inside the app's Termux prefix/home whether [binaryName] exists. */
+    fun isBinaryInstalledInTermux(context: Context, binaryName: String): Boolean {
+        val clean = binaryName.trim()
+        if (clean.isEmpty()) return false
+        val app = context.applicationContext
+        val prefix = LocalEnvironmentManager.getPrefixDir(app)
+        val home = LocalEnvironmentManager.getHomeDir(app)
+        val candidates = listOf(
+            File(prefix, "bin/$clean"),
+            File(home, ".local/bin/$clean"),
+            File(home, ".npm-global/bin/$clean"),
+            File(home, ".opencode/bin/$clean"),
+            File(home, ".cargo/bin/$clean")
+        )
+        return candidates.any { it.exists() && it.canExecute() }
+    }
 
     fun openUrlInAppBrowser(
         context: Context,
@@ -332,27 +371,18 @@ object OpenagentFreeCliCatalog {
         }
     }
 
-    /**
-     * When a user signs in for Codex, Claude Code, Cursor, or DeepSeek Harness, automatically opens
-     * that CLI's company login PLUS the 4 free quota providers (Kilo Code, Freebuff, Omnirush, Hermes)
-     * inside Openagent's shared CookieManager browser AND binds them to that CLI's account profile.
-     * For Antigravity & OpenCode, opens ONLY their official login.
-     */
     fun signInCliAndCascadeQuotas(
         context: Context,
         cliId: String,
         onNavigateToBrowser: () -> Unit
     ) {
-        val spec = PRIMARY_CLIS.firstOrNull { it.id == cliId } ?: return
+        val spec = (PRIMARY_CLIS + OPTIONAL_SETTINGS_CLIS).firstOrNull { it.id == cliId } ?: return
         runCatching {
             val mgr = BrowserSessionManager.instance
             mgr.ensureInitialized(context.applicationContext)
             if (spec.supportsExtraQuotas) {
-                OpenagentFreeQuotaRouter.attachAllFourQuotasToCli(context, cliId)
+                OpenagentFreeQuotaRouter.attachKiloToCli(context, cliId)
                 OpenagentFreeQuotaRouter.syncQuotaConfigs(context)
-                QuotaProviderId.entries.forEach { q ->
-                    mgr.openUrl(q.loginUrl, newTab = true)
-                }
             }
             mgr.openUrl(spec.loginUrl, newTab = true)
             onNavigateToBrowser()
@@ -361,67 +391,101 @@ object OpenagentFreeCliCatalog {
         }
     }
 
-    fun openAllQuotaSignInsForCascadeClis(
-        context: Context,
-        onNavigateToBrowser: () -> Unit
-    ) {
-        runCatching {
-            QUOTA_CASCADE_CLIS.forEach { OpenagentFreeQuotaRouter.attachAllFourQuotasToCli(context, it.id) }
-            OpenagentFreeQuotaRouter.syncQuotaConfigs(context)
-            val mgr = BrowserSessionManager.instance
-            mgr.ensureInitialized(context.applicationContext)
-            QuotaProviderId.entries.forEach { q -> mgr.openUrl(q.loginUrl, newTab = true) }
-            QUOTA_CASCADE_CLIS.forEach { c -> mgr.openUrl(c.loginUrl, newTab = true) }
-            onNavigateToBrowser()
-        }.onFailure {
-            openUrlInAppBrowser(context, WEBSITE_URL, null)
-        }
-    }
-
-    /** Installs & runs Kilo Code, Freebuff, Omnirush, and Hermes login/sync inside embedded Termux PTY. */
-    fun buildQuotaProvidersSetupCommand(context: Context, cliId: String? = null): String {
+    /** Launches genuine upstream CLI installation / authentication inside embedded Termux PTY. */
+    fun buildPrimaryCliSetupCommand(context: Context, cliId: String): String {
         val exports = buildString {
             OpenagentFreeQuotaRouter.buildTermuxEnvExtras(context).forEach { (k, v) ->
                 append("export $k='${v.replace("'", "'\"'\"'")}'\n")
             }
         }
-        val label = cliId ?: "Codex/Claude/Cursor/DeepSeek"
+        return when (cliId) {
+            "codex" -> """
+                set -o pipefail
+                export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
+                $exports
+                echo "=== Openagent: OpenAI Codex CLI Setup ==="
+                if ! command -v npm >/dev/null 2>&1; then pkg install -y nodejs-lts || true; fi
+                if ! command -v codex >/dev/null 2>&1; then
+                    npm install -g @openai/codex || echo "Install failed: retry 'npm install -g @openai/codex'"
+                fi
+                echo "Run 'codex login' for your ChatGPT/OpenAI account, or use your Settings OPENAI_API_KEY."
+                if command -v codex >/dev/null 2>&1; then codex --version || true; fi
+                exec bash -i
+            """.trimIndent()
+            "kilo" -> buildKiloCliLaunchCommand(context)
+            "freebuff" -> buildFreebuffCliLaunchCommand(context)
+            "opencode" -> """
+                set -o pipefail
+                export PATH="${'$'}HOME/.opencode/bin:${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
+                $exports
+                echo "=== Openagent: OpenCode Official CLI Setup ==="
+                if ! command -v opencode >/dev/null 2>&1; then
+                    curl -fsSL https://opencode.ai/v2/install | bash || npm install -g opencode-ai || true
+                fi
+                if command -v opencode >/dev/null 2>&1; then opencode --version || true; fi
+                exec bash -i
+            """.trimIndent()
+            "claude" -> """
+                set -o pipefail
+                export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
+                $exports
+                echo "=== Openagent: Claude Code Official CLI Setup ==="
+                if ! command -v npm >/dev/null 2>&1; then pkg install -y nodejs-lts || true; fi
+                if ! command -v claude >/dev/null 2>&1; then
+                    npm install -g @anthropic-ai/claude-code || echo "Install failed: retry 'npm install -g @anthropic-ai/claude-code'"
+                fi
+                echo "Run 'claude' to sign in with your Claude account, or use ANTHROPIC_API_KEY / Kilo Gateway."
+                if command -v claude >/dev/null 2>&1; then claude --version || true; fi
+                exec bash -i
+            """.trimIndent()
+            "omnirush" -> buildOmniRouteLaunchCommand(context)
+            "hermes" -> buildHermesLaunchCommand(context)
+            else -> """
+                set -o pipefail
+                export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
+                $exports
+                echo "=== Openagent: Environment Ready ($cliId) ==="
+                exec bash -i
+            """.trimIndent()
+        }
+    }
+
+    /** Official Kilo Code CLI (`@kilocode/cli`) install & auth/session inside embedded Termux PTY. */
+    fun buildKiloCliLaunchCommand(context: Context): String {
+        val keyExport = OpenagentKeyVault.getKey(context, "KILOCODE_API_KEY")
+            ?.let { "export KILOCODE_API_KEY='${it.replace("'", "'\"'\"'")}'" }
+            ?: "# Official sign-in: kilo auth login"
         return """
             set -o pipefail
             export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
-            $exports
-            echo "=== Openagent $DISPLAY_VERSION: Syncing Free Quotas for $label ==="
-            if ! command -v npm >/dev/null 2>&1; then
-                pkg install -y nodejs-lts curl || true
-            fi
-            for pkg_spec in "@kilocode/cli:kilo" "freebuff:freebuff" "omnirush@latest:omnirush"; do
-                pkg_name="${'$'}{pkg_spec%%:*}"
-                bin_name="${'$'}{pkg_spec##*:}"
-                if ! command -v "${'$'}bin_name" >/dev/null 2>&1; then
-                    echo "Installing ${'$'}pkg_name..."
-                    npm install -g "${'$'}pkg_name" || echo "Skipped ${'$'}pkg_name (retry later)"
+            $keyExport
+            if ! command -v kilo >/dev/null 2>&1; then
+                echo "Installing @kilocode/cli inside embedded Termux PTY..."
+                if ! command -v npm >/dev/null 2>&1; then
+                    pkg install -y nodejs-lts || true
                 fi
-            done
-            if ! command -v hermes >/dev/null 2>&1; then
-                echo "Installing NousResearch Hermes Agent..."
-                curl -fsSL $HERMES_INSTALL_URL | bash || echo "Hermes setup skipped (retry later)"
+                npm install -g @kilocode/cli || {
+                    echo "Install failed. Retry: npm install -g @kilocode/cli"
+                    exec bash -i
+                }
             fi
-            echo "Ready! Run: kilo | freebuff | omnirush login | hermes setup"
+            echo "Launching Kilo Code CLI (use 'kilo auth login' to sign in with your Kilo account)..."
+            kilo || true
             exec bash -i
         """.trimIndent()
     }
 
-    /** Freebuff CLI session inside embedded Termux Linux PTY. */
+    /** Official Freebuff ad-supported free coding CLI (`npm install -g freebuff`) inside embedded Termux PTY. */
     fun buildFreebuffCliLaunchCommand(context: Context): String {
         val tokenExport = OpenagentKeyVault.getKey(context, "FREEBUFF_TOKEN")
             ?.let { "export FREEBUFF_TOKEN='${it.replace("'", "'\"'\"'")}'" }
-            ?: "# Sign in with 'freebuff login' or Unified Browser"
+            ?: "# Ad-supported official CodebuffAI Freebuff CLI"
         return """
             set -o pipefail
             export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
             $tokenExport
             if ! command -v freebuff >/dev/null 2>&1; then
-                echo "Installing Freebuff CLI inside embedded Termux PTY..."
+                echo "Installing official freebuff CLI inside embedded Termux PTY..."
                 if ! command -v npm >/dev/null 2>&1; then
                     pkg install -y nodejs-lts || true
                 fi
@@ -430,16 +494,93 @@ object OpenagentFreeCliCatalog {
                     exec bash -i
                 }
             fi
-            echo "Running Freebuff Free Quota Session inside Termux PTY..."
+            echo "Running official Freebuff session inside Termux PTY..."
             freebuff || true
+            exec bash -i
+        """.trimIndent()
+    }
+
+    /** Optional Settings Integration: OmniRoute / Omnirush (`npm install -g omniroute`). */
+    fun buildOmniRouteLaunchCommand(context: Context): String {
+        val tokenExport = OpenagentKeyVault.getKey(context, "OMNIRUSH_TOKEN")
+            ?.let { "export OMNIRUSH_TOKEN='${it.replace("'", "'\"'\"'")}'" }
+            ?: ""
+        return """
+            set -o pipefail
+            export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
+            $tokenExport
+            if ! command -v omniroute >/dev/null 2>&1; then
+                echo "Installing OmniRoute (optional Settings integration)..."
+                if ! command -v npm >/dev/null 2>&1; then
+                    pkg install -y nodejs-lts || true
+                fi
+                npm install -g omniroute || {
+                    echo "Install failed. Retry: npm install -g omniroute"
+                    exec bash -i
+                }
+            fi
+            echo "Starting OmniRoute (local OpenAI-compatible endpoint: $OMNIROUTE_DEFAULT_BASE_URL)..."
+            omniroute || true
+            exec bash -i
+        """.trimIndent()
+    }
+
+    /** Optional Settings Integration: NousResearch Hermes Agent. */
+    fun buildHermesLaunchCommand(context: Context): String {
+        val keyExport = OpenagentKeyVault.getKey(context, "HERMES_API_KEY")
+            ?.let { "export HERMES_API_KEY='${it.replace("'", "'\"'\"'")}'" }
+            ?: ""
+        return """
+            set -o pipefail
+            export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
+            $keyExport
+            if ! command -v hermes >/dev/null 2>&1; then
+                echo "Installing NousResearch Hermes Agent..."
+                if ! command -v curl >/dev/null 2>&1; then pkg install -y curl || true; fi
+                curl -fsSL $HERMES_INSTALL_URL | bash || {
+                    echo "Hermes install failed. See $HERMES_REPO_URL"
+                    exec bash -i
+                }
+            fi
+            echo "Hermes Ready (~/.hermes/config.yaml). Run 'hermes setup' or 'hermes'."
+            hermes --version || true
+            exec bash -i
+        """.trimIndent()
+    }
+
+    /** Installs/verifies Kilo Code & Freebuff core free CLIs in Termux PTY. */
+    fun buildQuotaProvidersSetupCommand(context: Context, cliId: String? = null): String {
+        val target = cliId?.trim()?.lowercase()
+        if (!target.isNullOrEmpty() && target != "all") {
+            return buildPrimaryCliSetupCommand(context, target)
+        }
+        return """
+            set -o pipefail
+            export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
+            echo "=== Openagent $DISPLAY_VERSION: Syncing Kilo Code & Freebuff CLIs ==="
+            if ! command -v npm >/dev/null 2>&1; then
+                pkg install -y nodejs-lts curl || true
+            fi
+            for pkg_spec in "@kilocode/cli:kilo" "freebuff:freebuff"; do
+                pkg_name="${'$'}{pkg_spec%%:*}"
+                bin_name="${'$'}{pkg_spec##*:}"
+                if ! command -v "${'$'}bin_name" >/dev/null 2>&1; then
+                    echo "Installing ${'$'}pkg_name..."
+                    npm install -g "${'$'}pkg_name" || echo "Skipped ${'$'}pkg_name (retry later)"
+                fi
+            done
+            echo "Ready! Run: kilo auth login | freebuff"
             exec bash -i
         """.trimIndent()
     }
 }
 
 /**
- * Per-CLI manager binding Kilo Code, Freebuff, Omnirush, and Hermes individually to
- * Codex, Claude Code, Cursor CLI, and DeepSeek Harness (leaving Antigravity & OpenCode strictly separate).
+ * Sincere per-CLI quota & config manager:
+ * - Writes optional `[model_providers.kilo]` to `~/.codex/config.toml` and `ANTHROPIC_BASE_URL`
+ *   to `~/.claude/settings.json` ONLY when Kilo Gateway is explicitly enabled for that CLI.
+ * - Never writes fake Freebuff/Omnirush/Hermes gateway spoofs.
+ * - Keeps Antigravity (`agy`) & OpenCode strictly on official company accounts / Custom Providers.
  */
 object OpenagentFreeQuotaRouter {
 
@@ -456,9 +597,9 @@ object OpenagentFreeQuotaRouter {
         val spec = OpenagentFreeCliCatalog.PRIMARY_CLIS.firstOrNull { it.id == cliId } ?: return emptySet()
         if (!spec.supportsExtraQuotas) return emptySet()
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return OpenagentFreeCliCatalog.QuotaProviderId.entries
-            .filter { prefs.getBoolean(attachKey(cliId, it.id), true) }
-            .mapTo(LinkedHashSet()) { it.id }
+        val out = LinkedHashSet<String>()
+        if (prefs.getBoolean(attachKey(cliId, "kilo"), false)) out.add("kilo")
+        return out
     }
 
     fun setQuotaAttachedForCli(context: Context, cliId: String, quotaId: String, enabled: Boolean) {
@@ -470,28 +611,24 @@ object OpenagentFreeQuotaRouter {
         _revision.value++
     }
 
-    fun attachAllFourQuotasToCli(context: Context, cliId: String) {
-        val spec = OpenagentFreeCliCatalog.PRIMARY_CLIS.firstOrNull { it.id == cliId } ?: return
-        if (!spec.supportsExtraQuotas) return
-        val editor = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-        OpenagentFreeCliCatalog.QuotaProviderId.entries.forEach { q ->
-            editor.putBoolean(attachKey(cliId, q.id), true)
-        }
-        editor.apply()
-        _revision.value++
+    fun attachKiloToCli(context: Context, cliId: String) {
+        setQuotaAttachedForCli(context, cliId, "kilo", true)
     }
 
     fun isClaudeFreeRoutingEnabled(context: Context): Boolean {
         val app = context.applicationContext
         val hasDirectAnthropic = OpenagentKeyVault.hasKey(app, "ANTHROPIC_API_KEY")
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return prefs.getBoolean(KEY_CLAUDE_FREE_ROUTE, !hasDirectAnthropic)
+        return !hasDirectAnthropic &&
+            prefs.getBoolean(KEY_CLAUDE_FREE_ROUTE, false) &&
+            isQuotaProviderLinked(app)
     }
 
     fun setClaudeFreeRoutingEnabled(context: Context, enabled: Boolean) {
         val app = context.applicationContext
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putBoolean(KEY_CLAUDE_FREE_ROUTE, enabled).apply()
+        if (enabled) attachKiloToCli(app, "claude")
         syncQuotaConfigs(app)
         _revision.value++
     }
@@ -501,49 +638,20 @@ object OpenagentFreeQuotaRouter {
             .getLong(KEY_LAST_SYNC_MS, 0L)
 
     fun isQuotaProviderLinked(context: Context): Boolean =
-        OpenagentFreeCliCatalog.QuotaProviderId.entries.any { q ->
-            OpenagentKeyVault.hasKey(context, q.envKeyName) ||
-                OpenagentFreeCliCatalog.hasCookieSession(q.loginUrl)
-        }
+        OpenagentKeyVault.hasKey(context, "KILOCODE_API_KEY") ||
+            OpenagentFreeCliCatalog.hasCookieSession(OpenagentFreeCliCatalog.QuotaProviderId.KILO.loginUrl)
 
-    /**
-     * Termux PTY environment extras for Codex, Claude, Cursor, and DeepSeek Harness.
-     * Antigravity (`agy`) & OpenCode keep their own native company auth / custom Settings keys untouched.
-     */
     fun buildTermuxEnvExtras(context: Context): Map<String, String> {
         val app = context.applicationContext
         val out = LinkedHashMap<String, String>()
-        if (OpenagentKeyVault.hasKey(app, "KILOCODE_API_KEY") ||
-            OpenagentFreeCliCatalog.hasCookieSession(OpenagentFreeCliCatalog.QuotaProviderId.KILO.loginUrl)
-        ) {
-            out["OPENAI_BASE_URL"] = OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL
+        OpenagentKeyVault.exportEnvMap(app).forEach { (k, v) -> out[k] = v }
+        if (isQuotaProviderLinked(app)) {
             out["KILO_GATEWAY_URL"] = OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL
             out["KILO_MODELS_URL"] = OpenagentFreeCliCatalog.KILO_GATEWAY_MODELS_URL
-        }
-        if (OpenagentKeyVault.hasKey(app, "FREEBUFF_TOKEN") ||
-            OpenagentFreeCliCatalog.hasCookieSession(OpenagentFreeCliCatalog.FREEBUFF_HOME_URL)
-        ) {
-            out["FREEBUFF_BRIDGE_ENABLED"] = "1"
-        }
-        if (OpenagentKeyVault.hasKey(app, "OMNIRUSH_TOKEN") ||
-            OpenagentFreeCliCatalog.hasCookieSession(OpenagentFreeCliCatalog.OMNIRUSH_HOME_URL)
-        ) {
-            out["OMNIRUSH_BRIDGE_ENABLED"] = "1"
-            out["OMNIROUTE_URL"] = "http://127.0.0.1:20128/v1"
-        }
-        if (OpenagentKeyVault.hasKey(app, "HERMES_API_KEY") ||
-            OpenagentFreeCliCatalog.hasCookieSession("https://github.com/login")
-        ) {
-            out["HERMES_HOME"] = "\$HOME/.hermes"
         }
         return out
     }
 
-    /**
-     * Configures ~/.codex/config.toml (Kilo, Omnirush/OmniRoute, Hermes), ~/.claude/settings.json,
-     * ~/.hermes/config.yaml, and per-CLI quota profiles inside ~/.openagent_quotas/.
-     * Never writes into Antigravity or OpenCode official accounts.
-     */
     @Synchronized
     fun syncQuotaConfigs(context: Context): Boolean = runCatching {
         val app = context.applicationContext
@@ -552,8 +660,7 @@ object OpenagentFreeQuotaRouter {
 
         syncCodexConfigToml(app, homeDir)
         syncClaudeSettingsJson(app, homeDir)
-        syncHermesConfigYaml(homeDir)
-        syncPerCliQuotaManifests(app, homeDir)
+        OpenagentCustomProviders.syncAllToCliConfigs(app)
 
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putLong(KEY_LAST_SYNC_MS, System.currentTimeMillis()).apply()
@@ -565,47 +672,24 @@ object OpenagentFreeQuotaRouter {
         val configFile = File(codexDir, "config.toml")
         var text = if (configFile.exists()) configFile.readText() else ""
         val attached = getAttachedQuotasForCli(context, "codex")
+        if ("kilo" !in attached && !OpenagentKeyVault.hasKey(context, "KILOCODE_API_KEY")) return
 
-        val blocks = listOfNotNull(
-            if ("kilo" in attached) {
-                "kilo" to """
-                    [model_providers.kilo]
-                    name = "Kilo Code Gateway"
-                    base_url = "${OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL}"
-                    wire_api = "responses"
-                    env_key = "KILOCODE_API_KEY"
-                """.trimIndent()
-            } else null,
-            if ("omnirush" in attached) {
-                "omnirush" to """
-                    [model_providers.omnirush]
-                    name = "Omnirush / OmniRoute"
-                    base_url = "http://127.0.0.1:20128/v1"
-                    wire_api = "responses"
-                    env_key = "OMNIRUSH_TOKEN"
-                """.trimIndent()
-            } else null,
-            if ("hermes" in attached) {
-                "hermes" to """
-                    [model_providers.hermes]
-                    name = "Hermes Agent Gateway"
-                    base_url = "${OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL}"
-                    wire_api = "responses"
-                    env_key = "HERMES_API_KEY"
-                """.trimIndent()
-            } else null
-        )
+        val kiloBlock = """
+            [model_providers.kilo]
+            name = "Kilo Code Gateway"
+            base_url = "${OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL}"
+            wire_api = "responses"
+            env_key = "KILOCODE_API_KEY"
+        """.trimIndent()
 
-        blocks.forEach { (id, block) ->
-            val header = "[model_providers.$id]"
-            if (text.contains(header)) {
-                val regex = Regex("""\[model_providers\.$id\][\s\S]*?(?=\n\[|\z)""")
-                val replaced = regex.replace(text) { block }
-                text = if (replaced.endsWith("\n")) replaced else "$replaced\n"
-            } else {
-                val sep = if (text.isNotEmpty() && !text.endsWith("\n")) "\n\n" else if (text.isNotEmpty()) "\n" else ""
-                text = text + sep + block + "\n"
-            }
+        val header = "[model_providers.kilo]"
+        if (text.contains(header)) {
+            val regex = Regex("""\[model_providers\.kilo\][\s\S]*?(?=\n\[|\z)""")
+            val replaced = regex.replace(text) { kiloBlock }
+            text = if (replaced.endsWith("\n")) replaced else "$replaced\n"
+        } else {
+            val sep = if (text.isNotEmpty() && !text.endsWith("\n")) "\n\n" else if (text.isNotEmpty()) "\n" else ""
+            text = text + sep + kiloBlock + "\n"
         }
         configFile.writeText(if (text.isEmpty() || text.endsWith("\n")) text else "$text\n")
     }
@@ -620,17 +704,13 @@ object OpenagentFreeQuotaRouter {
         val env = root.optJSONObject("env") ?: JSONObject()
         val kiloKey = OpenagentKeyVault.getKey(context, "KILOCODE_API_KEY")
         val directAnthropic = OpenagentKeyVault.getKey(context, "ANTHROPIC_API_KEY")
-        val attached = getAttachedQuotasForCli(context, "claude")
         val routeViaGateway = isClaudeFreeRoutingEnabled(context) &&
             directAnthropic == null &&
-            ("kilo" in attached || "freebuff" in attached || "omnirush" in attached || "hermes" in attached) &&
-            isQuotaProviderLinked(context)
+            !kiloKey.isNullOrBlank()
 
         if (routeViaGateway) {
             env.put("ANTHROPIC_BASE_URL", OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL)
-            if (!kiloKey.isNullOrBlank()) {
-                env.put("ANTHROPIC_AUTH_TOKEN", kiloKey)
-            }
+            env.put("ANTHROPIC_AUTH_TOKEN", kiloKey)
         } else if (env.optString("ANTHROPIC_BASE_URL") == OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL) {
             env.remove("ANTHROPIC_BASE_URL")
             if (directAnthropic == null && env.optString("ANTHROPIC_AUTH_TOKEN") == kiloKey) {
@@ -642,35 +722,18 @@ object OpenagentFreeQuotaRouter {
         settingsFile.writeText(root.toString(2) + "\n")
     }
 
-    private fun syncHermesConfigYaml(homeDir: File) {
+    /** Optional Settings-only Hermes configuration writer (never auto-invoked during core wizard). */
+    @Synchronized
+    fun ensureHermesConfigYaml(homeDir: File) {
         val hermesDir = File(homeDir, ".hermes").apply { mkdirs() }
         val cfg = File(hermesDir, "config.yaml")
         if (!cfg.exists()) {
             cfg.writeText(
                 """
                 # Managed cleanly by Openagent (${OpenagentFreeCliCatalog.DISPLAY_VERSION})
-                model:
-                  provider: openrouter
-                  base_url: ${OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL}
+                # Configure your preferred provider via `hermes setup` or Openagent Settings > Custom API Providers.
                 """.trimIndent() + "\n"
             )
-        }
-    }
-
-    private fun syncPerCliQuotaManifests(context: Context, homeDir: File) {
-        val dir = File(homeDir, ".openagent_quotas").apply { mkdirs() }
-        OpenagentFreeCliCatalog.QUOTA_CASCADE_CLIS.forEach { cli ->
-            val attached = getAttachedQuotasForCli(context, cli.id)
-            val json = JSONObject().apply {
-                put("cli", cli.id)
-                put("command", cli.commandName)
-                put("quotas", org.json.JSONArray(attached.toList()))
-                put("kilo_gateway", OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL)
-                put("omnirush_home", OpenagentFreeCliCatalog.OMNIRUSH_HOME_URL)
-                put("hermes_repo", OpenagentFreeCliCatalog.HERMES_REPO_URL)
-                put("freebuff_home", OpenagentFreeCliCatalog.FREEBUFF_HOME_URL)
-            }
-            File(dir, "${cli.id}.json").writeText(json.toString(2) + "\n")
         }
     }
 }

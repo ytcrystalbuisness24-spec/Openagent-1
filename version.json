@@ -4,16 +4,17 @@
   "min_supported_version_code": 2,
   "changelog": [
     "Openagent V1.0.0 Hv-beta by Hypron Technologies",
-    "Antigravity & OpenCode stay strictly on their official company account quota + user custom API keys in Settings",
-    "Codex, Claude Code, Cursor CLI & DeepSeek Harness auto-link Kilo Code, Freebuff, Omnirush & Hermes quotas on sign-in",
-    "Clean vertical single-column Models-Only pickers with Purple-White working loop animations & Banner/Text Ads only"
+    "7 sequential primary CLIs: Codex, Kilo Code, Freebuff, Antigravity, OpenCode, Claude Code & DeepSeek Harness",
+    "Full Firebase Authentication (Google, Email + Verification, Phone OTP, Password Reset, Guest, Sign Out, Delete Account)",
+    "Unified Custom API Providers (Keystore AES-256-GCM) & optional Settings integrations (OmniRoute & Hermes Agent)",
+    "Original Astra companion art, Jarvis Live + MIT audio cues & FinancialAppBlocklist safety"
   ],
   "is_critical": false,
   "beta": {
     "version_code": 178,
     "version_name": "1.0.0-beta.1",
     "changelog": [
-      "Openagent V1.0.0 Hv-beta preview base with Jarvis Hypron Live + FinancialAppBlocklist"
+      "Openagent V1.0.0 Hv-beta preview base with Jarvis Live + FinancialAppBlocklist"
     ]
   },
   "alpha": {

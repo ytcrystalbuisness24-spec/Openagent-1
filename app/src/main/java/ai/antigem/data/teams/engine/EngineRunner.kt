@@ -74,7 +74,6 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
             AgentKind.CODEX -> vm.codexBackend.previewPage(id, cursor, detail)
             AgentKind.OPENCODE -> vm.openCodeBackend.previewPage(id, cursor, detail)
             AgentKind.DSH -> vm.dshBackend.previewPage(id, cursor, detail)
-            AgentKind.CURSOR -> return WorkPage(emptyList(), null)
             AgentKind.AGY -> return hubPage(id, cursor)
             AgentKind.LOCAL -> error("Unsupported Teams agent")
         }
@@ -179,7 +178,7 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
             vm.agyBackend.rememberChatModel(id, chosen)
             AgySession(vm, hub, id, enum).apply { appliedModel = chosen; appliedEffort = s.effort; appliedPersonaKey = s.personaKey }
         }
-        AgentKind.LOCAL, AgentKind.CURSOR -> error("Team sessions are not supported for this agent yet")
+        AgentKind.LOCAL -> error("On-device chats can't be team members")
     }
 
     /** Listens to an existing member chat again (after an app restart) with the current [s]. */
@@ -220,7 +219,7 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
                 appliedModel = chosen; appliedEffort = s.effort; appliedPersonaKey = s.personaKey
             }
         }
-        AgentKind.LOCAL, AgentKind.CURSOR -> error("Team sessions are not supported for this agent yet")
+        AgentKind.LOCAL -> error("On-device chats can't be team members")
     }
 
     /**
@@ -291,7 +290,6 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
         AgentKind.OPENCODE -> vm.openCodeBackend.resolvedDefaultModel().ifBlank { localFallback }
         AgentKind.CODEX -> vm.codexBackend.resolvedDefaultModel().ifBlank { localFallback }
         AgentKind.DSH -> vm.dshBackend.resolvedDefaultModel().ifBlank { localFallback }
-        AgentKind.CURSOR -> vm.cursorBackend.selectedModelId.value.ifBlank { localFallback }
         AgentKind.AGY -> vm.agyBackend.selectedModelId.value.ifBlank { localFallback }
         AgentKind.CLAUDE -> "default"
         AgentKind.LOCAL -> localFallback

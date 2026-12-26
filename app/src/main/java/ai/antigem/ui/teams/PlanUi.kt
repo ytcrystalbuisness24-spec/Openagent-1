@@ -68,16 +68,16 @@ private fun templates(): List<Triple<String, String, TeamPlan>> {
     return listOf(
         Triple(L.teams.planUi.devSquad, L.teams.planUi.buildsAndShipsFeaturesALead, TeamPlan(
             teams = listOf(PlanTeam(L.teams.planUi.devSquad, L.teams.planUi.buildsAndShipsFeaturesALead, "Maya", listOf("Maya", "Theo", "Nina", "Tess"))),
-            members = listOf(m("Maya", e.lead, e.youLeadTheTeamYouSplit, "GEMMY", 1), m("Theo", L.teams.planUi.backendDeveloper, e.youWriteCleanWorkingCodeAnd, "GEMMY", 2),
-                m("Nina", L.teams.planUi.frontendDeveloper, e.youWriteCleanWorkingCodeAnd, "GEMMY", 3), m("Tess", e.tester, e.youFindBugsYouTryEdge, "GEMMY", 4)))),
+            members = listOf(m("Maya", e.lead, e.youLeadTheTeamYouSplit, "ASTRA", 1), m("Theo", L.teams.planUi.backendDeveloper, e.youWriteCleanWorkingCodeAnd, "ASTRA", 2),
+                m("Nina", L.teams.planUi.frontendDeveloper, e.youWriteCleanWorkingCodeAnd, "ASTRA", 3), m("Tess", e.tester, e.youFindBugsYouTryEdge, "ASTRA", 4)))),
         Triple(L.teams.planUi.researchDesk, L.teams.planUi.findsAndComparesFactsAndWrites, TeamPlan(
             teams = listOf(PlanTeam(L.teams.planUi.researchDesk, L.teams.planUi.findsAndComparesFactsAndWrites, "Iris", listOf("Iris", "Omar", "Lena", "Paul"))),
-            members = listOf(m("Iris", L.teams.planUi.leadResearcher, e.youLeadTheTeamYouSplit + " " + e.youFindFactsAndCompareOptions, "GEMMY", 1),
-                m("Omar", e.researcher, e.youFindFactsAndCompareOptions, "GEMMY", 2), m("Lena", e.researcher, e.youFindFactsAndCompareOptions, "GEMMY", 3),
-                m("Paul", e.writer, e.youWriteClearFriendlyTextFor, "GEMMY", 4)))),
+            members = listOf(m("Iris", L.teams.planUi.leadResearcher, e.youLeadTheTeamYouSplit + " " + e.youFindFactsAndCompareOptions, "ASTRA", 1),
+                m("Omar", e.researcher, e.youFindFactsAndCompareOptions, "ASTRA", 2), m("Lena", e.researcher, e.youFindFactsAndCompareOptions, "ASTRA", 3),
+                m("Paul", e.writer, e.youWriteClearFriendlyTextFor, "ASTRA", 4)))),
         Triple(L.teams.planUi.reviewPair, L.teams.planUi.oneBuildsOneReviewsStrictly, TeamPlan(
             teams = listOf(PlanTeam(L.teams.planUi.reviewPair, L.teams.planUi.oneBuildsOneReviewsStrictly, "Ben", listOf("Ben", "Vera"))),
-            members = listOf(m("Ben", L.teams.planUi.builder, e.youWriteCleanWorkingCodeAnd, "GEMMY", 2), m("Vera", e.reviewer, e.youReviewWorkCarefullyCorrectnessFirst, "GEMMY", 5))))
+            members = listOf(m("Ben", L.teams.planUi.builder, e.youWriteCleanWorkingCodeAnd, "ASTRA", 2), m("Vera", e.reviewer, e.youReviewWorkCarefullyCorrectnessFirst, "ASTRA", 5))))
     )
 }
 

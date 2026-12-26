@@ -58,7 +58,7 @@ jobs:
           cp version.json agy_ide_bridge/pkg/buildinfo/version.json
           trap 'rm -f agy_ide_bridge/pkg/buildinfo/version.json' EXIT
           cd agy_ide_bridge
-          go test ./pkg/cursor/... ./pkg/attention/... ./pkg/devicelink/...
+          go test ./pkg/attention/... ./pkg/devicelink/...
 
       - name: Run unit tests, build debug APK, release APK, and release AAB
         run: |

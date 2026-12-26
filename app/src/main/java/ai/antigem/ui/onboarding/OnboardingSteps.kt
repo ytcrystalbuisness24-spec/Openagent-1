@@ -11,7 +11,7 @@ import ai.antigem.theme.isAppInDarkTheme
 import ai.antigem.ui.agents.AgentMark
 import ai.antigem.ui.agents.AgentSelector
 import ai.antigem.ui.components.AppPermissionsCard
-import ai.antigem.ui.components.GemmyPreview
+import ai.antigem.ui.components.AstraPreview
 import ai.antigem.ui.components.chatGlass
 import ai.antigem.ui.components.label
 import ai.antigem.ui.components.rememberAppPermissionsState
@@ -42,7 +42,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SmartToy
@@ -51,15 +54,22 @@ import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -70,15 +80,24 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ai.antigem.data.auth.FirebaseAccountManager
+import ai.antigem.data.local.LocalEnvironmentManager
+import ai.antigem.data.local.OpenagentFreeCliCatalog
+import ai.antigem.data.local.OpenagentFreeQuotaRouter
+import ai.antigem.data.local.OpenagentKeyVault
+import ai.antigem.ui.settings.findAccountActivity
+import com.google.firebase.auth.PhoneAuthProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -199,6 +218,258 @@ internal fun FeatureRow(icon: ImageVector, title: String, text: String) {
     }
 }
 
+// ------------------------------------------------------------------ Firebase sign in
+
+/** Optional Firebase Sign-In step: Google, Email/Password (+ Verification), Phone OTP, or Guest. */
+@Composable
+internal fun SignInStep(onContinue: () -> Unit) {
+    val context = LocalContext.current
+    val activity = remember(context) { context.findAccountActivity() }
+    val scope = rememberCoroutineScope()
+    val authState by FirebaseAccountManager.state.collectAsState()
+
+    var mode by remember { mutableStateOf("email") }
+    var isSignUp by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("+91") }
+    var verificationId by remember { mutableStateOf<String?>(null) }
+    var resendToken by remember { mutableStateOf<PhoneAuthProvider.ForceResendingToken?>(null) }
+    var otpCode by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    val user = authState.user
+    val signedIn = user != null && !user.isAnonymous
+
+    SetupPage(
+        icon = Icons.Outlined.AccountCircle,
+        title = L.onboarding.signIn.title,
+        subtitle = L.onboarding.signIn.subtitle,
+        bottom = {
+            SetupPrimaryButton(
+                text = if (signedIn) L.common.continueText else L.account.continueGuest,
+                enabled = !busy,
+                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                onClick = {
+                    if (signedIn || authState.isGuest) {
+                        onContinue()
+                    } else {
+                        scope.launch {
+                            busy = true
+                            FirebaseAccountManager.continueAsGuest()
+                            busy = false
+                            onContinue()
+                        }
+                    }
+                }
+            )
+            if (!signedIn) {
+                SetupTextButton(L.common.skip, onContinue)
+            }
+        }
+    ) {
+        SetupCard(Modifier.staggerIn(2)) {
+            if (signedIn && user != null) {
+                Text(
+                    "${L.account.signedIn} (${user.email ?: user.phoneNumber ?: user.displayName ?: user.uid.take(8)})",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                Button(
+                    enabled = !busy && activity != null,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        val act = activity ?: return@Button
+                        scope.launch {
+                            busy = true
+                            feedback = null
+                            runCatching { FirebaseAccountManager.signInGoogle(act) }
+                                .onSuccess { feedback = L.account.signedIn }
+                                .onFailure { feedback = it.message ?: L.account.googleSetupRequired }
+                            busy = false
+                        }
+                    }
+                ) { Text(L.account.googleSignIn) }
+
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = mode == "email", onClick = { mode = "email" }, label = { Text(L.account.emailTab) })
+                    FilterChip(selected = mode == "phone", onClick = { mode = "phone" }, label = { Text(L.account.phoneTab) })
+                }
+                Spacer(Modifier.height(8.dp))
+
+                if (mode == "email") {
+                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(L.account.email) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    if (isSignUp) {
+                        Spacer(Modifier.height(6.dp))
+                        OutlinedTextField(value = displayName, onValueChange = { displayName = it }, label = { Text(L.account.displayName) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(L.account.password) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                scope.launch {
+                                    busy = true
+                                    feedback = null
+                                    runCatching {
+                                        if (isSignUp) FirebaseAccountManager.createEmailAccount(email, password, displayName)
+                                        else FirebaseAccountManager.signInEmail(email, password)
+                                    }.onSuccess {
+                                        feedback = if (isSignUp) L.account.verificationSent else L.account.signedIn
+                                    }.onFailure { feedback = it.message }
+                                    busy = false
+                                }
+                            }
+                        ) { Text(if (isSignUp) L.account.createAccount else L.account.signIn) }
+                        TextButton(onClick = { isSignUp = !isSignUp }) {
+                            Text(if (isSignUp) L.account.signIn else L.account.createAccount, fontSize = 12.sp)
+                        }
+                    }
+                } else {
+                    OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text(L.account.phoneNumber) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    if (verificationId != null) {
+                        Spacer(Modifier.height(6.dp))
+                        OutlinedTextField(value = otpCode, onValueChange = { otpCode = it }, label = { Text(L.account.otpCode) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            enabled = !busy && activity != null,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                val act = activity ?: return@OutlinedButton
+                                busy = true
+                                feedback = null
+                                FirebaseAccountManager.startPhoneVerification(
+                                    activity = act,
+                                    phoneNumberE164 = phone,
+                                    resendToken = resendToken,
+                                    onCodeSent = { vid, tok -> verificationId = vid; resendToken = tok; feedback = L.account.otpSent; busy = false },
+                                    onAutoVerified = { feedback = L.account.signedIn; busy = false },
+                                    onFailed = { err -> feedback = err; busy = false }
+                                )
+                            }
+                        ) { Text(L.account.sendOtp, fontSize = 12.sp) }
+                        if (verificationId != null) {
+                            Button(
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    val vid = verificationId ?: return@Button
+                                    scope.launch {
+                                        busy = true
+                                        runCatching { FirebaseAccountManager.verifyPhoneOtp(vid, otpCode) }
+                                            .onSuccess { feedback = L.account.signedIn }
+                                            .onFailure { feedback = it.message }
+                                        busy = false
+                                    }
+                                }
+                            ) { Text(L.account.verifyOtp, fontSize = 12.sp) }
+                        }
+                    }
+                }
+            }
+            if (!feedback.isNullOrBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(feedback!!, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ sequential CLIs
+
+/**
+ * Step 5: Sequential one-by-one authentic CLI configuration wizard:
+ * 1. Codex -> 2. Kilo Code -> 3. Freebuff -> 4. Antigravity -> 5. OpenCode -> 6. Claude Code -> 7. DeepSeek Harness
+ */
+@Composable
+internal fun SequentialCliSetupStep(onDone: () -> Unit) {
+    val context = LocalContext.current
+    val clis = OpenagentFreeCliCatalog.PRIMARY_CLIS
+    var index by remember { mutableIntStateOf(0) }
+    val current = clis[index.coerceIn(0, clis.lastIndex)]
+    val vaultRev by OpenagentKeyVault.revision.collectAsState()
+    var keyDraft by remember(current.envKeyName, vaultRev) {
+        mutableStateOf(OpenagentKeyVault.getKey(context, current.envKeyName).orEmpty())
+    }
+    val installed = remember(current.commandName) {
+        LocalEnvironmentManager.isTermuxInstalled(context) &&
+            OpenagentFreeCliCatalog.isBinaryInstalledInTermux(context, current.commandName)
+    }
+
+    SetupPage(
+        icon = Icons.Outlined.Terminal,
+        title = "${index + 1} / ${clis.size}: ${current.displayName}",
+        subtitle = L.onboarding.cliSetup.subtitle,
+        bottom = {
+            SetupPrimaryButton(
+                text = if (index < clis.lastIndex) "Save & Next CLI" else "Finish CLI Setup",
+                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                onClick = {
+                    if (keyDraft.isNotBlank()) {
+                        OpenagentKeyVault.setKey(context, current.envKeyName, keyDraft)
+                        OpenagentFreeQuotaRouter.syncQuotaConfigs(context)
+                    }
+                    if (index < clis.lastIndex) index++ else onDone()
+                }
+            )
+            SetupTextButton(L.common.skip) {
+                if (index < clis.lastIndex) index++ else onDone()
+            }
+        }
+    ) {
+        SetupCard(Modifier.staggerIn(2)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(current.displayName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(current.freeTierMode, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(
+                    if (installed) "CLI Installed" else current.commandName,
+                    fontSize = 11.5.sp,
+                    color = if (installed) AppColors.success else MaterialTheme.colorScheme.primary
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text("Install / Auth: ${current.installHint}", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = keyDraft,
+                onValueChange = { keyDraft = it },
+                label = { Text("Optional ${current.envKeyName} (AES-256 Keystore)") },
+                visualTransformation = PasswordVisualTransformation(),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { OpenagentFreeCliCatalog.openUrlInAppBrowser(context, current.loginUrl) }
+                ) {
+                    Icon(Icons.Outlined.OpenInBrowser, null, Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Official Login", fontSize = 11.5.sp)
+                }
+                if (index > 0) {
+                    OutlinedButton(onClick = { index-- }) {
+                        Text("Prev", fontSize = 11.5.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
 // ------------------------------------------------------------------ permissions
 
 /** Step 1: notifications (needed: the agents keep working in the background), battery access, files and microphone (optional). */
@@ -303,7 +574,7 @@ internal fun LookStep(
                 onChange = onGemmy,
                 leading = {
                     Box(Modifier.size(56.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-                        GemmyPreview(zoom = 0.85f, modifier = Modifier.alpha(if (gemmy) 1f else 0.4f))
+                        AstraPreview(zoom = 0.85f, modifier = Modifier.alpha(if (gemmy) 1f else 0.4f))
                     }
                 }
             )

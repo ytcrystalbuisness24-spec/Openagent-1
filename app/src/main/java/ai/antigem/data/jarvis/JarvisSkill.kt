@@ -416,7 +416,6 @@ description: Use when a message comes from the AntiGem Jarvis voice mode (hands-
         AgentKind.OPENCODE -> "~/.config/opencode/skills/$SKILL_NAME"
         AgentKind.CODEX -> "~/.codex/skills/$SKILL_NAME"
         AgentKind.DSH -> "~/.dsh/skills/$SKILL_NAME"
-        AgentKind.CURSOR -> "~/.cursor/skills/$SKILL_NAME"
         // (the on-device chat has no skills; Jarvis never drives it)
         AgentKind.LOCAL -> ""
     }

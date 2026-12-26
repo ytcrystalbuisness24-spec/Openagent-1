@@ -101,7 +101,7 @@ object PetMcp {
         put(tool("pet_play", "Shows something on the pet on screen for a while: a state (thinking, working, juggling, sweeping, notification, attention, error, sleeping, waking), " +
             "a reaction (tapLeft, tapRight, tickle, annoyed, drag), a move (dance, special, eat, wave...), or an animation by name.", listOf("what"),
             "what" to prop("string", "What to show"), "seconds" to prop("number", "How long (default 5)")))
-        put(tool("pet_apply", "Use a pet: a pack id, or a drawn pet (gemmy, kitsu, frost, beep, mochi, cinder, mist, lotl). Turns the pet on.", listOf("id"), idProp))
+        put(tool("pet_apply", "Use a pet: a pack id, or a drawn pet (astra, kitsu, frost, beep, mochi, cinder, mist, lotl). Turns the pet on.", listOf("id"), idProp))
         put(tool("pet_settings", "Read or change pet settings. Give only what changes. Picture pet look options apply to the pack in use (or pack).", emptyList(),
             "pack" to prop("string", "The pack whose look to change (default: the one in use)"),
             "size" to prop("number", "Pet size 0.6–1.6"), "opacity" to prop("number", "0.35–1"),
@@ -223,7 +223,7 @@ object PetMcp {
                 val id = args.optString("id")
                 if (!PetPacks.delete(id)) return error("no pack \"$id\"")
                 val prefs = AuthPreferences(context)
-                prefs.updatePetSettingsJson { old -> PetSettings.fromJson(old).let { if (it.kind == PetKind.PACK && it.packId == id) it.copy(kind = PetKind.GEMMY) else it }.toJson() }
+                prefs.updatePetSettingsJson { old -> PetSettings.fromJson(old).let { if (it.kind == PetKind.PACK && it.packId == id) it.copy(kind = PetKind.ASTRA) else it }.toJson() }
                 json(JSONObject().put("deleted", id))
             }
             else -> error("unknown tool $name")

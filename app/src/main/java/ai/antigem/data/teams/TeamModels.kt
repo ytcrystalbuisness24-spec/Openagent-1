@@ -22,7 +22,7 @@ data class ModelChoice(val model: String = "", val effort: String = "")
 data class MemberLook(
     /** "pet" | "pack" | "emoji" */
     val kind: String = "pet",
-    val pet: String = "GEMMY",
+    val pet: String = "ASTRA",
     val colorSet: Int = 0,
     val packId: String? = null,
     val emoji: String = "",

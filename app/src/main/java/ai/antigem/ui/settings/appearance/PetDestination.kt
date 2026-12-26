@@ -152,7 +152,7 @@ internal suspend fun deletePetPack(context: android.content.Context, id: String)
             if (!PetPacks.delete(id)) return@runCatching false
             prefs.updatePetSettingsJson { old ->
                 val pet = PetSettings.fromJson(old)
-                if (pet.usesPack && pet.packId == id) pet.copy(kind = PetKind.GEMMY).toJson() else old
+                if (pet.usesPack && pet.packId == id) pet.copy(kind = PetKind.ASTRA).toJson() else old
             }
             true
         }.getOrDefault(false)

@@ -8,8 +8,6 @@ enum class AgentKind {
     CODEX,
     /** DeepSeek Harness (npm @deepseek-ai/dsh), run by the bridge: any provider, custom ones included (data/agent/dsh). */
     DSH,
-    /** Official Cursor CLI (cursor-agent / agent), run by the bridge (data/agent/cursor). */
-    CURSOR,
     /** On-device models run by the app itself (LiteRT-LM): plain chat, no tools (data/agent/local). Last in every list. */
     LOCAL
 }

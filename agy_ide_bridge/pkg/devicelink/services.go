@@ -28,10 +28,9 @@ const (
 	Codex
 	OpenCode
 	DeepSeek
-	Cursor
 )
 
-var agentNames = [...]string{"", "antigravity", "claude", "codex", "opencode", "dsh", "cursor"}
+var agentNames = [...]string{"", "antigravity", "claude", "codex", "opencode", "dsh"}
 
 type method byte
 

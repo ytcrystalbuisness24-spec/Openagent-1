@@ -15,7 +15,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Zero-bloat AES-256-GCM Android Keystore API Key Vault for optional custom API keys (BYOK).
+ * Zero-bloat AES-256-GCM Android Keystore API Key Vault for optional BYOK, custom providers,
+ * and CLI quota credentials.
  */
 object OpenagentKeyVault {
 
@@ -26,13 +27,16 @@ object OpenagentKeyVault {
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
 
     val SUPPORTED_KEYS = listOf(
-        "GEMINI_API_KEY" to "Antigravity (Custom API Key)",
-        "OPENROUTER_API_KEY" to "OpenCode (Custom API Key)",
-        "OPENAI_API_KEY" to "OpenAI Codex (Custom API Key)",
-        "ANTHROPIC_API_KEY" to "Claude Code (Custom API Key)",
-        "CURSOR_API_KEY" to "Cursor (Custom API Key)",
-        "DEEPSEEK_API_KEY" to "DeepSeek Harness (Custom API Key)",
-        "GITHUB_TOKEN" to "GitHub Token"
+        "OPENAI_API_KEY" to "OpenAI Codex CLI",
+        "KILOCODE_API_KEY" to "Kilo Code Gateway",
+        "FREEBUFF_TOKEN" to "Freebuff Session Token",
+        "GEMINI_API_KEY" to "Antigravity / Gemini (Official Custom Key)",
+        "OPENROUTER_API_KEY" to "OpenCode / OpenRouter (Official Key)",
+        "ANTHROPIC_API_KEY" to "Claude Code",
+        "DEEPSEEK_API_KEY" to "DeepSeek Harness",
+        "OMNIRUSH_TOKEN" to "Omnirush / OmniRoute (Optional Settings)",
+        "HERMES_API_KEY" to "Hermes Agent Key (Optional Settings)",
+        "GITHUB_TOKEN" to "GitHub CLI / OAuth Token"
     )
 
     private val _revision = MutableStateFlow(0)

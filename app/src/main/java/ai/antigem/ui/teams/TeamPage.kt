@@ -158,7 +158,7 @@ private fun OfficeStrip(vm: ChatViewModel, members: List<Member>, lead: String?,
             val h = remember(m, version) { MemberHealth.check(vm, m) }
             Column(Modifier.width(72.dp).clickable { onMember(m.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 if (working && isVisible && m.look.kind == "pet") {
-                    val kind = runCatching { PetKind.valueOf(m.look.pet) }.getOrDefault(PetKind.GEMMY)
+                    val kind = PetKind.of(m.look.pet.lowercase())
                     PetPreview(kind = kind, look = PetLook(palette = m.look.colorSet), modifier = Modifier.size(52.dp), zoom = 1.2f,
                         interactive = false, showBubble = false, haptics = false, live = true)
                 } else MemberFace(m, 52.dp, faceStateOf(m.id, m.paused, working, h.ok))

@@ -60,10 +60,11 @@ internal fun CompactAgentPicker(
     teamsSelected: Boolean,
     onSelect: (AgentKind) -> Unit,
     onNewJarvisChat: (() -> Unit)?,
-    onOpenCursorCli: (() -> Unit)?,
+    onOpenKiloCli: (() -> Unit)? = null,
     onOpenTeams: (() -> Unit)?,
     modifier: Modifier,
-    onOpenAccountsHub: (() -> Unit)? = null
+    onOpenAccountsHub: (() -> Unit)? = null,
+    onOpenFreebuffCli: (() -> Unit)? = null
 ) {
     val choices = buildList {
         agents.filter { it != AgentKind.LOCAL }.forEach { agent ->
@@ -73,16 +74,23 @@ internal fun CompactAgentPicker(
                 statusLabels[agent], statusColors[agent]
             ) { onSelect(agent) })
         }
-        if (onOpenCursorCli != null) {
+        if (onOpenKiloCli != null) {
             add(AgentChoice(
-                "cursor-cli", "Cursor", false,
+                "kilo-cli", "Kilo Code", false,
                 { Icon(Icons.Outlined.Terminal, null, Modifier.size(it.dp), tint = MaterialTheme.colorScheme.primary) },
-                pick = onOpenCursorCli
+                pick = onOpenKiloCli
+            ))
+        }
+        if (onOpenFreebuffCli != null) {
+            add(AgentChoice(
+                "freebuff-cli", "Freebuff", false,
+                { Icon(Icons.Outlined.Terminal, null, Modifier.size(it.dp), tint = Color(0xFF10B981)) },
+                pick = onOpenFreebuffCli
             ))
         }
         if (onOpenAccountsHub != null) {
             add(AgentChoice(
-                "accounts-hub", "Accounts & API Keys", false,
+                "accounts-hub", "Connected CLIs & Quotas", false,
                 { Icon(Icons.Outlined.Key, null, Modifier.size(it.dp), tint = Color(0xFF818CF8)) },
                 pick = onOpenAccountsHub
             ))

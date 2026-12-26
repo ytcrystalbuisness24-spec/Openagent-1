@@ -314,7 +314,7 @@ private fun AgentPickerChoice(compact: Boolean) {
                 if (compact) {
                     CompactAgentPickerSample(AgentKind.CLAUDE)
                 } else {
-                    val agents = listOf(AgentKind.AGY, AgentKind.CLAUDE, AgentKind.OPENCODE, AgentKind.CODEX, AgentKind.CURSOR)
+                    val agents = listOf(AgentKind.AGY, AgentKind.CLAUDE, AgentKind.OPENCODE, AgentKind.CODEX)
                     AgentIconRow(
                         visibleAgents = agents,
                         selected = AgentKind.CLAUDE,
@@ -340,7 +340,7 @@ private fun SidebarSample() {
         if (ModernUi.filterRow) {
             HistoryFilterIcons(listOf(HistorySource.All, HistorySource.Agent(AgentKind.AGY),
                 HistorySource.Agent(AgentKind.CLAUDE), HistorySource.Agent(AgentKind.OPENCODE),
-                HistorySource.Agent(AgentKind.CODEX), HistorySource.Agent(AgentKind.CURSOR)), HistorySource.All)
+                HistorySource.Agent(AgentKind.CODEX)), HistorySource.All)
         }
         HistorySection(L.drawer.chatHistoryDrawer.today, first = true)
         SessionSample(team = false, selected = true)

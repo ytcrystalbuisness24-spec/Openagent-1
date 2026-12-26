@@ -160,7 +160,7 @@ internal fun AppInformation() {
                 }
             }
             Text(
-                "Multi-agent mobile workspace powered by official accounts, built-in free quotas, and Settings custom API keys across Antigravity, OpenCode, OpenAI Codex, Claude Code, Cursor & DeepSeek Harness.",
+                "7 primary CLIs (OpenAI Codex, Kilo Code, Freebuff, Antigravity, OpenCode, Claude Code, DeepSeek Harness) plus Custom API Providers & optional Settings integrations (OmniRoute / Hermes).",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

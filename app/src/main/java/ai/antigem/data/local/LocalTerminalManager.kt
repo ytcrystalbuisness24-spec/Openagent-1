@@ -1688,26 +1688,111 @@ object LocalTerminalManager {
         }
     }
 
-    fun createCursorCliSession(context: Context) {
+    fun createKiloCliSession(context: Context) {
         val app = context.applicationContext
         managerScope.launch {
             opening.withLock {
                 if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
                     android.widget.Toast.makeText(
                         app,
-                        "Set up In-App Linux before launching Cursor.",
+                        "Set up In-App Linux before launching Kilo Code CLI.",
                         android.widget.Toast.LENGTH_LONG
                     ).show()
                     return@withLock
                 }
-                OpenagentFreeQuotaRouter.attachAllFourQuotasToCli(app, "cursor")
                 OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
                 openLocalSession(
                     context = app,
                     workingDir = null,
                     forceShell = "bash",
-                    initialCommand = CursorCliLauncher.command,
-                    sessionTitle = CursorCliLauncher.TITLE,
+                    initialCommand = OpenagentFreeCliCatalog.buildKiloCliLaunchCommand(app),
+                    sessionTitle = "Kilo Code CLI (Termux PTY)",
+                    startup = null,
+                    preferredShell = TerminalShell.BASH,
+                    forceTermux = true
+                )
+            }
+        }
+    }
+
+    fun createPrimaryCliSession(context: Context, cliId: String) {
+        when (cliId) {
+            "kilo" -> { createKiloCliSession(context); return }
+            "freebuff" -> { createFreebuffCliSession(context); return }
+            "omnirush" -> { createOmniRouteCliSession(context); return }
+            "hermes" -> { createHermesCliSession(context); return }
+        }
+        val app = context.applicationContext
+        managerScope.launch {
+            opening.withLock {
+                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
+                    android.widget.Toast.makeText(
+                        app,
+                        "Set up In-App Linux before launching $cliId CLI.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    return@withLock
+                }
+                OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
+                openLocalSession(
+                    context = app,
+                    workingDir = null,
+                    forceShell = "bash",
+                    initialCommand = OpenagentFreeCliCatalog.buildPrimaryCliSetupCommand(app, cliId),
+                    sessionTitle = "${cliId.uppercase()} CLI (Termux PTY)",
+                    startup = null,
+                    preferredShell = TerminalShell.BASH,
+                    forceTermux = true
+                )
+            }
+        }
+    }
+
+    fun createOmniRouteCliSession(context: Context) {
+        val app = context.applicationContext
+        managerScope.launch {
+            opening.withLock {
+                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
+                    android.widget.Toast.makeText(
+                        app,
+                        "Set up In-App Linux before launching OmniRoute.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    return@withLock
+                }
+                openLocalSession(
+                    context = app,
+                    workingDir = null,
+                    forceShell = "bash",
+                    initialCommand = OpenagentFreeCliCatalog.buildOmniRouteLaunchCommand(app),
+                    sessionTitle = "OmniRoute (Optional Settings)",
+                    startup = null,
+                    preferredShell = TerminalShell.BASH,
+                    forceTermux = true
+                )
+            }
+        }
+    }
+
+    fun createHermesCliSession(context: Context) {
+        val app = context.applicationContext
+        managerScope.launch {
+            opening.withLock {
+                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
+                    android.widget.Toast.makeText(
+                        app,
+                        "Set up In-App Linux before launching Hermes Agent.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    return@withLock
+                }
+                OpenagentFreeQuotaRouter.ensureHermesConfigYaml(LocalEnvironmentManager.getHomeDir(app))
+                openLocalSession(
+                    context = app,
+                    workingDir = null,
+                    forceShell = "bash",
+                    initialCommand = OpenagentFreeCliCatalog.buildHermesLaunchCommand(app),
+                    sessionTitle = "Hermes Agent (Optional Settings)",
                     startup = null,
                     preferredShell = TerminalShell.BASH,
                     forceTermux = true
@@ -1723,7 +1808,7 @@ object LocalTerminalManager {
                 if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
                     android.widget.Toast.makeText(
                         app,
-                        "Set up In-App Linux before launching the terminal session.",
+                        "Set up In-App Linux before launching Freebuff PTY.",
                         android.widget.Toast.LENGTH_LONG
                     ).show()
                     return@withLock
@@ -1734,7 +1819,7 @@ object LocalTerminalManager {
                     workingDir = null,
                     forceShell = "bash",
                     initialCommand = OpenagentFreeCliCatalog.buildFreebuffCliLaunchCommand(app),
-                    sessionTitle = "Openagent Shell (Termux PTY)",
+                    sessionTitle = "Freebuff Quota (Termux PTY)",
                     startup = null,
                     preferredShell = TerminalShell.BASH,
                     forceTermux = true
@@ -1750,12 +1835,14 @@ object LocalTerminalManager {
                 if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
                     android.widget.Toast.makeText(
                         app,
-                        "Set up In-App Linux before syncing free quota CLIs.",
+                        "Set up In-App Linux before syncing CLIs.",
                         android.widget.Toast.LENGTH_LONG
                     ).show()
                     return@withLock
                 }
-                if (cliId != null) OpenagentFreeQuotaRouter.attachAllFourQuotasToCli(app, cliId)
+                if (cliId != null && cliId in setOf("codex", "claude", "deepseek")) {
+                    OpenagentFreeQuotaRouter.attachKiloToCli(app, cliId)
+                }
                 OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
                 openLocalSession(
                     context = app,

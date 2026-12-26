@@ -36,7 +36,6 @@ internal fun AgentDestination(
             AGENT_HISTORY -> AgentHistoryScreen()
             EGM, EGM_SETUP, EGM_REPORTS, EGM_REVIEW, EGM_INSTRUCTIONS -> EgmScreen(section, nav::open)
             ANTIGRAVITY, CLAUDE, OPENCODE, CODEX, DSH, LOCAL -> AgentDirectory(section, statuses, if (section == LOCAL) vm.localBackend.state.homeValue() else null, nav::open)
-            CURSOR -> AgentColumn { ai.antigem.ui.cursor.CursorSettingsScreen() }
             LOCAL_RUNTIME, LOCAL_MODELS, LOCAL_DEFAULTS ->
                 ai.antigem.ui.local.LocalAgentSettingsScreen(section, nav::open) { vm.localBackend.refreshModels() }
             AGY_CLI -> AgentColumn {

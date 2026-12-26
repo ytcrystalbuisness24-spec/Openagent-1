@@ -96,6 +96,8 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         super.onCreate()
         // a crash opens the crash screen (with the report) instead of the app just vanishing
         ai.antigem.crash.CrashHandler.install(this)
+        // Restore Openagent Firebase auth coordinator before UI reads session state
+        ai.antigem.data.auth.FirebaseAccountManager.init(this)
         // the crash screen's own process needs none of the startup below
         if (ai.antigem.crash.CrashHandler.isCrashProcess(this)) return
         // loads the saved server addresses, Remote mode and the SSH key into memory before anything connects
