@@ -59,7 +59,7 @@ internal data class StorageLocation(val root: File, val title: String, val termu
             ".netrc", ".git-credentials", ".bashrc", ".profile", ".zshrc", ".codex", ".claude", ".gemini")
 
         fun locations(ctx: Context): List<StorageLocation> = buildList {
-            add(StorageLocation(LocalEnvironmentManager.termuxFilesDir(ctx), "AntiGem · Termux", true))
+            add(StorageLocation(LocalEnvironmentManager.termuxFilesDir(ctx), "Openagent · Termux", true))
             val primary = Environment.getExternalStorageDirectory()
             add(StorageLocation(primary, L.files.explorerSource.internalStorage))
             val volumes = ctx.getSystemService(StorageManager::class.java)?.storageVolumes.orEmpty()

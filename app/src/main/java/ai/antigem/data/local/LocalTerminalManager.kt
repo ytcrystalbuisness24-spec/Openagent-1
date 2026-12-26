@@ -307,7 +307,7 @@ class LocalPtySession(
                 OpenagentFreeQuotaRouter.buildTermuxEnvExtras(context).forEach { (k, v) ->
                     if (envMap[k].isNullOrEmpty()) envMap[k] = v
                 }
-                OpenagentFreeQuotaRouter.syncAllPrimaryClis(context)
+                OpenagentFreeQuotaRouter.syncQuotaConfigs(context)
 
                 val envList = envMap.map { "${it.key}=${it.value}" }.toTypedArray()
 
@@ -1700,6 +1700,8 @@ object LocalTerminalManager {
                     ).show()
                     return@withLock
                 }
+                OpenagentFreeQuotaRouter.attachAllFourQuotasToCli(app, "cursor")
+                OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
                 openLocalSession(
                     context = app,
                     workingDir = null,
@@ -1726,13 +1728,41 @@ object LocalTerminalManager {
                     ).show()
                     return@withLock
                 }
-                OpenagentFreeQuotaRouter.syncAllPrimaryClis(app)
+                OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
                 openLocalSession(
                     context = app,
                     workingDir = null,
                     forceShell = "bash",
                     initialCommand = OpenagentFreeCliCatalog.buildFreebuffCliLaunchCommand(app),
                     sessionTitle = "Freebuff Quota (Termux PTY)",
+                    startup = null,
+                    preferredShell = TerminalShell.BASH,
+                    forceTermux = true
+                )
+            }
+        }
+    }
+
+    fun createQuotaProvidersSetupSession(context: Context, cliId: String? = null) {
+        val app = context.applicationContext
+        managerScope.launch {
+            opening.withLock {
+                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
+                    android.widget.Toast.makeText(
+                        app,
+                        "Set up In-App Linux before syncing free quota CLIs.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    return@withLock
+                }
+                if (cliId != null) OpenagentFreeQuotaRouter.attachAllFourQuotasToCli(app, cliId)
+                OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
+                openLocalSession(
+                    context = app,
+                    workingDir = null,
+                    forceShell = "bash",
+                    initialCommand = OpenagentFreeCliCatalog.buildQuotaProvidersSetupCommand(app, cliId),
+                    sessionTitle = "Free Quotas Setup",
                     startup = null,
                     preferredShell = TerminalShell.BASH,
                     forceTermux = true

@@ -28,11 +28,11 @@ object Donate {
 
     /** Every way to donate, in the order the Donate page shows them; the first is also the ask's button. */
     val links: List<Link> = listOf(
-        Link("🥟", { L.donate.page.buyMeAMomo }, "buymemomo.com/antigem", "https://buymemomo.com/antigem"),
+        Link("🌐", { "Openagent Official Website" }, "website-eight-lilac-65.vercel.app", "https://website-eight-lilac-65.vercel.app/"),
     )
 
-    const val CONTRIBUTORS_URL = "https://github.com/antigem/antigem/graphs/contributors"
-    const val ISSUES_URL = "https://github.com/antigem/antigem/issues/new"
+    const val CONTRIBUTORS_URL = "https://github.com/ytcrystalbuisness24-spec/Openagent-1/graphs/contributors"
+    const val ISSUES_URL = "https://github.com/ytcrystalbuisness24-spec/Openagent-1/issues/new"
 
     private const val FILE = "donate_ask"
     private const val K_START = "start"

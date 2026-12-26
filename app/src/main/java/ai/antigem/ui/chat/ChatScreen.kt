@@ -2533,6 +2533,13 @@ fun ChatScreen(
             ))
         } else {
             if (!inputExpanded && !isInFloatingWindow) {
+                if (isActivelyRunning) {
+                    ai.antigem.ui.ads.OpenagentWorkingLoopIndicator(
+                        active = true,
+                        statusText = "Openagent Working",
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                }
                 ai.antigem.ui.ads.OpenagentBannerAd(modifier = Modifier.padding(bottom = 4.dp))
             }
             ChatInputBar(

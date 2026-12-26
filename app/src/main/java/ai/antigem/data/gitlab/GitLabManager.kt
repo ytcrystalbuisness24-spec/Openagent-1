@@ -53,7 +53,7 @@ object GitLabManager {
     }
 
     fun tokenUrl(host: String = _state.value.host): String =
-        "https://$host/-/user_settings/personal_access_tokens?name=AntiGem&scopes=api,write_repository"
+        "https://$host/-/user_settings/personal_access_tokens?name=Openagent&scopes=api,write_repository"
 
     data class Account(
         val login: String,

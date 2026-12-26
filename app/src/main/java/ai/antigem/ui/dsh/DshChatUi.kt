@@ -453,7 +453,8 @@ fun DshBrowserDialog(backend: DshChatBackend, sessionId: String?, onDismiss: () 
 fun DshModelPicker(backend: DshChatBackend, onDismiss: () -> Unit) {
     val confirmChoice = ai.antigem.ui.components.rememberChatConfirmation()
     val models by backend.availableModels.collectAsState()
-    val freeModels by ai.antigem.data.local.OpenagentFreeCliCatalog.mergedFreeModels.collectAsState()
+    val pool by ai.antigem.data.local.OpenagentFreeCliCatalog.allCascadeFreeModels.collectAsState()
+    val quotaRev by ai.antigem.data.local.OpenagentFreeQuotaRouter.revision.collectAsState()
     val selected by backend.selectedModelId.collectAsState()
     val isRunning by backend.isCurrentChatActivelyRunning.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -467,6 +468,9 @@ fun DshModelPicker(backend: DshChatBackend, onDismiss: () -> Unit) {
         if (live.isEmpty()) backend.refreshModels()
     }
 
+    val freeModels = remember(pool, quotaRev) {
+        ai.antigem.data.local.OpenagentFreeCliCatalog.freeModelsForCli(context, "deepseek", pool)
+    }
     val merged = remember(models, freeModels) {
         ai.antigem.data.local.OpenagentFreeCliCatalog.mergeModelsForPicker(models, freeModels)
     }

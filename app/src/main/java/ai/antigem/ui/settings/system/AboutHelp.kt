@@ -110,7 +110,7 @@ internal fun AboutHelp(support: Boolean, open: (SettingsSection) -> Unit) {
                     Column(Modifier.weight(1f).padding(start = 16.dp)) {
                         Text(appName, style = MaterialTheme.typography.titleLarge)
                         TextButton(onClick = ::onVersionTap) {
-                            Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                            Text("${ai.antigem.data.local.OpenagentFreeCliCatalog.DISPLAY_VERSION} (${BuildConfig.VERSION_CODE})")
                         }
                     }
                 }
@@ -155,12 +155,12 @@ internal fun AppInformation() {
                 ai.antigem.ui.components.AppIconImage(null, Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)))
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.app_name), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
-                    Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ${ai.antigem.data.local.OpenagentFreeCliCatalog.COMPANY_NAME}",
+                    Text("${ai.antigem.data.local.OpenagentFreeCliCatalog.DISPLAY_VERSION} (${BuildConfig.VERSION_CODE}) · ${ai.antigem.data.local.OpenagentFreeCliCatalog.COMPANY_NAME}",
                         fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Text(
-                "Openagent provides 6 primary CLIs (Antigravity, Codex, Claude Code, OpenCode, Cursor CLI, DeepSeek Harness) powered by your official provider accounts, connected free-tier gateways (Kilo Gateway & Freebuff), and optional AES-256 BYOK keys. Each provider's official Terms & Privacy Policy govern requests routed through its endpoints.",
+                "Antigravity & OpenCode run on official company accounts + Settings custom API keys. Codex, Claude Code, Cursor CLI & DeepSeek Harness auto-link Kilo Code, Freebuff, Omnirush & Hermes quotas on sign-in.",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -15,8 +15,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Zero-bloat AES-256-GCM Android Keystore API Key Vault for optional BYOK credentials.
- * Keys remain strictly on-device and are injected only into chosen CLI / terminal sessions.
+ * Zero-bloat AES-256-GCM Android Keystore API Key Vault for optional BYOK & connected
+ * quota credentials (Kilo Code, Freebuff, Omnirush, Hermes).
  */
 object OpenagentKeyVault {
 
@@ -27,15 +27,17 @@ object OpenagentKeyVault {
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
 
     val SUPPORTED_KEYS = listOf(
-        "GEMINI_API_KEY" to "Google Gemini / Antigravity",
-        "CURSOR_API_KEY" to "Cursor CLI (cursor-agent)",
+        "GEMINI_API_KEY" to "Antigravity / Gemini (Official Custom Key)",
+        "OPENROUTER_API_KEY" to "OpenCode (Official Custom Key)",
         "OPENAI_API_KEY" to "OpenAI Codex CLI",
-        "ANTHROPIC_API_KEY" to "Anthropic Claude Code",
+        "ANTHROPIC_API_KEY" to "Claude Code",
+        "CURSOR_API_KEY" to "Cursor CLI (cursor-agent)",
         "DEEPSEEK_API_KEY" to "DeepSeek Harness",
-        "OPENROUTER_API_KEY" to "OpenRouter / OpenCode",
-        "KILOCODE_API_KEY" to "Kilo Gateway (Connected Free Quota)",
-        "FREEBUFF_TOKEN" to "Freebuff Quota (Termux PTY)",
-        "GITHUB_TOKEN" to "GitHub CLI Token"
+        "KILOCODE_API_KEY" to "Kilo Code Gateway",
+        "FREEBUFF_TOKEN" to "Freebuff Quota Token",
+        "OMNIRUSH_TOKEN" to "Omnirush CLI Token",
+        "HERMES_API_KEY" to "Hermes Agent Key",
+        "GITHUB_TOKEN" to "GitHub CLI / OAuth Token"
     )
 
     private val _revision = MutableStateFlow(0)

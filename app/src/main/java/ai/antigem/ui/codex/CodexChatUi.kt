@@ -315,7 +315,8 @@ fun CodexModelPicker(backend: CodexChatBackend, apiModelsOnly: Boolean, onDismis
     val officialModels = remember(availableModels, apiModelsOnly) {
         if (apiModelsOnly) availableModels.filter { ai.antigem.data.agent.codex.codexProviderOf(it.id).isNotEmpty() } else availableModels
     }
-    val freeModels by ai.antigem.data.local.OpenagentFreeCliCatalog.mergedFreeModels.collectAsState()
+    val pool by ai.antigem.data.local.OpenagentFreeCliCatalog.allCascadeFreeModels.collectAsState()
+    val quotaRev by ai.antigem.data.local.OpenagentFreeQuotaRouter.revision.collectAsState()
     val selected by backend.selectedModelId.collectAsState()
     val isRunning by backend.isCurrentChatActivelyRunning.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -333,6 +334,9 @@ fun CodexModelPicker(backend: CodexChatBackend, apiModelsOnly: Boolean, onDismis
         refreshPicker()
     }
 
+    val freeModels = remember(pool, quotaRev) {
+        ai.antigem.data.local.OpenagentFreeCliCatalog.freeModelsForCli(context, "codex", pool)
+    }
     val mergedModels = remember(officialModels, freeModels) {
         ai.antigem.data.local.OpenagentFreeCliCatalog.mergeModelsForPicker(officialModels, freeModels)
     }

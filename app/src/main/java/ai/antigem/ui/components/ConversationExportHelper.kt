@@ -38,7 +38,7 @@ object ConversationExportHelper {
 }
 
     /**
-     * Exports a conversation by ID, saving it to Downloads/AntiGem/Exports and opening it.
+     * Exports a conversation by ID, saving it to Downloads/Openagent/Exports and opening it.
      * [loadAgentMessages]: set for a Claude / OpenCode / Codex chat, which loads its messages from that agent (its
      * errors are shown as they are); null for an Antigravity chat, which loads from the hub.
      */
@@ -82,7 +82,7 @@ object ConversationExportHelper {
                 ExportFormat.HTML -> ConversationExportCore.generateHtml(title, conversationId, messages)
             }
 
-            // Save to Downloads/AntiGem/Exports
+            // Save to Downloads/Openagent/Exports
             val (savedUri, mimeType, savedFileName) = saveToAntiGemExports(context, fileName, content, format.mimeType)
 
             withContext(Dispatchers.Main) {
@@ -143,7 +143,7 @@ object ConversationExportHelper {
                 val contentValues = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                     put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/AntiGem/Exports")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Openagent/Exports")
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
 
@@ -162,7 +162,7 @@ object ConversationExportHelper {
 
                 return Triple(itemUri, mimeType, fileName)
             } else {
-                val downloadsDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AntiGem/Exports")
+                val downloadsDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Openagent/Exports")
                 if (!downloadsDir.exists()) downloadsDir.mkdirs()
                 val targetFile = File(downloadsDir, fileName)
                 targetFile.writeBytes(bytes)

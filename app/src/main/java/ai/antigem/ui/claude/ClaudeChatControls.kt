@@ -265,7 +265,8 @@ fun ClaudeModelPicker(
     val confirmChoice = ai.antigem.ui.components.rememberChatConfirmation()
     val models by backend.modelInfos.collectAsState()
     val fallback by backend.availableModels.collectAsState()
-    val freeModels by ai.antigem.data.local.OpenagentFreeCliCatalog.mergedFreeModels.collectAsState()
+    val pool by ai.antigem.data.local.OpenagentFreeCliCatalog.allCascadeFreeModels.collectAsState()
+    val quotaRev by ai.antigem.data.local.OpenagentFreeQuotaRouter.revision.collectAsState()
     val selected by backend.selectedModelId.collectAsState()
     val isRunning by backend.isCurrentChatActivelyRunning.collectAsState()
     val refreshingModels by backend.isRefreshingModels.collectAsState()
@@ -273,6 +274,9 @@ fun ClaudeModelPicker(
     val providers by backend.providers.collectAsState()
     val accountState by account.state.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val freeModels = remember(pool, quotaRev) {
+        ai.antigem.data.local.OpenagentFreeCliCatalog.freeModelsForCli(context, "claude", pool)
+    }
     val search = rememberTextFieldState()
     val query = search.text.toString()
 

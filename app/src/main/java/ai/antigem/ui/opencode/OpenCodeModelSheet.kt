@@ -56,34 +56,22 @@ import ai.antigem.i18n.L
 fun OpenCodeModelPicker(backend: OpenCodeChatBackend, onDismiss: () -> Unit) {
     val confirmChoice = ai.antigem.ui.components.rememberChatConfirmation()
     val models by backend.availableModels.collectAsState()
-    val freeModels by ai.antigem.data.local.OpenagentFreeCliCatalog.mergedFreeModels.collectAsState()
-    val selected by backend.selectedModelId.collectAsState()
-    val isRunning by backend.isCurrentChatActivelyRunning.collectAsState()
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val refreshing by backend.isRefreshingModels.collectAsState()
-    val error by backend.modelsError.collectAsState()
-    val search = rememberTextFieldState()
-    val query = search.text.toString()
+    // OpenCode uses strictly its official quota + user Settings custom providers (no Kilo/Freebuff/Omnirush/Hermes).
     LaunchedEffect(Unit) {
-        ai.antigem.data.local.OpenagentFreeCliCatalog.refreshKiloFreeModels()
         backend.refreshModels()
     }
 
-    val merged = remember(models, freeModels) {
-        ai.antigem.data.local.OpenagentFreeCliCatalog.mergeModelsForPicker(models, freeModels)
-    }
-    val freeIds = remember(freeModels) { freeModels.mapTo(HashSet()) { it.id } }
     val term = query.trim()
-    val shown = remember(merged, term) {
-        if (term.isEmpty()) merged
-        else merged.filter { it.displayName.contains(term, true) || it.id.contains(term, true) }
+    val shown = remember(models, term) {
+        if (term.isEmpty()) models
+        else models.filter { it.displayName.contains(term, true) || it.id.contains(term, true) }
     }
     val selectedRow = shown.indexOfFirst { it.id == selected }
     val notice = error != null
 
     ModelPickerPanel(
         agent = AgentKind.OPENCODE, search = search,
-        detail = if (merged.isNotEmpty()) L.models.quotaGroupUi.countModels(shown.size) else null,
+        detail = if (models.isNotEmpty()) L.models.quotaGroupUi.countModels(shown.size) else null,
         hint = L.models.modelSelectorBottom.search,
         refreshing = refreshing,
         onRefresh = { backend.refreshModels() }
@@ -101,7 +89,7 @@ fun OpenCodeModelPicker(backend: OpenCodeChatBackend, onDismiss: () -> Unit) {
                     displayName = m.displayName.ifBlank { m.id },
                     isSelected = m.id == selected,
                     accent = OpenCodeAccent,
-                    isFreeTier = m.id in freeIds,
+                    isFreeTier = false,
                     onClick = {
                         if (isRunning) {
                             android.widget.Toast.makeText(

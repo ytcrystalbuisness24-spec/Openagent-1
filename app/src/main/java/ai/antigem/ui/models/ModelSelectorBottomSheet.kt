@@ -83,43 +83,26 @@ fun AgyModelPicker(
         }
     }
 
-    val freeModels by ai.antigem.data.local.OpenagentFreeCliCatalog.mergedFreeModels.collectAsState()
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        ai.antigem.data.local.OpenagentFreeCliCatalog.refreshKiloFreeModels()
-    }
+    // Antigravity uses strictly its official Google account quota + user Settings custom API models (no Kilo/Freebuff/Omnirush/Hermes).
     val families = remember(availableModels) { groupModelsByBaseName(availableModels) }
-    val freeAsEntries = remember(freeModels, families) {
-        val officialIds = families.flatMap { f -> f.variants.map { it.model.id } }.toSet()
-        freeModels.filter { it.id !in officialIds }
-    }
     val term = query.trim()
     val shownFamilies = remember(families, term) {
         if (term.isEmpty()) families else families.filter { it.matchesSearch(term) }
-    }
-    val shownFree = remember(freeAsEntries, term) {
-        if (term.isEmpty()) freeAsEntries else freeAsEntries.filter {
-            it.name.contains(term, true) || it.id.contains(term, true)
-        }
     }
     val current = remember(families, selectedModelId) {
         families.firstOrNull { family -> family.variants.any { it.model.id == selectedModelId } }
     }
     val active = current?.variants?.firstOrNull { it.model.id == selectedModelId }
     val currentLevel = active?.let { it.model.levelKey.ifBlank { it.tierLabel } }.orEmpty()
-    val selectedRow = shownFamilies.indexOfFirst { it.baseId == current?.baseId }.let { idx ->
-        if (idx >= 0) idx else {
-            val fIdx = shownFree.indexOfFirst { it.id == selectedModelId }
-            if (fIdx >= 0) shownFamilies.size + fIdx else -1
-        }
-    }
+    val selectedRow = shownFamilies.indexOfFirst { it.baseId == current?.baseId }
     ModelPickerPanel(
         agent = AgentKind.AGY, search = search,
-        detail = L.models.quotaGroupUi.countModels(shownFamilies.size + shownFree.size),
+        detail = L.models.quotaGroupUi.countModels(shownFamilies.size),
         refreshing = isRefreshing,
         onRefresh = onRefresh
     ) {
         ModelResults(selectedRow, query, "", null, null) {
-            if (shownFamilies.isEmpty() && shownFree.isEmpty()) item("empty") { NoModelMatches() }
+            if (shownFamilies.isEmpty()) item("empty") { NoModelMatches() }
             items(shownFamilies, key = { "m_${it.baseId}" }) { family ->
                 val isActive = family.variants.any { it.model.id == selectedModelId }
                 val target = family.pickVariant(selectedModelId, currentLevel)
@@ -128,15 +111,6 @@ fun AgyModelPicker(
                     isSelected = isActive,
                     accent = AgyAccent,
                     onClick = { pick(target.model.id) }
-                )
-            }
-            items(shownFree, key = { "free_${it.id}" }) { entry ->
-                CleanVerticalModelRow(
-                    displayName = entry.name,
-                    isSelected = entry.id == selectedModelId,
-                    accent = AgyAccent,
-                    isFreeTier = true,
-                    onClick = { pick(entry.id) }
                 )
             }
         }

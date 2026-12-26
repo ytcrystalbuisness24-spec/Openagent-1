@@ -1,8 +1,8 @@
 package ai.antigem.data.local
 
 import ai.antigem.domain.model.AiModel
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -10,48 +10,50 @@ import java.io.File
 class OpenagentFreeQuotaTest {
 
     @Test
-    fun primaryClisContainsExactlySixClisWithoutStandaloneKiloOrFreebuff() {
-        val ids = OpenagentFreeCliCatalog.PRIMARY_CLIS.map { it.id }
-        assertEquals(listOf("antigravity", "codex", "claude", "opencode", "cursor", "deepseek"), ids)
-        assertEquals(6, ids.size)
-        val quotaIds = OpenagentFreeCliCatalog.FREE_QUOTA_PROVIDERS.map { it.id }
-        assertTrue("kilo" in quotaIds)
-        assertTrue("freebuff" in quotaIds)
+    fun antigravityAndOpencodeAreOfficialOnlyWhileOtherFourCascadeFourQuotas() {
+        val officialOnly = OpenagentFreeCliCatalog.OFFICIAL_ONLY_CLIS.map { it.id }
+        assertEquals(listOf("antigravity", "opencode"), officialOnly)
+
+        val cascade = OpenagentFreeCliCatalog.QUOTA_CASCADE_CLIS.map { it.id }
+        assertEquals(listOf("codex", "claude", "cursor", "deepseek"), cascade)
+
+        val quotaIds = OpenagentFreeCliCatalog.QuotaProviderId.entries.map { it.id }
+        assertEquals(listOf("kilo", "freebuff", "omnirush", "hermes"), quotaIds)
+        assertFalse(OpenagentFreeCliCatalog.PRIMARY_CLIS.first { it.id == "antigravity" }.supportsExtraQuotas)
+        assertFalse(OpenagentFreeCliCatalog.PRIMARY_CLIS.first { it.id == "opencode" }.supportsExtraQuotas)
     }
 
     @Test
-    fun mergeModelsForPickerMergesAndDeduplicatesWithoutProviderJargon() {
+    fun mergeModelsForPickerMergesAndDeduplicatesCleanly() {
         val official = listOf(
             AiModel(id = "gpt-5.6", displayName = "GPT-5.6"),
             AiModel(id = "kilo-auto/free", displayName = "Kilo Auto Free")
         )
-        val merged = OpenagentFreeCliCatalog.mergeModelsForPicker(
-            official,
-            OpenagentFreeCliCatalog.DEFAULT_KILO_FREE_MODELS + OpenagentFreeCliCatalog.DEFAULT_FREEBUFF_MODELS
-        )
+        val extra = OpenagentFreeCliCatalog.DEFAULT_KILO_FREE_MODELS +
+            OpenagentFreeCliCatalog.DEFAULT_FREEBUFF_MODELS +
+            OpenagentFreeCliCatalog.DEFAULT_OMNIRUSH_MODELS +
+            OpenagentFreeCliCatalog.DEFAULT_HERMES_MODELS
+        val merged = OpenagentFreeCliCatalog.mergeModelsForPicker(official, extra)
         assertEquals(1, merged.count { it.id == "kilo-auto/free" })
         assertTrue(merged.any { it.id == "gpt-5.6" })
         assertTrue(merged.any { it.id == "freebuff/auto-free" })
+        assertTrue(merged.any { it.id == "omnirush/gpt-6-astra" })
+        assertTrue(merged.any { it.id == "hermes/nous-hermes-3" })
     }
 
     @Test
-    fun codexTomlBlockIncludesKiloGatewayWithoutOverwritingExistingLogin() {
-        val dir = java.nio.file.Files.createTempDirectory("openagent-router").toFile()
+    fun hermesYamlCreatedIdempotentlyWithoutClobberingExistingUserConfig() {
+        val dir = java.nio.file.Files.createTempDirectory("openagent-hermes").toFile()
         try {
-            val codexDir = File(dir, ".codex").apply { mkdirs() }
-            val config = File(codexDir, "config.toml")
-            config.writeText("model = \"gpt-5.6\"\n")
-            val method = OpenagentFreeQuotaRouter::class.java.getDeclaredMethod("syncCodexConfigToml", File::class.java)
+            val method = OpenagentFreeQuotaRouter::class.java.getDeclaredMethod("syncHermesConfigYaml", File::class.java)
             method.isAccessible = true
             method.invoke(OpenagentFreeQuotaRouter, dir)
-            val content = config.readText()
-            assertTrue(content.contains("model = \"gpt-5.6\""))
-            assertTrue(content.contains("[model_providers.kilo]"))
-            assertTrue(content.contains("base_url = \"https://api.kilo.ai/api/gateway\""))
-            assertTrue(content.contains("wire_api = \"responses\""))
-            // Idempotent second run
+            val cfg = File(dir, ".hermes/config.yaml")
+            assertTrue(cfg.exists())
+            assertTrue(cfg.readText().contains(OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL))
+            cfg.writeText("custom: true\n")
             method.invoke(OpenagentFreeQuotaRouter, dir)
-            assertEquals(content, config.readText())
+            assertEquals("custom: true\n", cfg.readText())
         } finally {
             dir.deleteRecursively()
         }

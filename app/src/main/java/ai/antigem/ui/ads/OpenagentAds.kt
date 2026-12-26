@@ -6,6 +6,15 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.util.Log
 import android.view.ViewGroup
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +22,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,6 +38,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -217,7 +232,7 @@ fun OpenagentBannerAd(modifier: Modifier = Modifier) {
  */
 @Composable
 fun OpenagentTextSponsoredStrip(
-    headline: String = "Openagent Free Tier · Supported by Banner & Text Ads",
+    headline: String = "Openagent ${ai.antigem.data.local.OpenagentFreeCliCatalog.DISPLAY_VERSION} · Hypron Technologies · Banner & Text Ads",
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -244,6 +259,94 @@ fun OpenagentTextSponsoredStrip(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * Purple & White looping working / grinding text indicator for Openagent workspace
+ * (respects device & in-app reduce-motion setting).
+ */
+@Composable
+fun OpenagentWorkingLoopIndicator(
+    active: Boolean,
+    statusText: String = "Openagent Working",
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val reduced = ai.antigem.ui.settings.animationsOff(context)
+    val transition = rememberInfiniteTransition(label = "openagent_working_loop")
+    val angle = if (active && !reduced) {
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1800, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "gear_spin"
+        ).value
+    } else 0f
+
+    val pulse = if (active && !reduced) {
+        transition.animateFloat(
+            initialValue = 0.55f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 900, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "text_pulse"
+        ).value
+    } else 0.9f
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFF7C3AED).copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, Color(0xFFA855F7).copy(alpha = 0.35f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Canvas(modifier = Modifier.size(18.dp)) {
+                rotate(degrees = angle) {
+                    drawArc(
+                        color = Color(0xFFA855F7),
+                        startAngle = 0f,
+                        sweepAngle = 220f,
+                        useCenter = false,
+                        style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+                rotate(degrees = -angle * 1.4f) {
+                    drawArc(
+                        color = Color.White,
+                        startAngle = 45f,
+                        sweepAngle = 150f,
+                        useCenter = false,
+                        style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+            }
+            Text(
+                text = if (active && !reduced) {
+                    val dots = ".".repeat(((angle / 90f).toInt() % 3) + 1)
+                    "$statusText$dots"
+                } else {
+                    statusText
+                },
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = pulse),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
         }
     }
