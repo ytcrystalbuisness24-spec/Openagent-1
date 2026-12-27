@@ -143,40 +143,34 @@ class HistoryOverlayTest {
             pane.history.list.requestScrollToItem(250, 13)
         }
         compose.runOnIdle {
-            assertEquals(
-                "step1 afterScroll (offset=${pane.history.list.firstVisibleItemScrollOffset})",
-                250,
-                pane.history.list.firstVisibleItemIndex
-            )
+            assertEquals("step1 afterScroll index", 250, pane.history.list.firstVisibleItemIndex)
+            assertEquals("step1 afterScroll offset", 13, pane.history.list.firstVisibleItemScrollOffset)
         }
         compose.onRoot().performTouchInput { swipeLeft() }
         compose.runOnIdle {
             assertTrue(pane.drawer.isClosed)
             assertSame(initial, pane.history.snapshot)
-            assertEquals(
-                "step2 afterSwipeLeft (offset=${pane.history.list.firstVisibleItemScrollOffset})",
-                250,
-                pane.history.list.firstVisibleItemIndex
-            )
+            assertEquals("step2 afterSwipeLeft index", 250, pane.history.list.firstVisibleItemIndex)
+            assertEquals("step2 afterSwipeLeft offset", 13, pane.history.list.firstVisibleItemScrollOffset)
             chats = chats.toMutableList().also { it[900] = it[900].copy(title = "Updated") }
         }
         compose.waitUntil(5_000) {
             (pane.history.snapshot?.rows?.get("c900") as? HistoryRow.Session)?.chat?.title == "Updated"
         }
         val updated = compose.runOnIdle {
-            assertEquals(
-                "step3 afterUpdate (offset=${pane.history.list.firstVisibleItemScrollOffset})",
-                250,
-                pane.history.list.firstVisibleItemIndex
-            )
+            assertEquals("step3 afterUpdate index", 250, pane.history.list.firstVisibleItemIndex)
+            assertEquals("step3 afterUpdate offset", 13, pane.history.list.firstVisibleItemScrollOffset)
             requireNotNull(pane.history.snapshot)
         }
         compose.onRoot().performTouchInput { swipeRight() }
         compose.runOnIdle {
             assertSame(updated, pane.history.snapshot)
             assertSame(initial.rows["c250"], updated.rows["c250"])
+            val info = pane.history.list.layoutInfo
+            val head = info.visibleItemsInfo.take(3).joinToString { "${it.index}@${it.offset}h${it.size}" }
+            val diag = "before=${info.beforeContentPadding} after=${info.afterContentPadding} vp=${info.viewportStartOffset}..${info.viewportEndOffset} [$head]"
             assertEquals(
-                "step4 afterReopen (offset=${pane.history.list.firstVisibleItemScrollOffset})",
+                "step4 afterReopen (offset=${pane.history.list.firstVisibleItemScrollOffset} $diag)",
                 250,
                 pane.history.list.firstVisibleItemIndex
             )
