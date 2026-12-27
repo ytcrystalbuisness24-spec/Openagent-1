@@ -78,22 +78,24 @@ jobs:
           cd agy_ide_bridge
           go test -v ./pkg/attention/... ./pkg/devicelink/...
 
-      - name: Run Android unit tests (Direct + Play)
+      - name: Run Android unit tests (Direct + Play sequential)
         env:
           ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
           ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: |
           chmod +x gradlew
-          ./gradlew clean :app:testDirectDebugUnitTest :app:testPlayDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
+          ./gradlew clean :app:testDirectDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=1
+          ./gradlew :app:testPlayDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=1
 
-      - name: Run Android Lint (Direct + Play)
+      - name: Run Android Lint (Direct + Play sequential)
         env:
           ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
           ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: |
-          ./gradlew :app:lintDirectDebug :app:lintPlayDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
+          ./gradlew :app:lintDirectDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=1
+          ./gradlew :app:lintPlayDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=1
 
       - name: Build Direct APKs & Play Store Release AAB/APKs
         env:
@@ -101,7 +103,8 @@ jobs:
           ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: |
-          ./gradlew :app:assembleDirectDebug :app:assembleDirectRelease :app:assemblePlayDebug :app:assemblePlayRelease :app:bundlePlayRelease -Pabi=arm64 --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
+          ./gradlew :app:assembleDirectDebug :app:assembleDirectRelease -Pabi=arm64 --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=1
+          ./gradlew :app:assemblePlayDebug :app:assemblePlayRelease :app:bundlePlayRelease -Pabi=arm64 --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=1
 
       - name: Audit APKs, Play AAB, Signing, DEX, Native ABIs, 16 KB Alignment & Manifest
         run: |
@@ -361,8 +364,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: ./gradlew :app:connectedPlayDebugAndroidTest -Pabi=x86_64 --no-daemon -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
+          emulator-options: -memory 3072 -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: ./gradlew :app:connectedPlayDebugAndroidTest -Pabi=x86_64 --no-daemon -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=1
 
       - name: Upload Play API 35 Emulator test reports
         if: always()

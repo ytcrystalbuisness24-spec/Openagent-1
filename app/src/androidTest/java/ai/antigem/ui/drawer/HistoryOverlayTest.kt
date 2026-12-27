@@ -142,22 +142,44 @@ class HistoryOverlayTest {
             assertSame(initial, pane.history.snapshot)
             pane.history.list.requestScrollToItem(250, 13)
         }
-        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(
+                "step1 afterScroll (offset=${pane.history.list.firstVisibleItemScrollOffset})",
+                250,
+                pane.history.list.firstVisibleItemIndex
+            )
+        }
         compose.onRoot().performTouchInput { swipeLeft() }
         compose.runOnIdle {
             assertTrue(pane.drawer.isClosed)
             assertSame(initial, pane.history.snapshot)
+            assertEquals(
+                "step2 afterSwipeLeft (offset=${pane.history.list.firstVisibleItemScrollOffset})",
+                250,
+                pane.history.list.firstVisibleItemIndex
+            )
             chats = chats.toMutableList().also { it[900] = it[900].copy(title = "Updated") }
         }
         compose.waitUntil(5_000) {
             (pane.history.snapshot?.rows?.get("c900") as? HistoryRow.Session)?.chat?.title == "Updated"
         }
-        val updated = compose.runOnIdle { requireNotNull(pane.history.snapshot) }
+        val updated = compose.runOnIdle {
+            assertEquals(
+                "step3 afterUpdate (offset=${pane.history.list.firstVisibleItemScrollOffset})",
+                250,
+                pane.history.list.firstVisibleItemIndex
+            )
+            requireNotNull(pane.history.snapshot)
+        }
         compose.onRoot().performTouchInput { swipeRight() }
         compose.runOnIdle {
             assertSame(updated, pane.history.snapshot)
             assertSame(initial.rows["c250"], updated.rows["c250"])
-            assertEquals(250, pane.history.list.firstVisibleItemIndex)
+            assertEquals(
+                "step4 afterReopen (offset=${pane.history.list.firstVisibleItemScrollOffset})",
+                250,
+                pane.history.list.firstVisibleItemIndex
+            )
             assertEquals(13, pane.history.list.firstVisibleItemScrollOffset)
         }
     }
