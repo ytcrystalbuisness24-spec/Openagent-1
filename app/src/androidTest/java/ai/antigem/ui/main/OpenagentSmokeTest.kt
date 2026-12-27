@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -19,7 +20,7 @@ import ai.antigem.data.local.LocalEnvironmentManager
 import ai.antigem.data.local.OpenagentCustomProviders
 import ai.antigem.data.local.OpenagentFreeQuotaRouter
 import ai.antigem.data.local.OpenagentKeyVault
-import ai.antigem.ui.ads.OpenagentTextSponsoredStrip
+import ai.antigem.ui.ads.OpenagentBannerAd
 import ai.antigem.ui.ads.OpenagentWorkingLoopIndicator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -105,14 +106,15 @@ class OpenagentSmokeTest {
     }
 
     @Test
-    fun adStripAndWorkingLoopIndicatorRenderCleanly() {
+    fun bannerAdAndWorkingLoopIndicatorRenderCleanly() {
         composeRule.setContent {
             MaterialTheme {
                 OpenagentWorkingLoopIndicator(active = true, statusText = "Openagent Working")
-                OpenagentTextSponsoredStrip(headline = "Openagent · Hypron Technologies")
+                OpenagentBannerAd()
             }
         }
-        composeRule.onNodeWithText("Openagent · Hypron Technologies").assertIsDisplayed()
+        composeRule.onNodeWithText("Openagent Working").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Openagent Banner Ad").assertExists()
     }
 
     @Test

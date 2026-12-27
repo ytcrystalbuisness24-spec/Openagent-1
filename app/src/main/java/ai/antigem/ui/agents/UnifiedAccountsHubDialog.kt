@@ -55,7 +55,7 @@ import ai.antigem.data.local.LocalTerminalManager
 import ai.antigem.data.local.OpenagentFreeCliCatalog
 import ai.antigem.data.local.OpenagentFreeQuotaRouter
 import ai.antigem.data.local.OpenagentKeyVault
-import ai.antigem.ui.ads.OpenagentTextSponsoredStrip
+import ai.antigem.ui.ads.OpenagentBannerAd
 import ai.antigem.ui.ads.OpenagentWorkingLoopIndicator
 import kotlinx.coroutines.launch
 
@@ -151,9 +151,7 @@ fun UnifiedAccountsHubDialog(
                     }
                 }
 
-                val coreClis = OpenagentFreeCliCatalog.PRIMARY_CLIS.filter {
-                    it.id in setOf("antigravity", "codex", "claude", "opencode", "deepseek")
-                }
+                val coreClis = OpenagentFreeCliCatalog.PRIMARY_CLIS
 
                 items(coreClis, key = { "cli_${it.id}" }) { spec ->
                     val hasKey = remember(vaultRev, spec.envKeyName) { OpenagentKeyVault.hasKey(context, spec.envKeyName) }
@@ -268,7 +266,7 @@ fun UnifiedAccountsHubDialog(
                                 }
                             }
 
-                            if (spec.id in setOf("codex", "opencode", "claude")) {
+                            if (spec.id in setOf("codex", "opencode", "claude", "deepseek")) {
                                 OutlinedButton(
                                     onClick = {
                                         if (!termuxInstalled) {
@@ -296,8 +294,8 @@ fun UnifiedAccountsHubDialog(
                     }
                 }
 
-                item(key = "ad_strip") {
-                    OpenagentTextSponsoredStrip()
+                item(key = "ad_banner") {
+                    OpenagentBannerAd()
                 }
             }
         },

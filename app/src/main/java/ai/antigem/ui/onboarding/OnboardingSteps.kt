@@ -98,7 +98,6 @@ import ai.antigem.data.local.OpenagentFreeCliCatalog
 import ai.antigem.data.local.OpenagentFreeQuotaRouter
 import ai.antigem.data.local.OpenagentKeyVault
 import ai.antigem.ui.settings.findAccountActivity
-import com.google.firebase.auth.PhoneAuthProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -221,7 +220,7 @@ internal fun FeatureRow(icon: ImageVector, title: String, text: String) {
 
 // ------------------------------------------------------------------ Firebase sign in
 
-/** Optional Firebase Sign-In step: Google, Email/Password (+ Verification), Phone OTP, or Guest. */
+/** Optional Firebase Sign-In step: Google Sign-In, Email/Password (+ Verification & Reset), or Guest. */
 @Composable
 internal fun SignInStep(onContinue: () -> Unit) {
     val context = LocalContext.current
@@ -229,15 +228,10 @@ internal fun SignInStep(onContinue: () -> Unit) {
     val scope = rememberCoroutineScope()
     val authState by FirebaseAccountManager.state.collectAsState()
 
-    var mode by rememberSaveable { mutableStateOf("email") }
     var isSignUp by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var displayName by rememberSaveable { mutableStateOf("") }
-    var phone by rememberSaveable { mutableStateOf("+91") }
-    var verificationId by rememberSaveable { mutableStateOf<String?>(null) }
-    var resendToken by remember { mutableStateOf<PhoneAuthProvider.ForceResendingToken?>(null) }
-    var otpCode by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
 
@@ -274,7 +268,7 @@ internal fun SignInStep(onContinue: () -> Unit) {
         SetupCard(Modifier.staggerIn(2)) {
             if (signedIn && user != null) {
                 Text(
-                    "${L.account.signedIn} (${user.email ?: user.phoneNumber ?: user.displayName ?: user.uid.take(8)})",
+                    "${L.account.signedIn} (${user.email ?: user.displayName ?: user.uid.take(8)})",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
@@ -297,85 +291,46 @@ internal fun SignInStep(onContinue: () -> Unit) {
                 ) { Text(L.account.googleSignIn) }
 
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = mode == "email", onClick = { mode = "email" }, label = { Text(L.account.emailTab) })
-                    FilterChip(selected = mode == "phone", onClick = { mode = "phone" }, label = { Text(L.account.phoneTab) })
-                }
-                Spacer(Modifier.height(8.dp))
-
-                if (mode == "email") {
-                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(L.account.email) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    if (isSignUp) {
-                        Spacer(Modifier.height(6.dp))
-                        OutlinedTextField(value = displayName, onValueChange = { displayName = it }, label = { Text(L.account.displayName) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    }
+                OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(L.account.email) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (isSignUp) {
                     Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(L.account.password) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
-                            enabled = !busy,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                scope.launch {
-                                    busy = true
-                                    feedback = null
-                                    runCatching {
-                                        if (isSignUp) FirebaseAccountManager.createEmailAccount(email, password, displayName)
-                                        else FirebaseAccountManager.signInEmail(email, password)
-                                    }.onSuccess {
-                                        feedback = if (isSignUp) L.account.verificationSent else L.account.signedIn
-                                    }.onFailure { feedback = it.message }
-                                    busy = false
-                                }
-                            }
-                        ) { Text(if (isSignUp) L.account.createAccount else L.account.signIn) }
-                        TextButton(onClick = { isSignUp = !isSignUp }) {
-                            Text(if (isSignUp) L.account.signIn else L.account.createAccount, fontSize = 12.sp)
-                        }
-                    }
-                } else {
-                    OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text(L.account.phoneNumber) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    if (verificationId != null) {
-                        Spacer(Modifier.height(6.dp))
-                        OutlinedTextField(value = otpCode, onValueChange = { otpCode = it }, label = { Text(L.account.otpCode) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            enabled = !busy && activity != null,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                val act = activity ?: return@OutlinedButton
+                    OutlinedTextField(value = displayName, onValueChange = { displayName = it }, label = { Text(L.account.displayName) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(L.account.password) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            scope.launch {
                                 busy = true
                                 feedback = null
-                                FirebaseAccountManager.startPhoneVerification(
-                                    activity = act,
-                                    phoneNumberE164 = phone,
-                                    resendToken = resendToken,
-                                    onCodeSent = { vid, tok -> verificationId = vid; resendToken = tok; feedback = L.account.otpSent; busy = false },
-                                    onAutoVerified = { feedback = L.account.signedIn; busy = false },
-                                    onFailed = { err -> feedback = err; busy = false }
-                                )
+                                runCatching {
+                                    if (isSignUp) FirebaseAccountManager.createEmailAccount(email, password, displayName)
+                                    else FirebaseAccountManager.signInEmail(email, password)
+                                }.onSuccess {
+                                    feedback = if (isSignUp) L.account.verificationSent else L.account.signedIn
+                                }.onFailure { feedback = it.message }
+                                busy = false
                             }
-                        ) { Text(L.account.sendOtp, fontSize = 12.sp) }
-                        if (verificationId != null) {
-                            Button(
-                                enabled = !busy,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    val vid = verificationId ?: return@Button
-                                    scope.launch {
-                                        busy = true
-                                        runCatching { FirebaseAccountManager.verifyPhoneOtp(vid, otpCode) }
-                                            .onSuccess { feedback = L.account.signedIn }
-                                            .onFailure { feedback = it.message }
-                                        busy = false
-                                    }
-                                }
-                            ) { Text(L.account.verifyOtp, fontSize = 12.sp) }
                         }
+                    ) { Text(if (isSignUp) L.account.createAccount else L.account.signIn) }
+                    TextButton(onClick = { isSignUp = !isSignUp }) {
+                        Text(if (isSignUp) L.account.signIn else L.account.createAccount, fontSize = 12.sp)
                     }
+                }
+                if (!isSignUp) {
+                    TextButton(enabled = !busy, onClick = {
+                        scope.launch {
+                            busy = true
+                            runCatching { FirebaseAccountManager.sendPasswordReset(email) }
+                                .onSuccess { feedback = L.account.passwordResetSent }
+                                .onFailure { feedback = it.message }
+                            busy = false
+                        }
+                    }) { Text(L.account.forgotPassword, fontSize = 12.sp) }
                 }
             }
             if (!feedback.isNullOrBlank()) {
@@ -389,8 +344,8 @@ internal fun SignInStep(onContinue: () -> Unit) {
 // ------------------------------------------------------------------ sequential CLIs
 
 /**
- * Step 5: Sequential one-by-one authentic CLI configuration wizard:
- * 1. Codex -> 2. Kilo Code -> 3. Freebuff -> 4. Antigravity -> 5. OpenCode -> 6. Claude Code -> 7. DeepSeek Harness
+ * Step 5: Sequential one-by-one authentic CLI configuration wizard for the 5 starting CLIs:
+ * 1. Antigravity -> 2. OpenAI Codex -> 3. Claude Code -> 4. OpenCode -> 5. DeepSeek Harness
  */
 @Composable
 internal fun SequentialCliSetupStep(onDone: () -> Unit) {

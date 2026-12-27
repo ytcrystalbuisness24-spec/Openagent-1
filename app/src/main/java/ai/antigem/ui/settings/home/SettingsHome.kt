@@ -4,7 +4,7 @@ package ai.antigem.ui.settings.home
 import ai.antigem.data.local.OpenagentFreeCliCatalog
 import ai.antigem.i18n.L
 import ai.antigem.theme.isAppInDarkTheme
-import ai.antigem.ui.ads.OpenagentTextSponsoredStrip
+import ai.antigem.ui.ads.OpenagentBannerAd
 import ai.antigem.ui.agents.UnifiedAccountsHubDialog
 import ai.antigem.ui.settings.SettingsRowItem
 import ai.antigem.ui.settings.SettingsSection
@@ -97,8 +97,8 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
         navigationGroup("ai", ai, card)
         navigationGroup("workspace", workspace, card)
         navigationGroup("app", app, card)
-        item("nav:ads:text_strip", "sponsored") {
-            OpenagentTextSponsoredStrip()
+        item("nav:ads:banner", "banner") {
+            OpenagentBannerAd()
         }
     }
     if (showUnifiedHub) {

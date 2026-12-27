@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.IntOffset
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,7 +87,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 /**
  * Coordinates Google UMP consent and initializes Google Mobile Ads SDK for
- * non-intrusive **Banner Ads & Inline Text Sponsored Ads ONLY** (zero rewarded/interstitial video ads).
+ * non-intrusive **Google AdMob Banner Ads ONLY** (zero rewarded/interstitial video ads).
  */
 object OpenagentConsentManager {
     private val lock = Any()
@@ -207,8 +209,9 @@ fun OpenagentBannerAd(modifier: Modifier = Modifier) {
     // Policy & UX guard: pause & hide banner with 0.dp height while keyboard is open without
     // destroying/recreating AdView, preventing repeated artificial ad requests on keyboard toggles.
     Surface(
-        modifier = if (imeVisible) modifier.fillMaxWidth().height(0.dp)
-        else modifier.fillMaxWidth().imePadding(),
+        modifier = (if (imeVisible) modifier.fillMaxWidth().height(0.dp)
+        else modifier.fillMaxWidth().imePadding())
+            .semantics { contentDescription = "Openagent Banner Ad" },
         color = Color.Transparent
     ) {
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -270,40 +273,15 @@ fun OpenagentBannerAd(modifier: Modifier = Modifier) {
 }
 
 /**
- * Low-profile inline Text Ad / Sponsored card — Banner + Text Ads only (no full-screen popups).
+ * Legacy helper retained for binary compatibility; delegates directly to real AdMob [OpenagentBannerAd].
  */
+@Deprecated("Use OpenagentBannerAd directly (Banner Ads only)", ReplaceWith("OpenagentBannerAd(modifier)"))
 @Composable
 fun OpenagentTextSponsoredStrip(
     headline: String = "Openagent ${ai.antigem.data.local.OpenagentFreeCliCatalog.DISPLAY_VERSION} · Hypron Technologies",
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Ad",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(Modifier.padding(start = 8.dp))
-            Text(
-                text = headline,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+    OpenagentBannerAd(modifier = modifier)
 }
 
 /**

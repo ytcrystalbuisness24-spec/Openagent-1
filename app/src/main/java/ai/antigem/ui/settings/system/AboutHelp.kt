@@ -279,7 +279,7 @@ internal fun AppInformation() {
                     link(details.releaseChangelogs, "${ai.antigem.data.local.OpenagentFreeCliCatalog.REPO_URL}/releases", Icons.Outlined.History)
                 ))
                 Spacer(Modifier.height(10.dp))
-                ai.antigem.ui.ads.OpenagentTextSponsoredStrip()
+                ai.antigem.ui.ads.OpenagentBannerAd()
             }
         }
     }

@@ -9,27 +9,31 @@ import org.junit.Test
 class OpenagentFreeQuotaTest {
 
     @Test
-    fun primarySevenClisAndOptionalSettingsClisFollowGenuineSpec() {
+    fun primaryFiveClisAndOptionalSettingsClisFollowGenuineSpec() {
         assertEquals(
-            listOf("codex", "kilo", "freebuff", "antigravity", "opencode", "claude", "deepseek"),
+            listOf("antigravity", "codex", "claude", "opencode", "deepseek"),
             OpenagentFreeCliCatalog.PRIMARY_CLIS.map { it.id }
         )
         assertEquals(
-            listOf(1, 2, 3, 4, 5, 6, 7),
+            listOf(1, 2, 3, 4, 5),
             OpenagentFreeCliCatalog.PRIMARY_CLIS.map { it.stepOrder }
         )
         assertEquals(
-            listOf("freebuff", "omnirush"),
+            listOf("kilo", "freebuff", "omnirush", "hermes"),
             OpenagentFreeCliCatalog.OPTIONAL_SETTINGS_CLIS.map { it.id }
         )
         assertTrue(OpenagentFreeCliCatalog.OPTIONAL_SETTINGS_CLIS.all { it.optionalInSettings })
         assertEquals(
-            listOf("codex", "claude", "deepseek"),
+            listOf("codex", "claude", "opencode", "deepseek"),
             OpenagentFreeCliCatalog.QUOTA_CASCADE_CLIS.map { it.id }
         )
         assertEquals(
             listOf("official", "opencode_zen", "kilo", "hermes"),
             OpenagentFreeCliCatalog.chainedStepsForCli("codex").map { it.id }
+        )
+        assertEquals(
+            listOf("official", "kilo", "hermes"),
+            OpenagentFreeCliCatalog.chainedStepsForCli("opencode").map { it.id }
         )
         assertFalse(OpenagentFreeCliCatalog.PRIMARY_CLIS.any { it.id == "cursor" })
     }
@@ -69,11 +73,8 @@ class OpenagentFreeQuotaTest {
     fun freeModelsForCliRespectsOfficialOnlyAndKiloAttachedFilter() {
         val withKilo = setOf("kilo")
         assertTrue(OpenagentFreeCliCatalog.filterFreeModelsForCli("antigravity", withKilo).isEmpty())
-        assertTrue(OpenagentFreeCliCatalog.filterFreeModelsForCli("opencode", withKilo).isEmpty())
-        assertTrue(OpenagentFreeCliCatalog.filterFreeModelsForCli("freebuff", withKilo).isEmpty())
-        assertTrue(OpenagentFreeCliCatalog.filterFreeModelsForCli("kilo", withKilo).isEmpty())
 
-        for (cli in listOf("codex", "claude", "deepseek")) {
+        for (cli in listOf("codex", "claude", "opencode", "deepseek")) {
             val models = OpenagentFreeCliCatalog.filterFreeModelsForCli(cli, withKilo)
             assertTrue("Expected Kilo Auto Free for $cli", models.any { it.id == "kilo-auto/free" })
             val disabled = OpenagentFreeCliCatalog.filterFreeModelsForCli(cli, setOf("other"))

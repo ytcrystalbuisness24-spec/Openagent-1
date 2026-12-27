@@ -43,7 +43,8 @@ object OpenagentFreeCliCatalog {
     const val FREEBUFF_HOME_URL = "https://freebuff.com/"
     const val OMNIRUSH_HOME_URL = "https://omnirush.ai/"
     const val HERMES_REPO_URL = "https://github.com/NousResearch/hermes-agent"
-    const val HERMES_INSTALL_URL = "https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh"
+    const val HERMES_INSTALL_URL = "https://hermes-agent.nousresearch.com/install.sh"
+    const val HERMES_FALLBACK_INSTALL_URL = "https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh"
 
     data class ChainedStepSpec(
         val stepNumber: Int,
@@ -57,6 +58,37 @@ object OpenagentFreeCliCatalog {
 
     fun chainedStepsForCli(cliId: String): List<ChainedStepSpec> {
         val official = PRIMARY_CLIS.firstOrNull { it.id == cliId } ?: return emptyList()
+        if (cliId == "opencode") {
+            return listOf(
+                ChainedStepSpec(
+                    stepNumber = 1,
+                    id = "official",
+                    title = "Step 1 · OpenCode Official CLI & Account",
+                    subtitle = "Install official OpenCode CLI & sign in at opencode.ai (or save OPENCODE_ZEN_API_KEY / OpenRouter key).",
+                    loginUrl = OPENCODE_LOGIN_URL,
+                    envKeyName = official.envKeyName,
+                    terminalLaunchId = "opencode"
+                ),
+                ChainedStepSpec(
+                    stepNumber = 2,
+                    id = "kilo",
+                    title = "Step 2 · Kilo Code Gateway (kilo-auto/free)",
+                    subtitle = "Auto-next: Log in at https://kilo.ai (or `kilo auth`) to attach Kilo Gateway free models alongside OpenCode.",
+                    loginUrl = KILO_LOGIN_URL,
+                    envKeyName = "KILOCODE_API_KEY",
+                    terminalLaunchId = "kilo"
+                ),
+                ChainedStepSpec(
+                    stepNumber = 3,
+                    id = "hermes",
+                    title = "Step 3 · Hermes Persistent Memory",
+                    subtitle = "Auto-next: Link optional NousResearch Hermes (~/.hermes/config.yaml) for persistent memory.",
+                    loginUrl = HERMES_REPO_URL,
+                    envKeyName = "HERMES_API_KEY",
+                    terminalLaunchId = "hermes"
+                )
+            )
+        }
         return listOf(
             ChainedStepSpec(
                 stepNumber = 1,
@@ -70,8 +102,8 @@ object OpenagentFreeCliCatalog {
             ChainedStepSpec(
                 stepNumber = 2,
                 id = "opencode_zen",
-                title = "Step 2 · OpenCode Zen Free Quota",
-                subtitle = "Auto-next: Sign up or log in at opencode.ai to unlock free OpenCode Zen quota (https://opencode.ai/zen/v1).",
+                title = "Step 2 · OpenCode CLI & Zen Free Quota",
+                subtitle = "Auto-next: Sign up or log in at opencode.ai to unlock free OpenCode CLI / Zen quota (https://opencode.ai/zen/v1).",
                 loginUrl = OPENCODE_LOGIN_URL,
                 envKeyName = "OPENCODE_ZEN_API_KEY",
                 terminalLaunchId = "opencode"
@@ -80,7 +112,7 @@ object OpenagentFreeCliCatalog {
                 stepNumber = 3,
                 id = "kilo",
                 title = "Step 3 · Kilo Code (kilo.ai / kilo-auto/free)",
-                subtitle = "Auto-next: Log in at https://kilo.ai (or `kilo auth login`) to unlock `kilo-auto/free` and zero-markup Gateway models.",
+                subtitle = "Auto-next: Log in at https://kilo.ai (or `kilo auth`) to unlock `kilo-auto/free` and zero-markup Gateway models.",
                 loginUrl = KILO_LOGIN_URL,
                 envKeyName = "KILOCODE_API_KEY",
                 terminalLaunchId = "kilo"
@@ -143,45 +175,13 @@ object OpenagentFreeCliCatalog {
     )
 
     /**
-     * Exact 7 Primary CLIs in sequential setup order:
-     * 1. Codex -> 2. Kilo Code -> 3. Freebuff -> 4. Antigravity -> 5. OpenCode -> 6. Claude Code -> 7. DeepSeek Harness
+     * Exact 5 Starting Primary CLIs in sequential order:
+     * 1. Antigravity -> 2. Codex -> 3. Claude Code -> 4. OpenCode -> 5. DeepSeek Harness
+     * All non-Antigravity CLIs include OpenCode CLI + Kilo Code Gateway support.
      */
     val PRIMARY_CLIS: List<CliProviderSpec> = listOf(
         CliProviderSpec(
             stepOrder = 1,
-            id = "codex",
-            displayName = "OpenAI Codex",
-            commandName = "codex",
-            freeTierMode = "Official ChatGPT/OpenAI Login (`codex login`) + Optional OpenAI Key / Kilo Gateway",
-            loginUrl = "https://chatgpt.com/",
-            envKeyName = "OPENAI_API_KEY",
-            installHint = "npm install -g @openai/codex && codex login",
-            supportsExtraQuotas = true
-        ),
-        CliProviderSpec(
-            stepOrder = 2,
-            id = "kilo",
-            displayName = "Kilo Code",
-            commandName = "kilo",
-            freeTierMode = "Official Kilo Auth (`kilo auth login`) + Live Free Gateway Models",
-            loginUrl = "https://app.kilo.ai/",
-            envKeyName = "KILOCODE_API_KEY",
-            installHint = "npm install -g @kilocode/cli && kilo auth login",
-            supportsExtraQuotas = false
-        ),
-        CliProviderSpec(
-            stepOrder = 3,
-            id = "freebuff",
-            displayName = "Freebuff",
-            commandName = "freebuff",
-            freeTierMode = "Official CodebuffAI Ad-Supported Free Coding CLI (Termux PTY)",
-            loginUrl = FREEBUFF_HOME_URL,
-            envKeyName = "FREEBUFF_TOKEN",
-            installHint = "npm install -g freebuff && freebuff",
-            supportsExtraQuotas = false
-        ),
-        CliProviderSpec(
-            stepOrder = 4,
             id = "antigravity",
             displayName = "Antigravity",
             commandName = "agy",
@@ -192,44 +192,70 @@ object OpenagentFreeCliCatalog {
             supportsExtraQuotas = false
         ),
         CliProviderSpec(
-            stepOrder = 5,
-            id = "opencode",
-            displayName = "OpenCode",
-            commandName = "opencode",
-            freeTierMode = "Official OpenCode CLI & Custom OpenAI/OpenRouter Providers",
-            loginUrl = "https://opencode.ai/",
-            envKeyName = "OPENROUTER_API_KEY",
-            installHint = "curl -fsSL https://opencode.ai/v2/install | bash",
-            supportsExtraQuotas = false
+            stepOrder = 2,
+            id = "codex",
+            displayName = "OpenAI Codex",
+            commandName = "codex",
+            freeTierMode = "Official ChatGPT/OpenAI Login (`codex login`) + OpenCode CLI & Kilo Gateway",
+            loginUrl = "https://chatgpt.com/",
+            envKeyName = "OPENAI_API_KEY",
+            installHint = "npm install -g @openai/codex && codex login",
+            supportsExtraQuotas = true
         ),
         CliProviderSpec(
-            stepOrder = 6,
+            stepOrder = 3,
             id = "claude",
             displayName = "Claude Code",
             commandName = "claude",
-            freeTierMode = "Official Anthropic Login (`claude`) + Optional Anthropic Key / Kilo Gateway",
+            freeTierMode = "Official Anthropic Login (`claude`) + OpenCode CLI & Kilo Gateway",
             loginUrl = "https://claude.ai/",
             envKeyName = "ANTHROPIC_API_KEY",
             installHint = "npm install -g @anthropic-ai/claude-code && claude",
             supportsExtraQuotas = true
         ),
         CliProviderSpec(
-            stepOrder = 7,
+            stepOrder = 4,
+            id = "opencode",
+            displayName = "OpenCode",
+            commandName = "opencode",
+            freeTierMode = "Official OpenCode CLI + OpenCode Zen, Kilo Gateway & Custom Providers",
+            loginUrl = "https://opencode.ai/",
+            envKeyName = "OPENROUTER_API_KEY",
+            installHint = "curl -fsSL https://opencode.ai/v2/install | bash",
+            supportsExtraQuotas = true
+        ),
+        CliProviderSpec(
+            stepOrder = 5,
             id = "deepseek",
             displayName = "DeepSeek Harness",
             commandName = "dsh",
-            freeTierMode = "Official DeepSeek API Key / Platform + Optional Kilo Gateway",
+            freeTierMode = "Official DeepSeek API Key / Platform + OpenCode CLI & Kilo Gateway",
             loginUrl = "https://platform.deepseek.com/",
             envKeyName = "DEEPSEEK_API_KEY",
-            installHint = "DeepSeek Platform API Key or Kilo Gateway",
+            installHint = "DeepSeek Platform API Key + OpenCode / Kilo Gateway",
             supportsExtraQuotas = true
         )
     )
 
-    /** Optional Free Ad-Supported Agents (Settings -> Optional Free Ad-Supported Agents). */
+    /**
+     * Optional User-Added Integrations (Settings -> Optional Integrations):
+     * Users can add Kilo Code, Freebuff, OmniRush, or Hermes anytime at their choice.
+     */
     val OPTIONAL_SETTINGS_CLIS: List<CliProviderSpec> = listOf(
         CliProviderSpec(
-            stepOrder = 8,
+            stepOrder = 6,
+            id = "kilo",
+            displayName = "Kilo Code CLI",
+            commandName = "kilo",
+            freeTierMode = "Official Kilo CLI (`npm install -g @kilocode/cli` -> `kilo auth`) + Live Free Models",
+            loginUrl = "https://app.kilo.ai/",
+            envKeyName = "KILOCODE_API_KEY",
+            installHint = "npm install -g @kilocode/cli && kilo auth",
+            supportsExtraQuotas = false,
+            optionalInSettings = true
+        ),
+        CliProviderSpec(
+            stepOrder = 7,
             id = "freebuff",
             displayName = "Freebuff CLI",
             commandName = "freebuff",
@@ -241,7 +267,7 @@ object OpenagentFreeCliCatalog {
             optionalInSettings = true
         ),
         CliProviderSpec(
-            stepOrder = 9,
+            stepOrder = 8,
             id = "omnirush",
             displayName = "OmniRush CLI",
             commandName = "omnirush",
@@ -249,6 +275,18 @@ object OpenagentFreeCliCatalog {
             loginUrl = OMNIRUSH_HOME_URL,
             envKeyName = "OMNIRUSH_TOKEN",
             installHint = "npm install -g omnirush@latest && omnirush login",
+            supportsExtraQuotas = false,
+            optionalInSettings = true
+        ),
+        CliProviderSpec(
+            stepOrder = 9,
+            id = "hermes",
+            displayName = "Hermes Agent",
+            commandName = "hermes",
+            freeTierMode = "Optional NousResearch Hermes Agent (persistent memory & custom endpoints)",
+            loginUrl = HERMES_REPO_URL,
+            envKeyName = "HERMES_API_KEY",
+            installHint = "curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash && hermes setup",
             supportsExtraQuotas = false,
             optionalInSettings = true
         )
@@ -322,8 +360,8 @@ object OpenagentFreeCliCatalog {
     }
 
     /**
-     * Returns live Kilo Gateway free-tier models for CLIs that support Kilo Gateway routing
-     * (`codex`, `claude`, `deepseek`). Returns empty for `antigravity`, `opencode`, and `freebuff`.
+     * Returns live Kilo Gateway free-tier models for non-Antigravity primary CLIs
+     * (`codex`, `claude`, `opencode`, `deepseek`). Returns empty for `antigravity`.
      */
     fun filterFreeModelsForCli(
         cliId: String,
@@ -456,15 +494,19 @@ object OpenagentFreeCliCatalog {
         return when (cliId) {
             "codex" -> """
                 set -o pipefail
-                export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
+                export PATH="${'$'}HOME/.opencode/bin:${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
                 $exports
-                echo "=== Openagent: OpenAI Codex CLI Setup ==="
-                if ! command -v npm >/dev/null 2>&1; then pkg install -y nodejs-lts || true; fi
+                echo "=== Openagent: OpenAI Codex CLI + OpenCode / Kilo Setup ==="
+                if ! command -v npm >/dev/null 2>&1; then pkg install -y nodejs-lts curl || true; fi
                 if ! command -v codex >/dev/null 2>&1; then
                     npm install -g @openai/codex || echo "Install failed: retry 'npm install -g @openai/codex'"
                 fi
-                echo "Run 'codex login' for your ChatGPT/OpenAI account, or use your Settings OPENAI_API_KEY."
+                if ! command -v opencode >/dev/null 2>&1; then
+                    curl -fsSL https://opencode.ai/v2/install | bash || npm install -g @opencode/cli || true
+                fi
+                echo "Run 'codex login' (ChatGPT/OpenAI), 'opencode' (OpenCode CLI), or use Kilo Gateway."
                 if command -v codex >/dev/null 2>&1; then codex --version || true; fi
+                if command -v opencode >/dev/null 2>&1; then opencode --version || true; fi
                 exec bash -i
             """.trimIndent()
             "kilo" -> buildKiloCliLaunchCommand(context)
@@ -474,34 +516,42 @@ object OpenagentFreeCliCatalog {
                 export PATH="${'$'}HOME/.opencode/bin:${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
                 $exports
                 echo "=== Openagent: OpenCode Official CLI Setup ==="
+                if ! command -v curl >/dev/null 2>&1; then pkg install -y curl nodejs-lts || true; fi
                 if ! command -v opencode >/dev/null 2>&1; then
-                    curl -fsSL https://opencode.ai/v2/install | bash || npm install -g opencode-ai || true
+                    curl -fsSL https://opencode.ai/v2/install | bash || npm install -g @opencode/cli || true
                 fi
                 if command -v opencode >/dev/null 2>&1; then opencode --version || true; fi
                 exec bash -i
             """.trimIndent()
             "claude" -> """
                 set -o pipefail
-                export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
+                export PATH="${'$'}HOME/.opencode/bin:${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
                 $exports
-                echo "=== Openagent: Claude Code Official CLI Setup ==="
-                if ! command -v npm >/dev/null 2>&1; then pkg install -y nodejs-lts || true; fi
+                echo "=== Openagent: Claude Code Official CLI + OpenCode / Kilo Setup ==="
+                if ! command -v npm >/dev/null 2>&1; then pkg install -y nodejs-lts curl || true; fi
                 if ! command -v claude >/dev/null 2>&1; then
                     npm install -g @anthropic-ai/claude-code || echo "Install failed: retry 'npm install -g @anthropic-ai/claude-code'"
                 fi
-                echo "Run 'claude' to sign in with your Claude account, or use ANTHROPIC_API_KEY / Kilo Gateway."
+                if ! command -v opencode >/dev/null 2>&1; then
+                    curl -fsSL https://opencode.ai/v2/install | bash || npm install -g @opencode/cli || true
+                fi
+                echo "Run 'claude' (Anthropic auth), 'opencode' (OpenCode CLI), or use Kilo Gateway."
                 if command -v claude >/dev/null 2>&1; then claude --version || true; fi
+                if command -v opencode >/dev/null 2>&1; then opencode --version || true; fi
                 exec bash -i
             """.trimIndent()
             "deepseek" -> """
                 set -o pipefail
-                export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
+                export PATH="${'$'}HOME/.opencode/bin:${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
                 $exports
-                echo "=== Openagent: DeepSeek Harness (dsh) Setup ==="
+                echo "=== Openagent: DeepSeek Harness (dsh) + OpenCode / Kilo Setup ==="
                 if [ -x "${'$'}HOME/.local/share/dsh/bin/dsh" ] || command -v dsh >/dev/null 2>&1; then
-                    echo "dsh installed cleanly (DeepSeek API / Kilo Gateway supported)."
+                    echo "dsh installed cleanly (DeepSeek API / OpenCode / Kilo Gateway supported)."
                 else
                     echo "Tap DeepSeek Harness in the agent picker to finish installing dsh."
+                fi
+                if ! command -v opencode >/dev/null 2>&1; then
+                    curl -fsSL https://opencode.ai/v2/install | bash || npm install -g @opencode/cli || true
                 fi
                 exec bash -i
             """.trimIndent()
@@ -544,7 +594,7 @@ object OpenagentFreeCliCatalog {
                     exec bash -i
                 }
             fi
-            echo "Launching Kilo Code CLI (use 'kilo auth login' to sign in with your Kilo account)..."
+            echo "Launching Kilo Code CLI (run 'kilo auth' or 'kilo auth login --device' to sign in)..."
             kilo || true
             exec bash -i
         """.trimIndent()
@@ -614,7 +664,7 @@ object OpenagentFreeCliCatalog {
             if ! command -v hermes >/dev/null 2>&1; then
                 echo "Installing NousResearch Hermes Agent..."
                 if ! command -v curl >/dev/null 2>&1; then pkg install -y curl || true; fi
-                curl -fsSL $HERMES_INSTALL_URL | bash || {
+                curl -fsSL $HERMES_INSTALL_URL | bash || curl -fsSL $HERMES_FALLBACK_INSTALL_URL | bash || {
                     echo "Hermes install failed. See $HERMES_REPO_URL"
                     exec bash -i
                 }
