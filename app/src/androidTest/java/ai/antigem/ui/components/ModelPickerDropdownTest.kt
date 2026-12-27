@@ -21,7 +21,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -51,14 +52,9 @@ class ModelPickerDropdownTest {
         val choices = List(count) { "Model $it" }
         val current = choices[if (count == 100) 70 else count - 2]
         val picks = mutableListOf<String>()
+        lateinit var hostView: android.view.View
         compose.setContent {
-            val view = LocalView.current
-            LaunchedEffect(view) {
-                (view.context as? android.app.Activity)?.window?.let {
-                    WindowCompat.setDecorFitsSystemWindows(it, false)
-                    it.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
-                }
-            }
+            hostView = LocalView.current
             MaterialTheme {
                 ChatWindow(true, true, "choices", AgentKind.CODEX) {
                     var open by remember { mutableStateOf(false) }
@@ -91,6 +87,18 @@ class ModelPickerDropdownTest {
         editor.performSemanticsAction(SemanticsActions.RequestFocus)
         editor.assertIsFocused()
         editor.performTextInputSelection(TextRange(0, 6))
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            val deadline = android.os.SystemClock.uptimeMillis() + 800L
+            while (android.os.SystemClock.uptimeMillis() < deadline) {
+                val visible = compose.runOnUiThread {
+                    ViewCompat.getRootWindowInsets(hostView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                }
+                if (visible) break
+                android.os.SystemClock.sleep(50L)
+            }
+            android.os.SystemClock.sleep(200L)
+            compose.waitForIdle()
+        }
         compose.onNodeWithContentDescription("$current, ${L.components.chatInputBar.switchModel}").performClick()
         compose.onNodeWithText(L.common.thinking).assertDoesNotExist()
         if (usage == null) {

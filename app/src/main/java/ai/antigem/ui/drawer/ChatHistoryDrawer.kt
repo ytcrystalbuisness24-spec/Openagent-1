@@ -95,6 +95,7 @@ import ai.antigem.ui.components.ConversationExportHelper
 import ai.antigem.ui.components.ConversationShareHelper
 import ai.antigem.ui.components.DrawerEngineWarmingUpView
 import ai.antigem.ui.components.SidebarChatListSkeleton
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import ai.antigem.i18n.L
 import ai.antigem.ui.components.mergedIntoRow
@@ -273,14 +274,18 @@ internal fun ChatHistoryDrawer(
         if (wasClosed) {
             closedAnchor = state.list.firstVisibleItemIndex to state.list.firstVisibleItemScrollOffset
         }
-        snapshotFlow { Triple(pane.revealed, pane.open, pane.drawer.isAnimationRunning) }
-            .collect { (revealedNow, openNow, animating) ->
-                if (!revealedNow && !openNow && !animating) {
-                    closedAnchor = state.list.firstVisibleItemIndex to state.list.firstVisibleItemScrollOffset
-                    wasClosed = true
-                } else if (wasClosed && revealedNow && openNow && !animating) {
+        snapshotFlow { pane.revealed to pane.open }
+            .collectLatest { (revealedNow, openNow) ->
+                if (!revealedNow && !openNow) {
+                    while (pane.drawer.isAnimationRunning) withFrameNanos { }
+                    if (!pane.revealed && !pane.open) {
+                        closedAnchor = state.list.firstVisibleItemIndex to state.list.firstVisibleItemScrollOffset
+                        wasClosed = true
+                    }
+                } else if (wasClosed && revealedNow && openNow) {
                     wasClosed = false
-                    val saved = closedAnchor ?: return@collect
+                    val saved = closedAnchor ?: return@collectLatest
+                    while (pane.drawer.isAnimationRunning) withFrameNanos { }
                     withFrameNanos { }
                     withFrameNanos { }
                     if (!latestSearching &&
