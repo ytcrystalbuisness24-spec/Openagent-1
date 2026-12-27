@@ -34,10 +34,10 @@ import java.util.concurrent.atomic.AtomicLong
  * Genuine on-device OpenAI/Anthropic-compatible loopback failover router (`127.0.0.1:8080`).
  *
  * Strictly routes requests across the user's own Keystore-backed credentials in priority order:
- * 1. Official Account / API Key (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`)
+ * 1. Official Account / Dedicated API Key (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`) or Universal Key
  * 2. Kilo Code Gateway (`KILOCODE_API_KEY` -> `https://api.kilo.ai/api/gateway`, `kilo-auto/free`)
  * 3. OpenCode Zen (`OPENCODE_ZEN_API_KEY` -> `https://opencode.ai/zen/v1`)
- * 4. Hermes / OpenRouter (`OPENROUTER_API_KEY` / `HERMES_API_KEY` -> `https://openrouter.ai/api/v1`)
+ * 4. OpenRouter (`OPENROUTER_API_KEY` -> `https://openrouter.ai/api/v1`)
  *
  * When any configured upstream returns HTTP 429, 402, 403, 401, 5xx, or times out,
  * the router silently retries the next configured upstream target without interrupting the CLI.
@@ -433,9 +433,11 @@ object LocalQuotaRouter {
         val app = context.applicationContext
         val targets = mutableListOf<LocalQuotaRouterEngine.UpstreamTarget>()
 
-        // Tier 1: Official User Account / API Key for Codex, Claude, DeepSeek
+        val universalKey = OpenagentKeyVault.getKey(app, "OPENAGENT_UNIVERSAL_API_KEY")
+
+        // Tier 1: Official User Account / Dedicated API Key (or Universal Key fallback) for non-Antigravity CLIs
         when (cliHint?.lowercase(Locale.US)) {
-            "claude" -> OpenagentKeyVault.getKey(app, "ANTHROPIC_API_KEY")?.let { key ->
+            "claude" -> (OpenagentKeyVault.getKey(app, "ANTHROPIC_API_KEY") ?: universalKey)?.let { key ->
                 targets.add(
                     LocalQuotaRouterEngine.UpstreamTarget(
                         id = "anthropic",
@@ -447,7 +449,7 @@ object LocalQuotaRouter {
                     )
                 )
             }
-            "deepseek" -> OpenagentKeyVault.getKey(app, "DEEPSEEK_API_KEY")?.let { key ->
+            "deepseek" -> (OpenagentKeyVault.getKey(app, "DEEPSEEK_API_KEY") ?: universalKey)?.let { key ->
                 targets.add(
                     LocalQuotaRouterEngine.UpstreamTarget(
                         id = "deepseek",
@@ -457,7 +459,8 @@ object LocalQuotaRouter {
                     )
                 )
             }
-            else -> OpenagentKeyVault.getKey(app, "OPENAI_API_KEY")?.let { key ->
+            "antigravity" -> { /* Antigravity remains strictly native Google + GEMINI_API_KEY */ }
+            else -> (OpenagentKeyVault.getKey(app, "OPENAI_API_KEY") ?: universalKey)?.let { key ->
                 targets.add(
                     LocalQuotaRouterEngine.UpstreamTarget(
                         id = "openai",
@@ -537,14 +540,14 @@ object LocalQuotaRouter {
             )
         }
 
-        // Tier 4: Hermes / OpenRouter Free
+        // Tier 4: OpenRouter (explicit or Universal Key)
         val orKey = OpenagentKeyVault.getKey(app, "OPENROUTER_API_KEY")
-            ?: OpenagentKeyVault.getKey(app, "HERMES_API_KEY")
+            ?: if (cliHint?.lowercase(Locale.US) == "antigravity") null else universalKey
         if (!orKey.isNullOrBlank()) {
             targets.add(
                 LocalQuotaRouterEngine.UpstreamTarget(
-                    id = "hermes_openrouter",
-                    displayName = "Hermes / OpenRouter",
+                    id = "openrouter",
+                    displayName = "OpenRouter / Universal Fallback",
                     baseUrl = "https://openrouter.ai/api/v1",
                     apiKey = orKey
                 )

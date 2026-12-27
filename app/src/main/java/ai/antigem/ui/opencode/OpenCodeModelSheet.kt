@@ -63,7 +63,7 @@ fun OpenCodeModelPicker(backend: OpenCodeChatBackend, onDismiss: () -> Unit) {
     val error by backend.modelsError.collectAsState()
     val search = rememberTextFieldState()
     val query = search.text.toString()
-    // OpenCode uses strictly its official quota + user Settings custom providers (no Kilo/Freebuff/Omnirush/Hermes).
+    // OpenCode uses official OpenCode CLI + OpenCode Zen, Kilo Gateway, and Custom Providers.
     LaunchedEffect(Unit) {
         backend.refreshModels()
     }

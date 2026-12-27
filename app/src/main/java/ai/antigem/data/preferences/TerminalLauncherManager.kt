@@ -85,7 +85,7 @@ object TerminalLauncherManager {
                 } else {
                     setComponentSafe(pm, classic, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
                     setComponentSafe(pm, antiTerm, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
-                    Log.d(TAG, "Enabled AntiTerm launcher alias (AntiTerm)")
+                    Log.d(TAG, "Enabled OpenTerm launcher alias (OpenTerm)")
                 }
             }
         } catch (e: Exception) {

@@ -64,10 +64,7 @@ private val CLI_TARGETS = listOf(
     "claude" to "Claude Code",
     "deepseek" to "DeepSeek",
     "kilo" to "Kilo Code",
-    "freebuff" to "Freebuff",
-    "omnirush" to "OmniRush",
-    "antigravity" to "Antigravity",
-    "hermes" to "Hermes"
+    "antigravity" to "Antigravity"
 )
 
 @Composable

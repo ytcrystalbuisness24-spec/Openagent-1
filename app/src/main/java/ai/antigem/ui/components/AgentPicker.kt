@@ -69,7 +69,7 @@ internal fun ColumnScope.AgentControls(
 /**
  * New chats use a compact selector by default. The optional full row shows round badges (the agent's logo, its name below, a ring
  * on the chosen one). [statusColors] adds each agent's status dot and [statusLabels] its status for TalkBack.
- * Optional action buttons can start Jarvis, Kilo Code CLI, Freebuff CLI, or Teams. All badges scroll together when the row exceeds
+ * Optional action buttons can start Jarvis, Kilo Code CLI, or Teams. All badges scroll together when the row exceeds
  * the available width.
  */
 @Composable
@@ -82,29 +82,26 @@ fun AgentPicker(
     statusLabels: Map<AgentKind, String> = emptyMap(),
     onNewJarvisChat: (() -> Unit)? = null,
     onOpenKiloCli: (() -> Unit)? = null,
-    onOpenFreebuffCli: (() -> Unit)? = null,
     onOpenAccountsHub: (() -> Unit)? = null,
     teamsSelected: Boolean = false,
     onOpenTeams: (() -> Unit)? = null
 ) {
-    // Primary Coding CLIs (Antigravity, Codex, Claude Code, OpenCode, DeepSeek Harness) + Kilo Code & Freebuff PTY
+    // 5 Starting Primary Coding CLIs (Antigravity, Codex, Claude Code, OpenCode, DeepSeek Harness)
     val visibleAgents = AgentKind.entries.filter { it in agents && it != AgentKind.LOCAL }
     if (ModernUi.compact) {
         CompactAgentPicker(
             selected, visibleAgents, statusColors, statusLabels, teamsSelected, onSelect, onNewJarvisChat,
             onOpenKiloCli, onOpenTeams, modifier,
-            onOpenAccountsHub = onOpenAccountsHub,
-            onOpenFreebuffCli = onOpenFreebuffCli
+            onOpenAccountsHub = onOpenAccountsHub
         )
         return
     }
     if (visibleAgents.size < 2 && onNewJarvisChat == null && onOpenKiloCli == null &&
-        onOpenFreebuffCli == null && onOpenAccountsHub == null && onOpenTeams == null) return
+        onOpenAccountsHub == null && onOpenTeams == null) return
     AgentIconRow(
         visibleAgents = visibleAgents, selected = selected, monochrome = ModernUi.monochromePicker,
         modifier = modifier, onSelect = onSelect, statusColors = statusColors, statusLabels = statusLabels,
         onNewJarvisChat = onNewJarvisChat, onOpenKiloCli = onOpenKiloCli,
-        onOpenFreebuffCli = onOpenFreebuffCli,
         onOpenAccountsHub = onOpenAccountsHub,
         teamsSelected = teamsSelected, onOpenTeams = onOpenTeams
     )
@@ -122,14 +119,13 @@ internal fun AgentIconRow(
     statusLabels: Map<AgentKind, String> = emptyMap(),
     onNewJarvisChat: (() -> Unit)? = null,
     onOpenKiloCli: (() -> Unit)? = null,
-    onOpenFreebuffCli: (() -> Unit)? = null,
     teamsSelected: Boolean = false,
     onOpenTeams: (() -> Unit)? = null,
     onOpenAccountsHub: (() -> Unit)? = null
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     val itemCount = visibleAgents.size + (if (onNewJarvisChat != null) 1 else 0) +
-        (if (onOpenKiloCli != null) 1 else 0) + (if (onOpenFreebuffCli != null) 1 else 0) +
+        (if (onOpenKiloCli != null) 1 else 0) +
         (if (onOpenAccountsHub != null) 1 else 0) + (if (onOpenTeams != null) 1 else 0)
     Row(
         modifier = modifier
@@ -158,18 +154,6 @@ internal fun AgentIconRow(
                 modifier = Modifier
                     .clickable(role = Role.Button, onClick = onOpenKiloCli)
                     .semantics { contentDescription = "Open Kilo Code CLI in the in-app terminal" }
-            ) {
-                Icon(Icons.Outlined.Terminal, null, tint = accent, modifier = Modifier.size(24.dp))
-            }
-        }
-        if (onOpenFreebuffCli != null) {
-            val accent = if (monochrome) ink else Color(0xFF10B981)
-            ChatPickerBadge(
-                label = "Freebuff",
-                background = pickerFill(accent, monochrome, selected = false),
-                modifier = Modifier
-                    .clickable(role = Role.Button, onClick = onOpenFreebuffCli)
-                    .semantics { contentDescription = "Open Freebuff CLI in the in-app terminal" }
             ) {
                 Icon(Icons.Outlined.Terminal, null, tint = accent, modifier = Modifier.size(24.dp))
             }

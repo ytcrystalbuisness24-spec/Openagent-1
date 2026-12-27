@@ -6,7 +6,7 @@ import java.io.File
 /**
  * Installs lightweight POSIX desktop compatibility shims inside `$HOME/.openagent_quotas/bin`
  * (plus non-destructive symlinks in `$HOME/.local/bin` when absent) so desktop coding CLIs
- * (Codex, Claude Code, OpenCode, Kilo Code, Freebuff, OmniRush, DeepSeek Harness, Hermes)
+ * (Codex, Claude Code, OpenCode, Kilo Code, DeepSeek Harness)
  * work seamlessly on Android Termux with zero broken desktop assumptions:
  * - Browser / OAuth link opening: `xdg-open`, `open`, `sensible-browser`, `x-www-browser`
  * - System clipboard read/write: `xclip`, `xsel`, `wl-copy`, `wl-paste`, `pbcopy`, `pbpaste`
@@ -366,12 +366,10 @@ object OpenagentDesktopShims {
                         upsert_env "OPENROUTER_API_KEY" "${'$'}API_KEY"
                         upsert_env "OPENAI_API_KEY" "${'$'}API_KEY"
                         upsert_env "OPENAI_BASE_URL" "${'$'}BASE_URL"
-                        upsert_env "HERMES_API_KEY" "${'$'}API_KEY"
                         ;;
                     *)
                         upsert_env "OPENAI_API_KEY" "${'$'}API_KEY"
                         upsert_env "OPENAI_BASE_URL" "${'$'}BASE_URL"
-                        upsert_env "HERMES_API_KEY" "${'$'}API_KEY"
                         ;;
                 esac
 
@@ -392,15 +390,12 @@ object OpenagentDesktopShims {
                     echo "env_key = \"${'$'}ENV_KEY\""
                 } >> "${'$'}TOML"
 
-                mkdir -p "${'$'}HOME_DIR/.hermes"
-                printf "OPENAI_BASE_URL='%s'\nOPENAI_API_KEY='%s'\n" "${'$'}BASE_URL" "${'$'}(escape_sh "${'$'}API_KEY")" >> "${'$'}HOME_DIR/.hermes/.env"
-
                 if command -v python3 >/dev/null 2>&1 && [ -x "${'$'}QUOTA_DIR/bin/openagent-provider-sync.py" ]; then
                     OA_HOME="${'$'}HOME_DIR" OA_ID="${'$'}CID" OA_NAME="${'$'}NAME" OA_URL="${'$'}BASE_URL" OA_KEY="${'$'}API_KEY" OA_MODEL="${'$'}MODEL" OA_TYPE="${'$'}PTYPE" \
                         python3 "${'$'}QUOTA_DIR/bin/openagent-provider-sync.py" add
                 fi
 
-                echo "Attached custom provider '${'$'}NAME' (${'$'}BASE_URL) to Codex, OpenCode, Claude Code, DeepSeek Harness, Hermes & shell env."
+                echo "Attached custom provider '${'$'}NAME' (${'$'}BASE_URL) to Codex, OpenCode, Claude Code, DeepSeek Harness & shell env."
                 echo "Run '. \"${'$'}ENV_FILE\"' or open a new shell to activate exports immediately."
                 exit 0
                 ;;

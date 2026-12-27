@@ -83,7 +83,7 @@ fun AgyModelPicker(
         }
     }
 
-    // Antigravity uses strictly its official Google account quota + user Settings custom API models (no Kilo/Freebuff/Omnirush/Hermes).
+    // Antigravity uses strictly its official Google account quota + user Settings custom API models.
     val families = remember(availableModels) { groupModelsByBaseName(availableModels) }
     val term = query.trim()
     val shownFamilies = remember(families, term) {

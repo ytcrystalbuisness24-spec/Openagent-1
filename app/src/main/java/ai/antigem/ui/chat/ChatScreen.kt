@@ -1583,7 +1583,6 @@ fun ChatScreen(
             statusLabels = agentEntries.associate { it.agent to it.label },
             onNewJarvisChat = if (showJarvisShortcut) { { showJarvisModeConfirmation = true } } else null,
             onOpenKiloCli = null,
-            onOpenFreebuffCli = null,
             onOpenAccountsHub = { showUnifiedAccountsHub = true },
             teamsSelected = linkedTeamMember != null,
             onOpenTeams = if (teamsAvailable) { { ai.antigem.ui.teams.TeamsOverlayState.showNewChatPicker.value = true } } else null

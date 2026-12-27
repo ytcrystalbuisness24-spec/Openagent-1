@@ -341,92 +341,6 @@ internal fun SignInStep(onContinue: () -> Unit) {
     }
 }
 
-// ------------------------------------------------------------------ sequential CLIs
-
-/**
- * Step 5: Sequential one-by-one authentic CLI configuration wizard for the 5 starting CLIs:
- * 1. Antigravity -> 2. OpenAI Codex -> 3. Claude Code -> 4. OpenCode -> 5. DeepSeek Harness
- */
-@Composable
-internal fun SequentialCliSetupStep(onDone: () -> Unit) {
-    val context = LocalContext.current
-    val clis = OpenagentFreeCliCatalog.PRIMARY_CLIS
-    var index by rememberSaveable { mutableIntStateOf(0) }
-    val current = clis[index.coerceIn(0, clis.lastIndex)]
-    val vaultRev by OpenagentKeyVault.revision.collectAsState()
-    var keyDraft by remember(current.envKeyName, vaultRev) {
-        mutableStateOf(OpenagentKeyVault.getKey(context, current.envKeyName).orEmpty())
-    }
-    val installed = remember(current.commandName) {
-        LocalEnvironmentManager.isTermuxInstalled(context) &&
-            OpenagentFreeCliCatalog.isBinaryInstalledInTermux(context, current.commandName)
-    }
-
-    SetupPage(
-        icon = Icons.Outlined.Terminal,
-        title = "${index + 1} / ${clis.size}: ${current.displayName}",
-        subtitle = L.onboarding.cliSetup.subtitle,
-        bottom = {
-            SetupPrimaryButton(
-                text = if (index < clis.lastIndex) "Save & Next CLI" else "Finish CLI Setup",
-                icon = Icons.AutoMirrored.Filled.ArrowForward,
-                onClick = {
-                    if (keyDraft.isNotBlank()) {
-                        OpenagentKeyVault.setKey(context, current.envKeyName, keyDraft)
-                        OpenagentFreeQuotaRouter.syncQuotaConfigs(context)
-                    }
-                    if (index < clis.lastIndex) index++ else onDone()
-                }
-            )
-            SetupTextButton(
-                text = L.common.skip,
-                onClick = { if (index < clis.lastIndex) index++ else onDone() }
-            )
-        }
-    ) {
-        SetupCard(Modifier.staggerIn(2)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) {
-                    Text(current.displayName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(current.freeTierMode, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(
-                    if (installed) "CLI Installed" else current.commandName,
-                    fontSize = 11.5.sp,
-                    color = if (installed) AppColors.success else MaterialTheme.colorScheme.primary
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Text("Install / Auth: ${current.installHint}", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = keyDraft,
-                onValueChange = { keyDraft = it },
-                label = { Text("Optional ${current.envKeyName} (AES-256 Keystore)") },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = { OpenagentFreeCliCatalog.openUrlInAppBrowser(context, current.loginUrl) }
-                ) {
-                    Icon(Icons.Outlined.OpenInBrowser, null, Modifier.size(15.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Official Login", fontSize = 11.5.sp)
-                }
-                if (index > 0) {
-                    OutlinedButton(onClick = { index-- }) {
-                        Text("Prev", fontSize = 11.5.sp)
-                    }
-                }
-            }
-        }
-    }
-}
-
 // ------------------------------------------------------------------ permissions
 
 /** Step 1: notifications (needed: the agents keep working in the background), battery access, files and microphone (optional). */
@@ -553,7 +467,7 @@ internal fun LookStep(
             AnimatedVisibility(visible = terminalIcon, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        TerminalLauncherManager.STYLE_ANTITERM to "AntiTerm",
+                        TerminalLauncherManager.STYLE_ANTITERM to "OpenTerm",
                         TerminalLauncherManager.STYLE_TERMUX to L.common.termux
                     ).forEach { (style, name) ->
                         val on = terminalStyle == style

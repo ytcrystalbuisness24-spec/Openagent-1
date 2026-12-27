@@ -508,13 +508,29 @@ private fun SecurityQuestionContent(
                             modifier = Modifier.size(22.dp).padding(top = 2.dp)
                         )
                         Spacer(Modifier.width(12.dp))
-                        Text(
-                            text = option.text,
-                            fontSize = 14.5.sp,
-                            lineHeight = 21.sp,
-                            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (option.isCorrect) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = QuotaGreen.copy(alpha = 0.14f)
+                                ) {
+                                    Text(
+                                        text = "Recommended",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = QuotaGreen,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = option.text,
+                                fontSize = 14.5.sp,
+                                lineHeight = 21.sp,
+                                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
             }

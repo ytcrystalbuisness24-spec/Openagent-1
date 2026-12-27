@@ -62,8 +62,8 @@ import kotlinx.coroutines.launch
 /**
  * Genuine Hub for Openagent's CLIs:
  * - Antigravity & OpenCode stay untouched on their native accounts + custom keys.
- * - Codex, Claude Code & DeepSeek Harness use the One-Time 4-Step Sequential Login Wizard
- *   (Official -> OpenCode Zen -> Kilo Code -> Hermes) + live failover router at 127.0.0.1:8080.
+ * - Codex, Claude Code & DeepSeek Harness use the One-Time Sequential Login Wizard
+ *   (Official -> OpenCode Zen -> Kilo Code) + live failover router at 127.0.0.1:8080.
  */
 @Composable
 fun UnifiedAccountsHubDialog(
@@ -199,7 +199,7 @@ fun UnifiedAccountsHubDialog(
                                         Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(14.dp))
                                         Spacer(Modifier.width(4.dp))
                                         Text(
-                                            if (wizardDone) "Re-Run 4-Step Setup" else "4-Step Login Wizard",
+                                            if (wizardDone) "Re-Run Quota Setup" else "3-Step Login Wizard",
                                             fontSize = 11.sp,
                                             maxLines = 1
                                         )

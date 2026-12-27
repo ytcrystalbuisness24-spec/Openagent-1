@@ -27,8 +27,12 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
 import java.io.*
+import java.security.MessageDigest
 import java.text.DecimalFormat
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import java.util.zip.ZipInputStream
 import ai.antigem.i18n.L
 
@@ -921,84 +925,48 @@ object LocalEnvironmentManager {
                     updateInstallNotification(appContext, L.local.environmentManager.downloadingTitleprefix(titlePrefix), L.local.environmentManager.connecting, -1)
 
                     try {
-                        val request = Request.Builder()
-                            .url(targetUrl)
-                            .header("User-Agent", "GeminiApp-LocalTerminal/${Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64"}")
-                            .build()
+                        val shaDigest = downloadWithFastStreams(
+                            client = httpClient,
+                            url = targetUrl,
+                            destFile = tempZipFile,
+                            expectedTotalHint = targetSizeBytes,
+                            userAgent = "Openagent-LocalTerminal/${Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64"}",
+                            onProgress = { bytesReadTotal, expectedTotal, speedBytesPerSec ->
+                                val speedFormatted = "${formatFileSize(speedBytesPerSec)}/s"
+                                val fraction = if (expectedTotal > 0L) {
+                                    (bytesReadTotal.toFloat() / expectedTotal.toFloat()).coerceIn(0.05f, 0.95f)
+                                } else 0.25f
 
-                        httpClient.newCall(request).execute().use { response ->
-                            if (!response.isSuccessful) {
-                                val errorMsg = L.local.environmentManager.downloadFailedHttpCodeFromRelease(response.code)
-                                updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
-                                _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
-                                return@withContext false
+                                _installerState.value = LocalInstallerState.Downloading(
+                                    bytesDownloaded = bytesReadTotal,
+                                    totalBytes = expectedTotal,
+                                    progressFraction = fraction,
+                                    speedText = speedFormatted,
+                                    currentPackageName = targetAsset
+                                )
+                                val pct = (fraction * 100).toInt()
+                                updateInstallNotification(appContext, L.local.environmentManager.downloadingTitlePct(titlePrefix, pct), "$speedFormatted • $targetAsset", pct)
                             }
+                        )
 
-                            val body = response.body
-                            if (body == null) {
-                                val errorMsg = L.local.environmentManager.downloadFailedEmptyResponseBody
-                                updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
-                                _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
-                                return@withContext false
-                            }
-
-                            val contentLength = body.contentLength()
-                            val expectedTotal = if (contentLength > 0) contentLength else targetSizeBytes
-                            var bytesReadTotal = 0L
-                            val startTime = System.currentTimeMillis()
-
-                            val buffer = ByteArray(64 * 1024)
-                            val sha256 = java.security.MessageDigest.getInstance("SHA-256")
-                            FileOutputStream(tempZipFile).use { outStream ->
-                                body.byteStream().use { inStream ->
-                                    var read: Int
-                                    var lastUpdate = System.currentTimeMillis()
-                                    while (inStream.read(buffer).also { read = it } != -1) {
-                                        outStream.write(buffer, 0, read)
-                                        sha256.update(buffer, 0, read)
-                                        bytesReadTotal += read
-
-                                        val now = System.currentTimeMillis()
-                                        if (now - lastUpdate > 120) {
-                                            val elapsedSec = (now - startTime) / 1000.0
-                                            val speed = if (elapsedSec > 0) bytesReadTotal / elapsedSec else 0.0
-                                            val speedFormatted = "${formatFileSize(speed.toLong())}/s"
-                                            val fraction = (bytesReadTotal.toFloat() / expectedTotal.toFloat()).coerceIn(0.05f, 0.95f)
-
-                                            _installerState.value = LocalInstallerState.Downloading(
-                                                bytesDownloaded = bytesReadTotal,
-                                                totalBytes = expectedTotal,
-                                                progressFraction = fraction,
-                                                speedText = speedFormatted,
-                                                currentPackageName = targetAsset
-                                            )
-                                            val pct = (fraction * 100).toInt()
-                                            updateInstallNotification(appContext, L.local.environmentManager.downloadingTitlePct(titlePrefix, pct), "$speedFormatted • $targetAsset", pct)
-                                            lastUpdate = now
-                                        }
-                                    }
-                                }
-                            }
-
-                            finalDownloadedSize = tempZipFile.length()
-                            val gotSha = sha256.digest().joinToString("") { "%02x".format(it) }
-                            if (finalDownloadedSize != release.size || !gotSha.equals(release.digest, ignoreCase = true)) {
-                                Log.w(TAG, "Rootfs sha256 mismatch from $targetUrl: $gotSha (${finalDownloadedSize} bytes)")
-                                tempZipFile.delete()
-                                val errorMsg = L.local.environmentManager.theDownloadedEnvironmentIsNotThe
-                                updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
-                                _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
-                                return@withContext false
-                            }
-                            if (finalDownloadedSize >= MIN_BOOTSTRAP_SIZE_BYTES && validateArchiveIntegrity(tempZipFile)) {
-                                downloadSucceeded = true
-                            } else {
-                                tempZipFile.delete()
-                                val errorMsg = L.local.environmentManager.downloadedRootfsArchiveWasIncompleteOr
-                                updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
-                                _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
-                                return@withContext false
-                            }
+                        finalDownloadedSize = tempZipFile.length()
+                        val gotSha = shaDigest.joinToString("") { "%02x".format(it) }
+                        if (finalDownloadedSize != release.size || !gotSha.equals(release.digest, ignoreCase = true)) {
+                            Log.w(TAG, "Rootfs sha256 mismatch from $targetUrl: $gotSha (${finalDownloadedSize} bytes)")
+                            tempZipFile.delete()
+                            val errorMsg = L.local.environmentManager.theDownloadedEnvironmentIsNotThe
+                            updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
+                            _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
+                            return@withContext false
+                        }
+                        if (finalDownloadedSize >= MIN_BOOTSTRAP_SIZE_BYTES && validateArchiveIntegrity(tempZipFile)) {
+                            downloadSucceeded = true
+                        } else {
+                            tempZipFile.delete()
+                            val errorMsg = L.local.environmentManager.downloadedRootfsArchiveWasIncompleteOr
+                            updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
+                            _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
+                            return@withContext false
                         }
                     } catch (e: Exception) {
                         Log.w(TAG, "Download attempt failed from $targetUrl: ${e.message}")
@@ -2707,6 +2675,157 @@ All files created here persist inside the application.
         return managerScope.launch {
             resetEnvironment(context)
             onComplete?.invoke()
+        }
+    }
+
+    /**
+     * Downloads [url] into [destFile] using up to 4 concurrent HTTP Range streams when supported by the host
+     * (`Accept-Ranges: bytes` and size >= 4 MB), automatically falling back to single-stream buffered I/O.
+     * Returns the SHA-256 digest bytes of the final file on disk.
+     */
+    internal fun downloadWithFastStreams(
+        client: OkHttpClient,
+        url: String,
+        destFile: File,
+        expectedTotalHint: Long,
+        userAgent: String,
+        streamCount: Int = 4,
+        minParallelBytes: Long = 4L * 1024 * 1024,
+        onProgress: (bytesRead: Long, totalBytes: Long, speedBytesPerSec: Long) -> Unit = { _, _, _ -> }
+    ): ByteArray {
+        val probeReq = Request.Builder()
+            .url(url)
+            .head()
+            .header("User-Agent", userAgent)
+            .build()
+
+        var contentLength = -1L
+        var supportsRanges = false
+        runCatching {
+            client.newCall(probeReq).execute().use { resp ->
+                if (resp.isSuccessful) {
+                    contentLength = resp.header("Content-Length")?.toLongOrNull() ?: expectedTotalHint
+                    val acceptRanges = resp.header("Accept-Ranges").orEmpty()
+                    supportsRanges = acceptRanges.equals("bytes", ignoreCase = true) && contentLength >= minParallelBytes
+                }
+            }
+        }
+
+        val totalBytes = if (contentLength > 0L) contentLength else expectedTotalHint
+        val startTime = System.currentTimeMillis()
+        val lastEmitMs = AtomicLong(0L)
+
+        fun reportProgress(readSoFar: Long) {
+            val now = System.currentTimeMillis()
+            val prev = lastEmitMs.get()
+            if (now - prev > 120L && lastEmitMs.compareAndSet(prev, now)) {
+                val elapsed = ((now - startTime).coerceAtLeast(1L)) / 1000.0
+                val speed = (readSoFar / elapsed).toLong()
+                onProgress(readSoFar, totalBytes, speed)
+            }
+        }
+
+        if (supportsRanges && totalBytes >= minParallelBytes && streamCount > 1) {
+            val parallelSucceeded = runCatching {
+                RandomAccessFile(destFile, "rw").use { raf -> raf.setLength(totalBytes) }
+                val totalRead = AtomicLong(0L)
+                val chunks = streamCount.coerceIn(2, 6)
+                val partSize = totalBytes / chunks
+                val pool = Executors.newFixedThreadPool(chunks)
+                try {
+                    val tasks = (0 until chunks).map { idx ->
+                        val startByte = idx * partSize
+                        val endByte = if (idx == chunks - 1) totalBytes - 1 else (idx + 1) * partSize - 1
+                        Callable {
+                            val rangeReq = Request.Builder()
+                                .url(url)
+                                .header("User-Agent", userAgent)
+                                .header("Range", "bytes=$startByte-$endByte")
+                                .build()
+                            client.newCall(rangeReq).execute().use { resp ->
+                                if (resp.code != 206) {
+                                    throw IOException("Range request returned HTTP ${resp.code}")
+                                }
+                                val body = resp.body ?: throw IOException("Empty range response body")
+                                val buf = ByteArray(128 * 1024)
+                                RandomAccessFile(destFile, "rw").use { raf ->
+                                    raf.seek(startByte)
+                                    body.byteStream().use { input ->
+                                        var pos = startByte
+                                        while (true) {
+                                            val n = input.read(buf)
+                                            if (n == -1) break
+                                            val remaining = (endByte - pos + 1).coerceAtMost(n.toLong()).toInt()
+                                            if (remaining <= 0) break
+                                            raf.write(buf, 0, remaining)
+                                            pos += remaining
+                                            val overall = totalRead.addAndGet(remaining.toLong())
+                                            reportProgress(overall)
+                                        }
+                                        if (pos <= endByte) {
+                                            throw IOException("Truncated range chunk [$startByte..$endByte]")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    pool.invokeAll(tasks).forEach { it.get() }
+                } finally {
+                    pool.shutdownNow()
+                }
+                true
+            }.getOrElse { err ->
+                Log.w(TAG, "Parallel range download fallback to single stream: ${err.message}")
+                if (destFile.exists()) destFile.delete()
+                false
+            }
+
+            if (parallelSucceeded) {
+                onProgress(totalBytes, totalBytes, 0L)
+                val sha = MessageDigest.getInstance("SHA-256")
+                val buf = ByteArray(128 * 1024)
+                FileInputStream(destFile).use { fis ->
+                    while (true) {
+                        val n = fis.read(buf)
+                        if (n == -1) break
+                        sha.update(buf, 0, n)
+                    }
+                }
+                return sha.digest()
+            }
+        }
+
+        // Single-stream fallback with large 128 KB buffer + live SHA-256 digest
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", userAgent)
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IOException("HTTP ${response.code}")
+            }
+            val body = response.body ?: throw IOException("Empty response body")
+            val streamTotal = body.contentLength().takeIf { it > 0 } ?: totalBytes
+            var bytesReadTotal = 0L
+            val buf = ByteArray(128 * 1024)
+            val sha = MessageDigest.getInstance("SHA-256")
+            FileOutputStream(destFile).use { out ->
+                body.byteStream().use { input ->
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n == -1) break
+                        out.write(buf, 0, n)
+                        sha.update(buf, 0, n)
+                        bytesReadTotal += n
+                        val now = System.currentTimeMillis()
+                        val elapsed = ((now - startTime).coerceAtLeast(1L)) / 1000.0
+                        val speed = (bytesReadTotal / elapsed).toLong()
+                        onProgress(bytesReadTotal, streamTotal, speed)
+                    }
+                }
+            }
+            return sha.digest()
         }
     }
 }

@@ -63,8 +63,7 @@ internal fun CompactAgentPicker(
     onOpenKiloCli: (() -> Unit)? = null,
     onOpenTeams: (() -> Unit)?,
     modifier: Modifier,
-    onOpenAccountsHub: (() -> Unit)? = null,
-    onOpenFreebuffCli: (() -> Unit)? = null
+    onOpenAccountsHub: (() -> Unit)? = null
 ) {
     val choices = buildList {
         agents.filter { it != AgentKind.LOCAL }.forEach { agent ->
@@ -79,13 +78,6 @@ internal fun CompactAgentPicker(
                 "kilo-cli", "Kilo Code", false,
                 { Icon(Icons.Outlined.Terminal, null, Modifier.size(it.dp), tint = MaterialTheme.colorScheme.primary) },
                 pick = onOpenKiloCli
-            ))
-        }
-        if (onOpenFreebuffCli != null) {
-            add(AgentChoice(
-                "freebuff-cli", "Freebuff", false,
-                { Icon(Icons.Outlined.Terminal, null, Modifier.size(it.dp), tint = Color(0xFF10B981)) },
-                pick = onOpenFreebuffCli
             ))
         }
         if (onOpenAccountsHub != null) {

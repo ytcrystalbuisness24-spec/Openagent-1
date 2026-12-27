@@ -27,7 +27,7 @@ import ai.antigem.ui.components.pet.PetLook
 enum class FaceState { READY, WORKING, CANT_WORK, PAUSED }
 
 /** The kinds a member can wear (picture pets come later: their art is heavy for a list). */
-val MEMBER_PETS = listOf(PetKind.ASTRA, PetKind.KITSU, PetKind.FROST, PetKind.BEEP, PetKind.MOCHI, PetKind.CINDER, PetKind.MIST, PetKind.LOTL)
+val MEMBER_PETS = listOf(PetKind.TOM, PetKind.JERRY, PetKind.POM)
 
 /** A still face: the member's pet holding one pose (no frames), or its emoji on its colour. Decoration only for TalkBack. */
 @Composable

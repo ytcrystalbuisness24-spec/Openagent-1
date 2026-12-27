@@ -225,6 +225,19 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /**
+     * Keep running AI agents and Linux terminal sessions alive when swiped away from Recents;
+     * tasks only stop when the user explicitly taps Exit.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        if (!BackgroundRecovery.hasExited(this)) {
+            BackgroundRecovery.rememberServiceStarted(this)
+            runStartForeground()
+            updateNotification()
+        }
+    }
+
     override fun onDestroy() {
         serviceScope.cancel()
         if (foreground.compareAndSet(this, null)) WorkPower.serviceStarted(false)

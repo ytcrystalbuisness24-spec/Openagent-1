@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Api
+import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Language
@@ -59,6 +60,7 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
     )
     val workspace = listOf(
         row(TERMINAL, icons.Terminal, green),
+        row(CONNECT_PC, Icons.Outlined.Computer, blue),
         row(CONNECTIONS, icons.Connections, blue),
         row(DEVICE_TOOLS, icons.Device, green),
         row(EXTENSIONS, icons.Extensions, orange)

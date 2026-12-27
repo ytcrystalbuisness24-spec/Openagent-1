@@ -19,7 +19,7 @@ class OpenagentFreeQuotaTest {
             OpenagentFreeCliCatalog.PRIMARY_CLIS.map { it.stepOrder }
         )
         assertEquals(
-            listOf("kilo", "freebuff", "omnirush", "hermes"),
+            listOf("kilo", "opencode_zen"),
             OpenagentFreeCliCatalog.OPTIONAL_SETTINGS_CLIS.map { it.id }
         )
         assertTrue(OpenagentFreeCliCatalog.OPTIONAL_SETTINGS_CLIS.all { it.optionalInSettings })
@@ -28,14 +28,16 @@ class OpenagentFreeQuotaTest {
             OpenagentFreeCliCatalog.QUOTA_CASCADE_CLIS.map { it.id }
         )
         assertEquals(
-            listOf("official", "opencode_zen", "kilo", "hermes"),
+            listOf("official", "opencode_zen", "kilo"),
             OpenagentFreeCliCatalog.chainedStepsForCli("codex").map { it.id }
         )
         assertEquals(
-            listOf("official", "kilo", "hermes"),
+            listOf("official", "kilo"),
             OpenagentFreeCliCatalog.chainedStepsForCli("opencode").map { it.id }
         )
         assertFalse(OpenagentFreeCliCatalog.PRIMARY_CLIS.any { it.id == "cursor" })
+        assertTrue(OpenagentKeyVault.SUPPORTED_KEYS.any { it.first == "OPENAGENT_UNIVERSAL_API_KEY" })
+        assertFalse(OpenagentKeyVault.SUPPORTED_KEYS.any { it.first in setOf("FREEBUFF_TOKEN", "OMNIRUSH_TOKEN", "HERMES_API_KEY") })
     }
 
     @Test
@@ -54,19 +56,15 @@ class OpenagentFreeQuotaTest {
     }
 
     @Test
-    fun hermesYamlCreatedIdempotentlyWithoutClobberingExistingUserConfig() {
-        val dir = java.nio.file.Files.createTempDirectory("openagent-hermes").toFile()
-        try {
-            OpenagentFreeQuotaRouter.ensureHermesConfigYaml(dir)
-            val cfg = java.io.File(dir, ".hermes/config.yaml")
-            assertTrue(cfg.exists())
-            assertTrue(cfg.readText().contains("Openagent"))
-            cfg.writeText("custom: true\n")
-            OpenagentFreeQuotaRouter.ensureHermesConfigYaml(dir)
-            assertEquals("custom: true\n", cfg.readText())
-        } finally {
-            dir.deleteRecursively()
-        }
+    fun petKindHasThreeOriginalOpenagentMascotsAndLegacyFallback() {
+        assertEquals(
+            listOf("tom", "jerry", "pom"),
+            ai.antigem.ui.components.pet.PetKind.drawn.map { it.id }
+        )
+        assertEquals(ai.antigem.ui.components.pet.PetKind.TOM, ai.antigem.ui.components.pet.PetKind.of("astra"))
+        assertEquals(ai.antigem.ui.components.pet.PetKind.TOM, ai.antigem.ui.components.pet.PetKind.of("gemmy"))
+        assertEquals(ai.antigem.ui.components.pet.PetKind.JERRY, ai.antigem.ui.components.pet.PetKind.of("jerry"))
+        assertEquals(ai.antigem.ui.components.pet.PetKind.POM, ai.antigem.ui.components.pet.PetKind.of("pom"))
     }
 
     @Test

@@ -12,10 +12,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Astra: Original Openagent starlight orb companion with dual orbit halo & pulsing beacon crest.
- * Signature move: "Nova Flare" (orbital ring brightens and showers starlight sparks).
+ * Pom: Original Openagent helper orb/bot (#00D1A9) with orbit ring & glowing beacon star.
+ * Signature move: "Helper Orbit" (mint halo pulse + heart & starlight shower).
  */
-internal class AstraArt(d: Float, palette: Int) : PetArt(d) {
+internal class PomArt(d: Float, palette: Int) : PetArt(d) {
     private val core: List<Color>
     private val limb: Color
     private val ink: Color
@@ -24,29 +24,28 @@ internal class AstraArt(d: Float, palette: Int) : PetArt(d) {
 
     init {
         when (palette) {
-            1 -> { // Mint Aurora
-                core = listOf(Color(0xFFCFFCF1), Color(0xFF34D399), Color(0xFF047857))
-                limb = Color(0xFF059669); ink = Color(0xFF064E3B); ringColor = Color(0xFFA7F3D0); beacon = Color(0xFFFBBF24)
+            1 -> { // Sky Cyan
+                core = listOf(Color(0xFFE0F2FE), Color(0xFF38BDF8), Color(0xFF0284C7))
+                limb = Color(0xFF0EA5E9); ink = Color(0xFF0C4A6E); ringColor = Color(0xFFBAE6FD); beacon = Color(0xFFFACC15)
             }
-            2 -> { // Solar Sunset
-                core = listOf(Color(0xFFFFE4D6), Color(0xFFFB7185), Color(0xFFC026D3))
-                limb = Color(0xFFDB2777); ink = Color(0xFF500724); ringColor = Color(0xFFFBCFE8); beacon = Color(0xFFFDE047)
+            2 -> { // Soft Violet
+                core = listOf(Color(0xFFEDE9FE), Color(0xFFA855F7), Color(0xFF6D28D9))
+                limb = Color(0xFF7C3AED); ink = Color(0xFF2E1065); ringColor = Color(0xFFDDD6FE); beacon = Color(0xFFFACC15)
             }
-            3 -> { // Deep Space Indigo
-                core = listOf(Color(0xFF93C5FD), Color(0xFF3B82F6), Color(0xFF1E1B4B))
-                limb = Color(0xFF2563EB); ink = Color(0xFF0F172A); ringColor = Color(0xFF67E8F9); beacon = Color(0xFF38BDF8)
+            3 -> { // Coral Peach
+                core = listOf(Color(0xFFFFE4E6), Color(0xFFFB7185), Color(0xFFE11D48))
+                limb = Color(0xFFF43F5E); ink = Color(0xFF4C0519); ringColor = Color(0xFFFECDD3); beacon = Color(0xFFFDE047)
             }
-            else -> { // Classic Openagent Starlight Violet-Cyan
-                core = listOf(Color(0xFFE0E7FF), Color(0xFF7C3AED), Color(0xFF312E81))
-                limb = Color(0xFF6D28D9); ink = Color(0xFF1E1B4B); ringColor = Color(0xFF38BDF8); beacon = Color(0xFFFACC15)
+            else -> { // Classic Pom Openagent Mint (#00D1A9)
+                core = listOf(Color(0xFFCCFBF1), Color(0xFF00D1A9), Color(0xFF047857))
+                limb = Color(0xFF059669); ink = Color(0xFF064E3B); ringColor = Color(0xFF5EEAD4); beacon = Color(0xFFFACC15)
             }
         }
     }
 
-    override val face = FaceSpec(ink = ink)
+    override val face = FaceSpec(ink = ink, cheek = Color(0xFFF9A8D4))
     override val starColor = beacon
 
-    /** Faceted hexagonal/orbital capsule silhouette centered on (0, 0). */
     private val bodyPath = Path().apply {
         moveTo(0f, -1.0f * r)
         cubicTo(0.75f * r, -0.96f * r, 1.04f * r, -0.35f * r, 1.0f * r, 0.16f * r)
@@ -58,8 +57,6 @@ internal class AstraArt(d: Float, palette: Int) : PetArt(d) {
     private val bodyBrush = Brush.verticalGradient(colors = core, startY = -r, endY = r)
     private val spirePath = Path()
     private val ringStroke = Stroke(width = 0.08f * r)
-
-    // ---- signature move: Nova Flare ----
 
     override val specialDur = 1.6f
 
@@ -76,7 +73,7 @@ internal class AstraArt(d: Float, palette: Int) : PetArt(d) {
                 s.fx(FX_GLINT, s.x, s.y - s.r * 1.65f + s.hop, cos(a) * 175f, sin(a) * 175f, 0.85f, 5f, drag = 2.5f, spin = 240f)
             }
         }
-        if (crossed(prev, t, 0.9f)) s.burst(P_SPARKLE, 6)
+        if (crossed(prev, t, 0.9f)) s.burst(P_HEART, 6)
     }
 
     override fun crumbs(s: PetSim) {
@@ -86,15 +83,13 @@ internal class AstraArt(d: Float, palette: Int) : PetArt(d) {
     override fun DrawScope.drawTreat() {
         drawPath(star, Color(0xFFFACC15))
         drawPath(star, ink, style = unitOutline)
-        drawCircle(Color(0xFF0EA5E9), radius = 0.11f, center = Offset.Zero)
+        drawCircle(core[1], radius = 0.11f, center = Offset.Zero)
     }
-
-    // ---- drawing ----
 
     override fun DrawScope.drawCharacter(s: PetSim, mood: Mood) {
         drawOrbitHalo(s, back = true)
-        drawFeet(s, this@AstraArt, limb, ink)
-        drawArms(s, this@AstraArt, mood, limb, ink, extra = if (s.trick == Trick.SPECIAL) -70f * sin(s.trickP() * PI_F) else 0f)
+        drawFeet(s, this@PomArt, limb, ink)
+        drawArms(s, this@PomArt, mood, limb, ink, extra = if (s.trick == Trick.SPECIAL) -70f * sin(s.trickP() * PI_F) else 0f)
         drawPath(bodyPath, bodyBrush)
         if (mood == Mood.ANGRY) drawPath(bodyPath, Color(0xFFFF3B3B).copy(alpha = 0.28f))
         drawOval(ringColor.copy(alpha = 0.18f), topLeft = Offset(-0.56f * r, 0.16f * r), size = Size(1.12f * r, 0.64f * r))
@@ -102,7 +97,7 @@ internal class AstraArt(d: Float, palette: Int) : PetArt(d) {
         drawOval(Color.White.copy(alpha = 0.55f), topLeft = Offset(-0.62f * r, -0.78f * r), size = Size(0.32f * r, 0.18f * r))
         drawOrbitHalo(s, back = false)
         drawBeacon(s, mood)
-        drawFace(s, this@AstraArt, mood)
+        drawFace(s, this@PomArt, mood)
     }
 
     private fun DrawScope.drawOrbitHalo(s: PetSim, back: Boolean) {
@@ -146,13 +141,6 @@ internal class AstraArt(d: Float, palette: Int) : PetArt(d) {
         }) {
             drawPath(star, beacon)
             drawPath(star, ink, style = unitOutline)
-        }
-
-        if (mood == Mood.THINKING) {
-            for (i in 0..2) {
-                val o = t * 3f + i * 2.094f
-                drawCircle(ringColor, radius = 0.07f * r, center = Offset(tipX + cos(o) * 0.55f * r, tipY + sin(o) * 0.24f * r))
-            }
         }
     }
 }

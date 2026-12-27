@@ -46,8 +46,8 @@ import ai.antigem.data.local.OpenagentFreeQuotaRouter
 import ai.antigem.data.local.OpenagentKeyVault
 
 /**
- * One-time 4-Step Sequential Login Wizard for Codex, Claude Code, and DeepSeek Harness:
- * 1. Official Company Account -> 2. OpenCode Zen -> 3. Kilo Code -> 4. Hermes Agent.
+ * One-time Sequential Login Wizard for Codex, Claude Code, and DeepSeek Harness:
+ * 1. Official Company Account -> 2. OpenCode Zen -> 3. Kilo Code.
  *
  * Captures any user-supplied API keys into encrypted Android Keystore ([OpenagentKeyVault]),
  * writes CLI config files once, supports skipping any step, and marks completion so users

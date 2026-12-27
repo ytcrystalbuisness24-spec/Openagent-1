@@ -1725,11 +1725,9 @@ object LocalTerminalManager {
     }
 
     fun createPrimaryCliSession(context: Context, cliId: String) {
-        when (cliId) {
-            "kilo" -> { createKiloCliSession(context); return }
-            "freebuff" -> { createFreebuffCliSession(context); return }
-            "omnirush" -> { createOmniRouteCliSession(context); return }
-            "hermes" -> { createHermesCliSession(context); return }
+        if (cliId == "kilo") {
+            createKiloCliSession(context)
+            return
         }
         val app = context.applicationContext
         managerScope.launch {
@@ -1749,88 +1747,6 @@ object LocalTerminalManager {
                     forceShell = "bash",
                     initialCommand = OpenagentFreeCliCatalog.buildPrimaryCliSetupCommand(app, cliId),
                     sessionTitle = "${cliId.uppercase()} CLI (Termux PTY)",
-                    startup = null,
-                    preferredShell = TerminalShell.BASH,
-                    forceTermux = true
-                )
-            }
-        }
-    }
-
-    fun createOmniRouteCliSession(context: Context) {
-        val app = context.applicationContext
-        managerScope.launch {
-            opening.withLock {
-                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
-                    android.widget.Toast.makeText(
-                        app,
-                        "Set up In-App Linux before launching OmniRoute.",
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                    return@withLock
-                }
-                OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
-                openLocalSession(
-                    context = app,
-                    workingDir = null,
-                    forceShell = "bash",
-                    initialCommand = OpenagentFreeCliCatalog.buildOmniRouteLaunchCommand(app),
-                    sessionTitle = "OmniRoute (Optional Settings)",
-                    startup = null,
-                    preferredShell = TerminalShell.BASH,
-                    forceTermux = true
-                )
-            }
-        }
-    }
-
-    fun createHermesCliSession(context: Context) {
-        val app = context.applicationContext
-        managerScope.launch {
-            opening.withLock {
-                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
-                    android.widget.Toast.makeText(
-                        app,
-                        "Set up In-App Linux before launching Hermes Agent.",
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                    return@withLock
-                }
-                OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
-                OpenagentFreeQuotaRouter.ensureHermesConfigYaml(LocalEnvironmentManager.getHomeDir(app))
-                openLocalSession(
-                    context = app,
-                    workingDir = null,
-                    forceShell = "bash",
-                    initialCommand = OpenagentFreeCliCatalog.buildHermesLaunchCommand(app),
-                    sessionTitle = "Hermes Agent (Optional Settings)",
-                    startup = null,
-                    preferredShell = TerminalShell.BASH,
-                    forceTermux = true
-                )
-            }
-        }
-    }
-
-    fun createFreebuffCliSession(context: Context) {
-        val app = context.applicationContext
-        managerScope.launch {
-            opening.withLock {
-                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
-                    android.widget.Toast.makeText(
-                        app,
-                        "Set up In-App Linux before launching Freebuff PTY.",
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                    return@withLock
-                }
-                OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
-                openLocalSession(
-                    context = app,
-                    workingDir = null,
-                    forceShell = "bash",
-                    initialCommand = OpenagentFreeCliCatalog.buildFreebuffCliLaunchCommand(app),
-                    sessionTitle = "Freebuff Quota (Termux PTY)",
                     startup = null,
                     preferredShell = TerminalShell.BASH,
                     forceTermux = true

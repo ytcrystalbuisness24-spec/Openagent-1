@@ -26,13 +26,13 @@ class OpenagentCustomProvidersTest {
             ),
             CustomProviderSpec(
                 id = "prov_2",
-                displayName = "Local OmniRoute",
+                displayName = "Custom Endpoint Two",
                 type = CustomProviderType.OPENAI_COMPAT,
                 baseUrl = "http://127.0.0.1:20128/v1",
                 modelId = "gpt-4o-mini",
                 contextLength = 128_000,
                 customHeaders = emptyMap(),
-                targetClis = setOf("opencode", "hermes"),
+                targetClis = setOf("opencode", "kilo"),
                 enabled = false
             )
         )
@@ -48,7 +48,7 @@ class OpenagentCustomProvidersTest {
         assertEquals(setOf("opencode", "codex", "claude"), restored[0].targetClis)
         assertTrue(restored[0].enabled)
         assertEquals(CustomProviderType.OPENAI_COMPAT, restored[1].type)
-        assertEquals(setOf("opencode", "hermes"), restored[1].targetClis)
+        assertEquals(setOf("opencode", "kilo"), restored[1].targetClis)
         assertEquals(false, restored[1].enabled)
     }
 
@@ -83,7 +83,8 @@ class OpenagentCustomProvidersTest {
             modelId = "llama-3.3-70b"
         )
         assertEquals(OpenagentCustomProviders.DEFAULT_ALL_CLI_TARGETS, spec.targetClis)
-        assertTrue(spec.targetClis.containsAll(listOf("codex", "claude", "opencode", "deepseek", "kilo", "freebuff", "omnirush", "antigravity", "hermes")))
+        assertTrue(spec.targetClis.containsAll(listOf("codex", "claude", "opencode", "deepseek", "kilo", "antigravity")))
+        assertFalse(spec.targetClis.any { it in setOf("freebuff", "omnirush", "hermes") })
     }
 
     @Test
@@ -137,10 +138,6 @@ class OpenagentCustomProvidersTest {
             assertTrue(dshCfg.contains("c-my-gw"))
             assertTrue(dshCfg.contains("ANTIGEM_DSH_KEY_C_MY_GW"))
             assertTrue(dshCfg.contains("ds-real"))
-
-            val hermesEnv = File(home, ".hermes/.env").readText()
-            assertTrue(hermesEnv.contains("CUSTOM_PROVIDER_my_gw='sk-custom-123'"))
-            assertTrue(hermesEnv.contains("OPENROUTER_API_KEY='sk-custom-123'"))
 
             // Removing custom providers clears managed sections while preserving existing manual config
             OpenagentCustomProviders.syncResolvedToHomeDir(home, emptyList())

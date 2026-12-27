@@ -61,13 +61,12 @@ enum class SetupStep(val number: Int) {
     LINUX(3),
     SERVER(3),
     AGENTS(4),
-    CLI_SETUP(5),
-    LOOK(6),
-    SAFETY(7),
+    LOOK(5),
+    SAFETY(6),
     DONE(0)
 }
 
-private const val TOTAL_STEPS = 7
+private const val TOTAL_STEPS = 6
 
 /**
  * The first-launch setup, one full screen with one page at a time (never dialogs on top of each other):
@@ -128,8 +127,7 @@ fun OnboardingHost(
         SetupStep.LINUX -> SetupStep.PERMISSIONS
         SetupStep.SERVER -> SetupStep.LINUX
         SetupStep.AGENTS -> if (linux == FirstSetup.Linux.SERVER || linux == FirstSetup.Linux.PC) SetupStep.SERVER else SetupStep.LINUX
-        SetupStep.CLI_SETUP -> SetupStep.AGENTS
-        SetupStep.LOOK -> SetupStep.CLI_SETUP
+        SetupStep.LOOK -> SetupStep.AGENTS
         SetupStep.SAFETY -> SetupStep.LOOK
         SetupStep.DONE -> SetupStep.SAFETY
     }
@@ -235,11 +233,7 @@ fun OnboardingHost(
                                 selected = agents,
                                 onSelect = { agents = it; FirstSetup.setAgents(it) },
                                 waitingForPlace = linux != FirstSetup.Linux.INSTALLED && linux != FirstSetup.Linux.CHROOT,
-                                onNext = { go(SetupStep.CLI_SETUP) }
-                            )
-
-                            SetupStep.CLI_SETUP -> SequentialCliSetupStep(
-                                onDone = { go(SetupStep.LOOK) }
+                                onNext = { go(SetupStep.LOOK) }
                             )
 
                             SetupStep.LOOK -> LookStep(
@@ -302,7 +296,6 @@ private fun titleOf(step: SetupStep): String = when (step) {
     SetupStep.LINUX -> L.onboarding.host.titleLinux
     SetupStep.SERVER -> L.onboarding.host.titleServer
     SetupStep.AGENTS -> L.onboarding.host.titleAgents
-    SetupStep.CLI_SETUP -> L.onboarding.cliSetup.title
     SetupStep.LOOK -> L.onboarding.steps.lookTitle
     SetupStep.SAFETY -> L.onboarding.host.titleSafety
     SetupStep.WELCOME -> L.onboarding.steps.welcomeTitle

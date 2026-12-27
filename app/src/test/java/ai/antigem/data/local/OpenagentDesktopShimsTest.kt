@@ -117,7 +117,6 @@ class OpenagentDesktopShimsTest {
         assertTrue(envFile.contains("export OPENAI_API_KEY='sk-groq-999'"))
         assertTrue(envFile.contains("export CUSTOM_EXTRA_TOKEN='tok-abc'"))
         assertTrue(File(home, ".codex/config.toml").readText().contains("[model_providers.custom_groq_fast]"))
-        assertTrue(File(home, ".hermes/.env").readText().contains("OPENAI_API_KEY='sk-groq-999'"))
         if (ProcessBuilder("sh", "-c", "command -v python3 >/dev/null 2>&1").start().waitFor() == 0) {
             assertTrue(File(home, ".config/opencode/opencode.json").readText().contains("custom_groq_fast"))
             assertTrue(File(home, ".claude/agy_providers.json").readText().contains("custom-groq-fast"))

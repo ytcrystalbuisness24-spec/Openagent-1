@@ -13904,12 +13904,8 @@
     "customProviders.contextLength": "Context Length (tokens)",
     "customProviders.customHeaders": "Custom Headers (Header: Value per line)",
     "customProviders.targetClis": "Target CLIs",
-    "optionalIntegrations.title": "Optional Free Ad-Supported Agents",
-    "optionalIntegrations.subtitle": "1-click official Termux installers for Freebuff CLI and OmniRush CLI (user-owned auth)",
-    "optionalIntegrations.omnirouteTitle": "Omnirush / OmniRoute Local Router",
-    "optionalIntegrations.omnirouteHint": "Optional npm `omniroute` OpenAI-compatible router at http://127.0.0.1:20128/v1. Kept out of the main picker.",
-    "optionalIntegrations.hermesTitle": "NousResearch Hermes Agent",
-    "optionalIntegrations.hermesHint": "Optional self-improving Termux coding agent (~/.hermes/config.yaml). Configure cleanly here when needed.",
+    "optionalIntegrations.title": "Optional Quota Integrations",
+    "optionalIntegrations.subtitle": "1-click official Termux installers for Kilo Code CLI and OpenCode Zen Gateway",
     "optionalIntegrations.installLaunch": "Install / Launch in Terminal",
     "optionalIntegrations.openRepo": "Official Docs / Repo",
     "optionalIntegrations.statusInstalled": "Installed",
@@ -13917,7 +13913,7 @@
     "onboarding.signIn.title": "Sign in to Openagent",
     "onboarding.signIn.subtitle": "Use Google, Email, Phone OTP, or continue as Guest. Your local Linux workspace works either way.",
     "onboarding.cliSetup.title": "Official Coding CLIs",
-    "onboarding.cliSetup.subtitle": "Configure them one by one in order: Codex → Kilo Code → Freebuff → Antigravity → OpenCode → Claude Code → DeepSeek Harness."
+    "onboarding.cliSetup.subtitle": "Antigravity, OpenAI Codex, Claude Code, OpenCode, DeepSeek Harness & Jarvis Live."
   },
   "notes": {
     "settings.language.aiOff": "Segmented button: the agent picks its reply language",

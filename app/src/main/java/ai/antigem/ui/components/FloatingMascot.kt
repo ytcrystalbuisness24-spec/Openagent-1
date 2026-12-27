@@ -372,7 +372,7 @@ fun PetPreview(
     }
     val packsVersion by PetPacks.version.collectAsState()
     val art: PetArt = remember(kind, look.palette, look.option(kind), density, packId, packLook, workAnim, packsVersion) {
-        if (packId != null) createPackArt(packId, packLook, workAnim, density) ?: createPetArt(PetKind.ASTRA, PetLook(), density)
+        if (packId != null) createPackArt(packId, packLook, workAnim, density) ?: createPetArt(PetKind.TOM, PetLook(), density)
         else createPetArt(kind, look, density)
     }
     val lines = remember(kind, look, packId, packLook.nickname, packsVersion) {
@@ -444,13 +444,13 @@ fun PetPreview(
     }
 }
 
-/** Astra in place, as the Openagent floating companion. */
+/** Tom (or default Openagent mascot) in place, as the Openagent floating companion. */
 @Composable
 fun AstraPreview(
     modifier: Modifier = Modifier,
     zoom: Float = 1f
 ) {
-    PetPreview(PetKind.ASTRA, modifier = modifier, zoom = zoom, showBubble = false)
+    PetPreview(PetKind.TOM, modifier = modifier, zoom = zoom, showBubble = false)
 }
 
 @Deprecated("Use AstraPreview", ReplaceWith("AstraPreview(modifier, zoom)"))

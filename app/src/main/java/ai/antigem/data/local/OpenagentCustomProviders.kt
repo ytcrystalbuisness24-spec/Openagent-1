@@ -123,10 +123,7 @@ object OpenagentCustomProviders {
         "claude",
         "opencode",
         "deepseek",
-        "kilo",
-        "freebuff",
-        "omnirush",
-        "hermes"
+        "kilo"
     )
 
     private val prettyJson = Json { prettyPrint = true; ignoreUnknownKeys = true }
@@ -335,7 +332,7 @@ object OpenagentCustomProviders {
     /**
      * Exports environment variables for all enabled custom providers and attaches standard CLI
      * fallback variables (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`,
-     * `OPENROUTER_API_KEY`, `HERMES_API_KEY`) when no explicit native Keystore key is set.
+     * `OPENROUTER_API_KEY`, `OPENCODE_ZEN_API_KEY`, `KILOCODE_API_KEY`) when no explicit native Keystore key is set.
      */
     fun exportEnvMap(context: Context, existingKeys: Map<String, String> = emptyMap()): Map<String, String> {
         val app = context.applicationContext
@@ -378,14 +375,11 @@ object OpenagentCustomProviders {
                 if ("antigravity" in targets && p.type == CustomProviderType.GOOGLE_COMPAT) {
                     setIfUnset("GEMINI_API_KEY", key)
                 }
-                if ("hermes" in targets) {
-                    setIfUnset("HERMES_API_KEY", key)
-                }
                 if ("kilo" in targets && p.type != CustomProviderType.ANTHROPIC_COMPAT) {
                     setIfUnset("OPENAI_API_KEY", key)
                     setIfUnset("OPENAI_BASE_URL", p.baseUrl)
                 }
-                if (("opencode" in targets || "codex" in targets || "freebuff" in targets || "omnirush" in targets || "hermes" in targets) &&
+                if (("opencode" in targets || "codex" in targets) &&
                     p.type != CustomProviderType.ANTHROPIC_COMPAT &&
                     p.type != CustomProviderType.GOOGLE_COMPAT
                 ) {
@@ -403,7 +397,7 @@ object OpenagentCustomProviders {
 
     /**
      * Writes enabled custom providers into `~/.openagent_custom_providers.json` and merges custom
-     * entries across all targeted CLIs: Codex, Claude Code, OpenCode, DeepSeek Harness, and Hermes.
+     * entries across all targeted CLIs: Codex, Claude Code, OpenCode, and DeepSeek Harness.
      */
     @Synchronized
     fun syncAllToCliConfigs(context: Context) {
@@ -439,7 +433,6 @@ object OpenagentCustomProviders {
         syncOpenCodeConfigs(homeDir, resolved.filter { "opencode" in it.spec.targetClis })
         syncClaudeConfigs(homeDir, resolved.filter { "claude" in it.spec.targetClis })
         syncDshConfig(homeDir, resolved.filter { "deepseek" in it.spec.targetClis })
-        syncHermesEnv(homeDir, resolved.filter { "hermes" in it.spec.targetClis })
     }
 
     private fun cleanSlug(id: String): String =
@@ -680,40 +673,5 @@ object OpenagentCustomProviders {
         }
         cfgFile.parentFile?.mkdirs()
         cfgFile.writeText(prettyJson.encodeToString(JsonObject.serializer(), outRoot) + "\n")
-    }
-
-    private fun syncHermesEnv(homeDir: File, providers: List<ResolvedCustomProvider>) {
-        val envFile = File(homeDir, ".hermes/.env")
-        val markerStart = "# >>> Openagent Custom Providers >>>"
-        val markerEnd = "# <<< Openagent Custom Providers <<<"
-        if (!envFile.exists() && providers.isEmpty()) return
-
-        envFile.parentFile?.mkdirs()
-        val existing = if (envFile.exists()) envFile.readText() else ""
-        val blockRegex = Regex("""(?:\r?\n)*${Regex.escape(markerStart)}[\s\S]*?${Regex.escape(markerEnd)}(?:\r?\n)*""")
-        val stripped = blockRegex.replace(existing, "\n").trim()
-
-        val block = if (providers.isEmpty()) "" else buildString {
-            appendLine(markerStart)
-            providers.firstOrNull { it.apiKey.isNotBlank() }?.let { (p, key) ->
-                val clean = key.replace("'", "'\"'\"'")
-                appendLine("OPENAI_BASE_URL='${p.baseUrl}'")
-                appendLine("OPENAI_API_KEY='$clean'")
-                if (p.type == CustomProviderType.OPENROUTER) {
-                    appendLine("OPENROUTER_API_KEY='$clean'")
-                }
-            }
-            providers.forEach { (p, key) ->
-                if (key.isNotBlank()) {
-                    appendLine("${p.vaultKeyName}='${key.replace("'", "'\"'\"'")}'")
-                }
-            }
-            appendLine(markerEnd)
-        }
-
-        val combined = listOf(stripped, block.trimEnd()).filter { it.isNotBlank() }.joinToString("\n\n")
-        if (combined.isNotEmpty() || envFile.exists()) {
-            envFile.writeText(if (combined.isEmpty()) "" else "$combined\n")
-        }
     }
 }

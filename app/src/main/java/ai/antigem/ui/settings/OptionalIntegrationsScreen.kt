@@ -47,9 +47,9 @@ import ai.antigem.ui.settings.connections.ConnectionColumn
 import ai.antigem.ui.settings.search.SearchableSetting
 
 /**
- * Settings -> Optional Free Ad-Supported Agents:
- * 1-Click official install & login cards for Freebuff CLI (`npm install -g freebuff` -> `freebuff`)
- * and OmniRush CLI (`npm install -g omnirush@latest` -> `omnirush login`) inside embedded Termux PTY.
+ * Settings -> Optional Quota Integrations:
+ * 1-Click official install & login cards for Kilo Code CLI (`npm install -g @kilocode/cli`)
+ * and OpenCode Zen Gateway (`opencode.ai/zen/v1`) inside embedded Termux PTY.
  */
 @Composable
 fun OptionalIntegrationsScreen(

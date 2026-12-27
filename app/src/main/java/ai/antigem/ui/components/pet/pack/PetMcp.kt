@@ -223,7 +223,7 @@ object PetMcp {
                 val id = args.optString("id")
                 if (!PetPacks.delete(id)) return error("no pack \"$id\"")
                 val prefs = AuthPreferences(context)
-                prefs.updatePetSettingsJson { old -> PetSettings.fromJson(old).let { if (it.kind == PetKind.PACK && it.packId == id) it.copy(kind = PetKind.ASTRA) else it }.toJson() }
+                prefs.updatePetSettingsJson { old -> PetSettings.fromJson(old).let { if (it.kind == PetKind.PACK && it.packId == id) it.copy(kind = PetKind.TOM) else it }.toJson() }
                 json(JSONObject().put("deleted", id))
             }
             else -> error("unknown tool $name")
