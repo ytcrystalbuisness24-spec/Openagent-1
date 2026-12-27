@@ -78,14 +78,28 @@ jobs:
           cd agy_ide_bridge
           go test -v ./pkg/attention/... ./pkg/devicelink/...
 
-      - name: Run Direct unit tests, Lint & APKs
+      - name: Run Direct unit tests
         env:
           ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
           ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDirectDebugUnitTest :app:lintDirectDebug :app:assembleDirectDebug :app:assembleDirectRelease -Pabi=arm64 -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2 --stacktrace
+          ./gradlew clean :app:testDirectDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
+
+      - name: Run Direct Lint
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: ./gradlew :app:lintDirectDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
+
+      - name: Build Direct Debug & Release APKs
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: ./gradlew :app:assembleDirectDebug :app:assembleDirectRelease -Pabi=arm64 --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
 
       - name: Audit Direct APKs
         run: |
@@ -202,14 +216,28 @@ jobs:
             echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > app/google-services.json
           fi
 
-      - name: Run Play unit tests, Lint, APKs & Play Release AAB
+      - name: Run Play unit tests
         env:
           ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
           ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:testPlayDebugUnitTest :app:lintPlayDebug :app:assemblePlayDebug :app:assemblePlayRelease :app:bundlePlayRelease -Pabi=arm64 -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2 --stacktrace
+          ./gradlew clean :app:testPlayDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
+
+      - name: Run Play Lint
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: ./gradlew :app:lintPlayDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
+
+      - name: Build Play APKs & Play Release AAB
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: ./gradlew :app:assemblePlayDebug :app:assemblePlayRelease :app:bundlePlayRelease -Pabi=arm64 --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
 
       - name: Audit Play AAB & APKs
         run: |

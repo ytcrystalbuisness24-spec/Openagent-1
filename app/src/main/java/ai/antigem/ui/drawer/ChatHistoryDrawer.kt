@@ -10,7 +10,9 @@ import ai.antigem.ui.components.rememberBouncyLazyScroll
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import top.yukonga.miuix.kmp.squircle.squircleSurface
@@ -38,6 +40,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -105,6 +110,7 @@ import androidx.compose.ui.state.ToggleableState
 import ai.antigem.ui.components.LocalTalkBackOn
 import ai.antigem.ui.components.a11yMinTouchTarget
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ChatHistoryDrawer(
     pane: HistoryPaneState = rememberHistoryPaneState(),
@@ -602,6 +608,20 @@ internal fun ChatHistoryDrawer(
             )
         }
     ) { bars ->
+        val defaultBringIntoView = LocalBringIntoViewSpec.current
+        val inputMode = LocalInputModeManager.current
+        val drawerBringIntoView = remember(pane, defaultBringIntoView, inputMode) {
+            object : BringIntoViewSpec {
+                @Deprecated("Overrides parent")
+                override fun calculateScrollDistance(
+                    offset: Float,
+                    size: Float,
+                    containerSize: Float
+                ): Float = if (!pane.open || inputMode.inputMode != InputMode.Keyboard) 0f
+                    else defaultBringIntoView.calculateScrollDistance(offset, size, containerSize)
+            }
+        }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides drawerBringIntoView) {
         LazyColumn(
             state = state.list, modifier = Modifier.fillMaxSize().then(bounce.modifier),
             contentPadding = PaddingValues(
@@ -614,7 +634,9 @@ internal fun ChatHistoryDrawer(
             items(rows, key = { it.key }, contentType = { it.javaClass }) { row ->
                 when (row) {
                     HistoryRow.Controls -> Column(Modifier.fillMaxWidth()) {
-                        HistoryShortcuts(accounts, pcButton)
+                        if (searchQuery.isBlank()) {
+                            HistoryShortcuts(accounts, pcButton)
+                        }
                         ChatHistoryFilters(
                             agents = visibleAgents, jarvisEnabled = jarvisEnabled, teamsEnabled = teamsEnabled,
                             teamsHasUnread = teamsHasUnread, folders = folders, filter = filter,
@@ -734,6 +756,7 @@ internal fun ChatHistoryDrawer(
                     )
                 }
             }
+        }
         }
     }
 }

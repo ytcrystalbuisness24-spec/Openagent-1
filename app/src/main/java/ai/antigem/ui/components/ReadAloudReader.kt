@@ -95,6 +95,7 @@ private fun ReaderPage(state: ReadAloudState, onDismiss: () -> Unit) {
     suspend fun bringIntoView(index: Int, animate: Boolean) {
         if (index !in segments.indices) return
         val height = snapshotFlow { list.layoutInfo.viewportSize.height }.first { it > 0 }
+        withFrameNanos { }
         scrollingToSentence = true
         try {
             if (animate) list.animateScrollToItem(index, -height / 4)
