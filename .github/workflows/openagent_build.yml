@@ -391,7 +391,21 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: ./gradlew :app:connectedDirectDebugAndroidTest -Pabi=x86_64 -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
+          script: |
+            ./gradlew :app:connectedDirectDebugAndroidTest -Pabi=x86_64 -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2 || { adb logcat -d -b crash | tail -n 100 || true; exit 1; }
+            python3 - <<'PY'
+            import glob, sys, xml.etree.ElementTree as ET
+            files = sorted(glob.glob("app/build/outputs/androidTest-results/connected/**/TEST-*.xml", recursive=True))
+            if not files:
+                print("ERROR: No androidTest XML files found for API 30")
+                sys.exit(1)
+            total = sum(int(ET.parse(f).getroot().attrib.get("tests", 0)) for f in files)
+            fails = sum(int(ET.parse(f).getroot().attrib.get("failures", 0)) + int(ET.parse(f).getroot().attrib.get("errors", 0)) for f in files)
+            skips = sum(int(ET.parse(f).getroot().attrib.get("skipped", 0)) for f in files)
+            print(f"API30_TEST_SUMMARY total={total} fails={fails} skips={skips}")
+            if total < 58 or fails != 0 or skips != 0:
+                sys.exit(1)
+            PY
 
       - name: Upload Direct API 30 Emulator test reports
         if: always()
@@ -474,8 +488,23 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -memory 3072 -no-snapshot -no-window -gpu guest -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: ./gradlew :app:connectedPlayDebugAndroidTest -Pabi=x86_64 -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2
+          emulator-options: -memory 4096 -no-snapshot -no-window -gpu guest -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: |
+            adb logcat -c || true
+            ./gradlew :app:connectedPlayDebugAndroidTest -Pabi=x86_64 -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2 || { adb logcat -d -b crash | tail -n 120 || true; exit 1; }
+            python3 - <<'PY'
+            import glob, sys, xml.etree.ElementTree as ET
+            files = sorted(glob.glob("app/build/outputs/androidTest-results/connected/**/TEST-*.xml", recursive=True))
+            if not files:
+                print("ERROR: No androidTest XML files found for API 35")
+                sys.exit(1)
+            total = sum(int(ET.parse(f).getroot().attrib.get("tests", 0)) for f in files)
+            fails = sum(int(ET.parse(f).getroot().attrib.get("failures", 0)) + int(ET.parse(f).getroot().attrib.get("errors", 0)) for f in files)
+            skips = sum(int(ET.parse(f).getroot().attrib.get("skipped", 0)) for f in files)
+            print(f"API35_TEST_SUMMARY total={total} fails={fails} skips={skips}")
+            if total < 58 or fails != 0 or skips != 0:
+                sys.exit(1)
+            PY
 
       - name: Upload Play API 35 Emulator test reports
         if: always()

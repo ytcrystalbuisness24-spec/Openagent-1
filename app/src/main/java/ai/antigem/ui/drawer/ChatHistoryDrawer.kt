@@ -265,25 +265,37 @@ internal fun ChatHistoryDrawer(
     }
     val ready = state.snapshot != null && snapshot.input.options == options
     HistoryListEffects(isOpen, searching, state, snapshot, ready, currentKey, ancestors)
-    var closedAnchor by remember(state) { mutableStateOf<Pair<Int, Int>?>(null) }
-    var wasClosedBeforeReopen by remember(state) { mutableStateOf(false) }
-    LaunchedEffect(isOpen, pane.open, state) {
-        if (!isOpen && !pane.open) {
+    val latestSearching by rememberUpdatedState(searching)
+    val latestCurrentKey by rememberUpdatedState(currentKey)
+    LaunchedEffect(state, pane) {
+        var closedAnchor: Pair<Int, Int>? = null
+        var wasClosed = !pane.revealed && !pane.open
+        if (wasClosed) {
             closedAnchor = state.list.firstVisibleItemIndex to state.list.firstVisibleItemScrollOffset
-            wasClosedBeforeReopen = true
         }
-    }
-    LaunchedEffect(pane.open, isOpen, state, searching, currentKey, state.lastTarget, state.jump) {
-        if (pane.open && isOpen && wasClosedBeforeReopen) {
-            wasClosedBeforeReopen = false
-            if (!searching && currentKey == state.lastTarget && state.jump == 0) {
-                val saved = closedAnchor ?: return@LaunchedEffect
-                withFrameNanos { }
-                if (state.list.firstVisibleItemIndex != saved.first || state.list.firstVisibleItemScrollOffset != saved.second) {
-                    state.list.scrollToItem(saved.first, saved.second)
+        snapshotFlow { Triple(pane.revealed, pane.open, pane.drawer.isAnimationRunning) }
+            .collect { (revealedNow, openNow, animating) ->
+                if (!revealedNow && !openNow && !animating) {
+                    closedAnchor = state.list.firstVisibleItemIndex to state.list.firstVisibleItemScrollOffset
+                    wasClosed = true
+                } else if (wasClosed && revealedNow && openNow && !animating) {
+                    wasClosed = false
+                    val saved = closedAnchor ?: return@collect
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    if (!latestSearching &&
+                        latestCurrentKey == state.lastTarget &&
+                        state.jump == 0 &&
+                        pane.open &&
+                        !pane.drawer.isAnimationRunning &&
+                        !state.list.isScrollInProgress &&
+                        (state.list.firstVisibleItemIndex != saved.first ||
+                            state.list.firstVisibleItemScrollOffset != saved.second)
+                    ) {
+                        state.list.scrollToItem(saved.first, saved.second)
+                    }
                 }
             }
-        }
     }
     // Read activity in the individual visible rows, not in the drawer's list builder.
     val attention = AttentionHub.chats.collectAsState(context = Dispatchers.Default)
