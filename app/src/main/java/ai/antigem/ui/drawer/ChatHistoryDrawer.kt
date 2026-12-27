@@ -37,6 +37,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -269,6 +270,8 @@ internal fun ChatHistoryDrawer(
     val latestSearching by rememberUpdatedState(searching)
     val latestCurrentKey by rememberUpdatedState(currentKey)
     val latestOptions by rememberUpdatedState(options)
+    val listDragged by state.list.interactionSource.collectIsDraggedAsState()
+    val latestListDragged by rememberUpdatedState(listDragged)
     LaunchedEffect(state, pane) {
         var closedAnchor: Pair<Int, Int>? = null
         var wasClosed = !pane.revealed && !pane.open
@@ -287,8 +290,8 @@ internal fun ChatHistoryDrawer(
                     wasClosed = false
                     val saved = closedAnchor ?: return@collectLatest
                     val guardOptions = latestOptions
-                    while (pane.drawer.isAnimationRunning || state.list.isScrollInProgress) withFrameNanos { }
-                    repeat(4) {
+                    while (pane.drawer.isAnimationRunning) withFrameNanos { }
+                    repeat(6) {
                         withFrameNanos { }
                         if (!pane.open ||
                             pane.drawer.isAnimationRunning ||
@@ -296,11 +299,12 @@ internal fun ChatHistoryDrawer(
                             latestOptions != guardOptions ||
                             latestCurrentKey != state.lastTarget ||
                             state.jump != 0 ||
-                            state.list.isScrollInProgress
+                            latestListDragged
                         ) {
                             return@collectLatest
                         }
-                        if (state.list.firstVisibleItemIndex != saved.first ||
+                        if (state.list.isScrollInProgress ||
+                            state.list.firstVisibleItemIndex != saved.first ||
                             state.list.firstVisibleItemScrollOffset != saved.second
                         ) {
                             state.list.scrollToItem(saved.first, saved.second)
