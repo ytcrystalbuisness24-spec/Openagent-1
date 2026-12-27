@@ -491,6 +491,9 @@ jobs:
           emulator-options: -memory 4096 -no-snapshot -no-window -gpu guest -noaudio -no-boot-anim -camera-back none -camera-front none
           script: |
             adb logcat -c || true
+            adb shell wm dismiss-keyguard || true
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+            adb shell settings put secure show_ime_with_hard_keyboard 1 || true
             ./gradlew :app:connectedPlayDebugAndroidTest -Pabi=x86_64 -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2 || { adb logcat -d -b crash | tail -n 120 || true; exit 1; }
             python3 - <<'PY'
             import glob, sys, xml.etree.ElementTree as ET

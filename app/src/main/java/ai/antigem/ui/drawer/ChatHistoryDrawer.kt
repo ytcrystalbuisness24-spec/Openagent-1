@@ -107,6 +107,8 @@ import androidx.compose.ui.state.ToggleableState
 import ai.antigem.ui.components.LocalTalkBackOn
 import ai.antigem.ui.components.a11yMinTouchTarget
 
+internal var lastDrawerReopenDiag: String = ""
+
 @Composable
 internal fun ChatHistoryDrawer(
     pane: HistoryPaneState = rememberHistoryPaneState(),
@@ -282,13 +284,15 @@ internal fun ChatHistoryDrawer(
                     if (!pane.revealed && !pane.open) {
                         closedAnchor = state.list.firstVisibleItemIndex to state.list.firstVisibleItemScrollOffset
                         wasClosed = true
+                        lastDrawerReopenDiag = "C:${closedAnchor!!.first},${closedAnchor!!.second}"
                     }
                 } else if (wasClosed && revealedNow && openNow) {
                     wasClosed = false
                     val saved = closedAnchor ?: return@collectLatest
                     val guardOptions = latestOptions
                     while (pane.drawer.isAnimationRunning) withFrameNanos { }
-                    repeat(6) {
+                    lastDrawerReopenDiag += "|O:${state.list.firstVisibleItemIndex},${state.list.firstVisibleItemScrollOffset}"
+                    repeat(6) { frame ->
                         withFrameNanos { }
                         if (!pane.open ||
                             pane.drawer.isAnimationRunning ||
@@ -298,14 +302,17 @@ internal fun ChatHistoryDrawer(
                             state.jump != 0 ||
                             state.list.isScrollInProgress
                         ) {
+                            lastDrawerReopenDiag += "|S$frame:${pane.open}/${pane.drawer.isAnimationRunning}/$latestSearching/${latestOptions == guardOptions}/${latestCurrentKey == state.lastTarget}/${state.jump}/${state.list.isScrollInProgress}"
                             return@collectLatest
                         }
                         if (state.list.firstVisibleItemIndex != saved.first ||
                             state.list.firstVisibleItemScrollOffset != saved.second
                         ) {
                             state.list.scrollToItem(saved.first, saved.second)
+                            lastDrawerReopenDiag += "|R$frame:${state.list.firstVisibleItemIndex},${state.list.firstVisibleItemScrollOffset}"
                         }
                     }
+                    lastDrawerReopenDiag += "|E:${state.list.firstVisibleItemIndex},${state.list.firstVisibleItemScrollOffset}"
                 }
             }
     }
