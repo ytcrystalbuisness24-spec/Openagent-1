@@ -95,11 +95,8 @@ import ai.antigem.ui.components.ConversationExportHelper
 import ai.antigem.ui.components.ConversationShareHelper
 import ai.antigem.ui.components.DrawerEngineWarmingUpView
 import ai.antigem.ui.components.SidebarChatListSkeleton
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import ai.antigem.i18n.L
 import ai.antigem.ui.components.mergedIntoRow
 import androidx.compose.ui.semantics.Role
@@ -291,39 +288,23 @@ internal fun ChatHistoryDrawer(
                     val saved = closedAnchor ?: return@collectLatest
                     val guardOptions = latestOptions
                     while (pane.drawer.isAnimationRunning) withFrameNanos { }
-                    coroutineScope {
-                        val guard = launch {
-                            snapshotFlow {
-                                Triple(
-                                    state.list.firstVisibleItemIndex,
-                                    state.list.firstVisibleItemScrollOffset,
-                                    state.list.isScrollInProgress
-                                )
-                            }.takeWhile { (_, _, scrolling) ->
-                                !scrolling &&
-                                    !latestSearching &&
-                                    latestOptions == guardOptions &&
-                                    latestCurrentKey == state.lastTarget &&
-                                    state.jump == 0 &&
-                                    pane.open
-                            }.collect { (idx, off, _) ->
-                                if (idx != saved.first || off != saved.second) {
-                                    state.list.scrollToItem(saved.first, saved.second)
-                                }
-                            }
-                        }
+                    repeat(6) {
                         withFrameNanos { }
-                        withFrameNanos { }
-                        suspendCancellableCoroutine<Unit> { cont ->
-                            val queue = android.os.Looper.myQueue()
-                            val handler = android.os.MessageQueue.IdleHandler {
-                                if (cont.isActive) cont.resumeWith(Result.success(Unit))
-                                false
-                            }
-                            queue.addIdleHandler(handler)
-                            cont.invokeOnCancellation { queue.removeIdleHandler(handler) }
+                        if (!pane.open ||
+                            pane.drawer.isAnimationRunning ||
+                            latestSearching ||
+                            latestOptions != guardOptions ||
+                            latestCurrentKey != state.lastTarget ||
+                            state.jump != 0 ||
+                            state.list.isScrollInProgress
+                        ) {
+                            return@collectLatest
                         }
-                        guard.cancel()
+                        if (state.list.firstVisibleItemIndex != saved.first ||
+                            state.list.firstVisibleItemScrollOffset != saved.second
+                        ) {
+                            state.list.scrollToItem(saved.first, saved.second)
+                        }
                     }
                 }
             }

@@ -170,7 +170,7 @@ class HistoryOverlayTest {
             assertSame(initial.rows["c250"], updated.rows["c250"])
             val info = pane.history.list.layoutInfo
             val head = info.visibleItemsInfo.take(3).joinToString { "${it.index}@${it.offset}h${it.size}" }
-            val diag = "before=${info.beforeContentPadding} after=${info.afterContentPadding} vp=${info.viewportStartOffset}..${info.viewportEndOffset} [$head]"
+            val diag = "open=${pane.open} rev=${pane.revealed} anim=${pane.drawer.isAnimationRunning} before=${info.beforeContentPadding} after=${info.afterContentPadding} vp=${info.viewportStartOffset}..${info.viewportEndOffset} [$head]"
             assertEquals(
                 "step4 afterReopen (offset=${pane.history.list.firstVisibleItemScrollOffset} $diag)",
                 250,
