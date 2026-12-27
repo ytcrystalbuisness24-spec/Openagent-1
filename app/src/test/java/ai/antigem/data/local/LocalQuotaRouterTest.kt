@@ -133,4 +133,56 @@ class LocalQuotaRouterTest {
             engine.stop()
         }
     }
+
+    @Test
+    fun forwardsCustomHeadersAndAnthropicApiKeyHeaderCleanly() {
+        val loop = InetAddress.getByName("127.0.0.1")
+        val server = HttpServer.create(InetSocketAddress(loop, 0), 0).apply {
+            createContext("/v1/messages") { ex ->
+                val xKey = ex.requestHeaders.getFirst("x-api-key") ?: ""
+                val title = ex.requestHeaders.getFirst("X-Title") ?: ""
+                val version = ex.requestHeaders.getFirst("anthropic-version") ?: ""
+                val resp = """{"xKey":"$xKey","title":"$title","version":"$version"}""".toByteArray()
+                ex.responseHeaders.add("Content-Type", "application/json")
+                ex.sendResponseHeaders(200, resp.size.toLong())
+                ex.responseBody.use { it.write(resp) }
+            }
+            start()
+        }
+
+        val engine = LocalQuotaRouterEngine(
+            targetsProvider = {
+                listOf(
+                    LocalQuotaRouterEngine.UpstreamTarget(
+                        id = "custom_anth",
+                        displayName = "Custom Anthropic",
+                        baseUrl = "http://127.0.0.1:${server.address.port}",
+                        apiKey = "sk-ant-custom",
+                        authHeader = "x-api-key",
+                        authPrefix = "",
+                        customHeaders = mapOf("X-Title" to "OpenagentCustom")
+                    )
+                )
+            }
+        )
+
+        try {
+            val port = engine.start(0)
+            val http = OkHttpClient()
+            val req = Request.Builder()
+                .url("http://127.0.0.1:$port/v1/messages")
+                .post("""{"model":"claude-sonnet-4-6","messages":[]}""".toRequestBody("application/json".toMediaType()))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                assertEquals(200, resp.code)
+                val body = resp.body?.string().orEmpty()
+                assertTrue(body.contains("\"xKey\":\"sk-ant-custom\""))
+                assertTrue(body.contains("\"title\":\"OpenagentCustom\""))
+                assertTrue(body.contains("\"version\":\"2023-06-01\""))
+            }
+        } finally {
+            engine.stop()
+            server.stop(0)
+        }
+    }
 }

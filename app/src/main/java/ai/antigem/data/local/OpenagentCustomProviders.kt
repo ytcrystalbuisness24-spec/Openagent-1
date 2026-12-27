@@ -8,7 +8,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
@@ -19,6 +21,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.util.Locale
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -89,7 +92,7 @@ data class CustomProviderSpec(
     val modelId: String,
     val contextLength: Int = 128_000,
     val customHeaders: Map<String, String> = emptyMap(),
-    val targetClis: Set<String> = setOf("opencode"),
+    val targetClis: Set<String> = OpenagentCustomProviders.DEFAULT_ALL_CLI_TARGETS,
     val enabled: Boolean = true
 ) {
     val vaultKeyName: String get() = "CUSTOM_PROVIDER_${id.replace(Regex("[^A-Za-z0-9_]"), "_")}"
@@ -102,12 +105,31 @@ data class CustomProviderTestResult(
     val discoveredModels: List<String> = emptyList()
 )
 
+data class ResolvedCustomProvider(
+    val spec: CustomProviderSpec,
+    val apiKey: String
+)
+
 /**
  * Unified manager for user-configured custom API endpoints across Openagent.
  * Stores metadata cleanly in SharedPreferences and encrypts every API key in
  * Android Keystore ([OpenagentKeyVault]) with AES-256-GCM.
  */
 object OpenagentCustomProviders {
+
+    val DEFAULT_ALL_CLI_TARGETS: Set<String> = linkedSetOf(
+        "antigravity",
+        "codex",
+        "claude",
+        "opencode",
+        "deepseek",
+        "kilo",
+        "freebuff",
+        "omnirush",
+        "hermes"
+    )
+
+    private val prettyJson = Json { prettyPrint = true; ignoreUnknownKeys = true }
 
     private const val BASE_PREFS_NAME = "openagent_custom_providers"
     private const val KEY_LIST = "providers_json"
@@ -161,7 +183,7 @@ object OpenagentCustomProviders {
         if (apiKey != null) {
             OpenagentKeyVault.setKey(app, clean.vaultKeyName, apiKey)
         }
-        syncAllToCliConfigs(app)
+        OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
         _revision.value++
     }
 
@@ -174,7 +196,7 @@ object OpenagentCustomProviders {
         if (target != null) {
             OpenagentKeyVault.setKey(app, target.vaultKeyName, "")
         }
-        syncAllToCliConfigs(app)
+        OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
         _revision.value++
     }
 
@@ -183,7 +205,7 @@ object OpenagentCustomProviders {
         val app = context.applicationContext
         list(app).forEach { OpenagentKeyVault.setKey(app, it.vaultKeyName, "") }
         app.getSharedPreferences(currentPrefsName(), Context.MODE_PRIVATE).edit().clear().apply()
-        syncAllToCliConfigs(app)
+        OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
         _revision.value++
     }
 
@@ -311,18 +333,94 @@ object OpenagentCustomProviders {
     }
 
     /**
+     * Exports environment variables for all enabled custom providers and attaches standard CLI
+     * fallback variables (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`,
+     * `OPENROUTER_API_KEY`, `HERMES_API_KEY`) when no explicit native Keystore key is set.
+     */
+    fun exportEnvMap(context: Context, existingKeys: Map<String, String> = emptyMap()): Map<String, String> {
+        val app = context.applicationContext
+        val resolved = list(app)
+            .filter { it.enabled && it.baseUrl.isNotBlank() }
+            .map { ResolvedCustomProvider(it, getApiKey(app, it).orEmpty().trim()) }
+        return buildEnvExports(resolved, existingKeys)
+    }
+
+    internal fun buildEnvExports(
+        resolved: List<ResolvedCustomProvider>,
+        existingKeys: Map<String, String> = emptyMap()
+    ): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        resolved.forEach { (p, key) ->
+            val cleanUpper = p.id.replace(Regex("[^a-zA-Z0-9_]"), "_").uppercase(Locale.US)
+            if (key.isNotBlank()) {
+                out[p.vaultKeyName] = key
+            }
+            out["OPENAGENT_CUSTOM_${cleanUpper}_BASE_URL"] = p.baseUrl
+            if (p.modelId.isNotBlank()) {
+                out["OPENAGENT_CUSTOM_${cleanUpper}_MODEL"] = p.modelId
+            }
+
+            fun setIfUnset(envName: String, value: String) {
+                if (value.isNotBlank() && !existingKeys.containsKey(envName) && !out.containsKey(envName)) {
+                    out[envName] = value
+                }
+            }
+
+            val targets = p.targetClis
+            if (key.isNotBlank()) {
+                if ("deepseek" in targets || p.type == CustomProviderType.DEEPSEEK) {
+                    setIfUnset("DEEPSEEK_API_KEY", key)
+                    setIfUnset("DEEPSEEK_BASE_URL", p.baseUrl)
+                }
+                if (p.type == CustomProviderType.OPENROUTER) {
+                    setIfUnset("OPENROUTER_API_KEY", key)
+                }
+                if ("antigravity" in targets && p.type == CustomProviderType.GOOGLE_COMPAT) {
+                    setIfUnset("GEMINI_API_KEY", key)
+                }
+                if ("hermes" in targets) {
+                    setIfUnset("HERMES_API_KEY", key)
+                }
+                if ("kilo" in targets && p.type != CustomProviderType.ANTHROPIC_COMPAT) {
+                    setIfUnset("OPENAI_API_KEY", key)
+                    setIfUnset("OPENAI_BASE_URL", p.baseUrl)
+                }
+                if (("opencode" in targets || "codex" in targets || "freebuff" in targets || "omnirush" in targets || "hermes" in targets) &&
+                    p.type != CustomProviderType.ANTHROPIC_COMPAT &&
+                    p.type != CustomProviderType.GOOGLE_COMPAT
+                ) {
+                    setIfUnset("OPENAI_API_KEY", key)
+                    setIfUnset("OPENAI_BASE_URL", p.baseUrl)
+                }
+                if ("claude" in targets && p.type == CustomProviderType.ANTHROPIC_COMPAT) {
+                    setIfUnset("ANTHROPIC_API_KEY", key)
+                    setIfUnset("ANTHROPIC_BASE_URL", p.baseUrl)
+                }
+            }
+        }
+        return out
+    }
+
+    /**
      * Writes enabled custom providers into `~/.openagent_custom_providers.json` and merges custom
-     * `[model_providers.*]` entries for `codex` into `~/.codex/config.toml` when targeted.
+     * entries across all targeted CLIs: Codex, Claude Code, OpenCode, DeepSeek Harness, and Hermes.
      */
     @Synchronized
     fun syncAllToCliConfigs(context: Context) {
         val app = context.applicationContext
         val homeDir = runCatching { LocalEnvironmentManager.getHomeDir(app) }.getOrNull() ?: return
+        val resolved = list(app)
+            .filter { it.enabled && it.baseUrl.isNotBlank() }
+            .map { ResolvedCustomProvider(it, getApiKey(app, it).orEmpty().trim()) }
+        syncResolvedToHomeDir(homeDir, resolved)
+    }
+
+    @Synchronized
+    internal fun syncResolvedToHomeDir(homeDir: File, resolved: List<ResolvedCustomProvider>) {
         if (!homeDir.exists()) homeDir.mkdirs()
 
-        val active = list(app).filter { it.enabled && it.baseUrl.isNotBlank() }
         val manifest = buildJsonArray {
-            active.forEach { p ->
+            resolved.forEach { (p, _) ->
                 add(buildJsonObject {
                     put("id", p.id)
                     put("name", p.displayName)
@@ -335,45 +433,287 @@ object OpenagentCustomProviders {
                 })
             }
         }
-        File(homeDir, ".openagent_custom_providers.json").writeText(manifest.toString() + "\n")
+        File(homeDir, ".openagent_custom_providers.json").writeText(prettyJson.encodeToString(JsonArray.serializer(), manifest) + "\n")
 
-        // Sync Codex TOML entries cleanly for providers targeting `codex`, removing disabled/deleted ones
-        val codexProviders = active.filter { "codex" in it.targetClis }
-        val activeSectionIds = codexProviders.mapTo(HashSet()) {
-            "custom_${it.id.replace(Regex("[^a-zA-Z0-9_]"), "_")}"
-        }
+        syncCodexToml(homeDir, resolved.filter { "codex" in it.spec.targetClis })
+        syncOpenCodeConfigs(homeDir, resolved.filter { "opencode" in it.spec.targetClis })
+        syncClaudeConfigs(homeDir, resolved.filter { "claude" in it.spec.targetClis })
+        syncDshConfig(homeDir, resolved.filter { "deepseek" in it.spec.targetClis })
+        syncHermesEnv(homeDir, resolved.filter { "hermes" in it.spec.targetClis })
+    }
+
+    private fun cleanSlug(id: String): String =
+        id.replace(Regex("[^a-zA-Z0-9_]"), "_").trim('_').ifEmpty { "provider" }
+
+    private fun cleanDashSlug(id: String): String =
+        id.lowercase(Locale.US).replace(Regex("[^a-z0-9-]"), "-").trim('-').ifEmpty { "provider" }
+
+    private fun syncCodexToml(homeDir: File, providers: List<ResolvedCustomProvider>) {
+        val activeSectionIds = providers.mapTo(HashSet()) { "custom_${cleanSlug(it.spec.id)}" }
         val codexDir = File(homeDir, ".codex")
         val cfg = File(codexDir, "config.toml")
-        if (cfg.exists() || codexProviders.isNotEmpty()) {
-            codexDir.mkdirs()
-            var text = if (cfg.exists()) cfg.readText() else ""
-            // Strip any stale `[model_providers.custom_*]` sections no longer active
-            val anyCustomRegex = Regex("""(?:\r?\n)*\[model_providers\.(custom_[a-zA-Z0-9_]+)\][\s\S]*?(?=\n\[|\z)""")
-            text = anyCustomRegex.replace(text) { m ->
-                if (m.groupValues[1] in activeSectionIds) m.value else ""
-            }.trimStart('\n', '\r')
+        if (!cfg.exists() && providers.isEmpty()) return
 
-            codexProviders.forEach { p ->
-                val sectionId = "custom_${p.id.replace(Regex("[^a-zA-Z0-9_]"), "_")}"
-                val block = """
-                    [model_providers.$sectionId]
-                    name = "${p.displayName.replace("\"", "\\\"")}"
-                    base_url = "${p.baseUrl}"
-                    wire_api = "responses"
-                    env_key = "${p.vaultKeyName}"
-                """.trimIndent()
-                val header = "[model_providers.$sectionId]"
-                if (text.contains(header)) {
-                    val regex = Regex("""\[model_providers\.$sectionId\][\s\S]*?(?=\n\[|\z)""")
-                    text = regex.replace(text) { block }
-                } else {
-                    val sep = if (text.isNotEmpty() && !text.endsWith("\n")) "\n\n" else if (text.isNotEmpty()) "\n" else ""
-                    text = text + sep + block + "\n"
+        codexDir.mkdirs()
+        var text = if (cfg.exists()) cfg.readText() else ""
+        val anyCustomRegex = Regex("""(?:\r?\n)*\[model_providers\.(custom_[a-zA-Z0-9_]+)\][\s\S]*?(?=\n\[|\z)""")
+        text = anyCustomRegex.replace(text) { m ->
+            if (m.groupValues[1] in activeSectionIds) m.value else ""
+        }.trimStart('\n', '\r')
+
+        providers.forEach { (p, _) ->
+            val sectionId = "custom_${cleanSlug(p.id)}"
+            val block = buildString {
+                appendLine("[model_providers.$sectionId]")
+                appendLine("name = \"${p.displayName.replace("\"", "\\\"")}\"")
+                appendLine("base_url = \"${p.baseUrl}\"")
+                appendLine("wire_api = \"responses\"")
+                appendLine("env_key = \"${p.vaultKeyName}\"")
+                if (p.customHeaders.isNotEmpty()) {
+                    val hdrs = p.customHeaders.entries.joinToString(", ") { (k, v) ->
+                        "\"${k.replace("\"", "\\\"")}\" = \"${v.replace("\"", "\\\"")}\""
+                    }
+                    appendLine("http_headers = { $hdrs }")
+                }
+            }.trimEnd()
+            val header = "[model_providers.$sectionId]"
+            if (text.contains(header)) {
+                val regex = Regex("""\[model_providers\.$sectionId\][\s\S]*?(?=\n\[|\z)""")
+                text = regex.replace(text) { block }
+            } else {
+                val sep = if (text.isNotEmpty() && !text.endsWith("\n")) "\n\n" else if (text.isNotEmpty()) "\n" else ""
+                text = text + sep + block + "\n"
+            }
+        }
+        if (cfg.exists() || text.isNotBlank()) {
+            cfg.writeText(if (text.isEmpty() || text.endsWith("\n")) text else "$text\n")
+        }
+    }
+
+    private fun syncOpenCodeConfigs(homeDir: File, providers: List<ResolvedCustomProvider>) {
+        val bridgeFile = File(homeDir, ".antigem_bridge/opencode/custom_providers.json")
+        if (bridgeFile.exists() || providers.isNotEmpty()) {
+            val existingNonCustom = runCatching {
+                if (bridgeFile.exists()) {
+                    Json.parseToJsonElement(bridgeFile.readText()).jsonArray.filterNot { el ->
+                        (el as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull?.startsWith("custom_") == true
+                    }
+                } else emptyList()
+            }.getOrDefault(emptyList())
+
+            val merged = buildJsonArray {
+                existingNonCustom.forEach { add(it) }
+                providers.forEach { (p, key) ->
+                    val cid = "custom_${cleanSlug(p.id).lowercase(Locale.US)}".take(40)
+                    val kind = if (p.type == CustomProviderType.ANTHROPIC_COMPAT) "anthropic" else "openai"
+                    val modelName = p.modelId.ifBlank { p.type.label }
+                    add(buildJsonObject {
+                        put("id", cid)
+                        put("name", p.displayName.ifBlank { p.type.label })
+                        put("kind", kind)
+                        put("base_url", p.baseUrl)
+                        if (key.isNotBlank()) put("api_key", key)
+                        if (p.customHeaders.isNotEmpty()) {
+                            put("headers", buildJsonObject { p.customHeaders.forEach { (k, v) -> put(k, v) } })
+                        }
+                        put("models", buildJsonArray {
+                            add(buildJsonObject {
+                                put("id", modelName)
+                                put("name", modelName)
+                                put("context_length", p.contextLength)
+                                put("images", true)
+                            })
+                        })
+                    })
                 }
             }
-            if (cfg.exists() || text.isNotBlank()) {
-                cfg.writeText(if (text.isEmpty() || text.endsWith("\n")) text else "$text\n")
+            bridgeFile.parentFile?.mkdirs()
+            bridgeFile.writeText(prettyJson.encodeToString(JsonArray.serializer(), merged) + "\n")
+        }
+
+        val cliCfg = File(homeDir, ".config/opencode/opencode.json")
+        if (!cliCfg.exists() && providers.isEmpty()) return
+        val existingRoot = runCatching {
+            if (cliCfg.exists()) Json.parseToJsonElement(cliCfg.readText()).jsonObject else JsonObject(emptyMap())
+        }.getOrElse { JsonObject(emptyMap()) }
+        val existingProviders = (existingRoot["providers"] as? JsonObject) ?: JsonObject(emptyMap())
+        val mergedProviders = LinkedHashMap<String, JsonElement>()
+        existingProviders.forEach { (k, v) ->
+            if (!k.startsWith("custom_")) mergedProviders[k] = v
+        }
+        providers.forEach { (p, key) ->
+            val cid = "custom_${cleanSlug(p.id).lowercase(Locale.US)}".take(40)
+            val pkg = if (p.type == CustomProviderType.ANTHROPIC_COMPAT) {
+                "@opencode/ai/providers/anthropic-compatible"
+            } else {
+                "@opencode/ai/providers/openai-compatible"
             }
+            val modelName = p.modelId.ifBlank { p.type.label }
+            mergedProviders[cid] = buildJsonObject {
+                put("name", p.displayName.ifBlank { p.type.label })
+                put("package", pkg)
+                put("settings", buildJsonObject {
+                    put("baseURL", p.baseUrl.trimEnd('/'))
+                    put("apiKey", key.ifBlank { "none" })
+                })
+                put("models", buildJsonObject {
+                    put(modelName, buildJsonObject {
+                        put("name", modelName)
+                        put("limit", buildJsonObject { put("context", p.contextLength) })
+                    })
+                })
+                if (p.customHeaders.isNotEmpty()) {
+                    put("headers", buildJsonObject { p.customHeaders.forEach { (k, v) -> put(k, v) } })
+                }
+            }
+        }
+        val outRoot = buildJsonObject {
+            put("\$schema", existingRoot["\$schema"] ?: JsonPrimitive("https://opencode.ai/config.json"))
+            existingRoot.forEach { (k, v) ->
+                if (k != "\$schema" && k != "providers") put(k, v)
+            }
+            put("providers", JsonObject(mergedProviders))
+        }
+        cliCfg.parentFile?.mkdirs()
+        cliCfg.writeText(prettyJson.encodeToString(JsonObject.serializer(), outRoot) + "\n")
+    }
+
+    private fun syncClaudeConfigs(homeDir: File, providers: List<ResolvedCustomProvider>) {
+        val agyFile = File(homeDir, ".claude/agy_providers.json")
+        if (!agyFile.exists() && providers.isEmpty()) return
+        val existingRoot = runCatching {
+            if (agyFile.exists()) Json.parseToJsonElement(agyFile.readText()).jsonObject else JsonObject(emptyMap())
+        }.getOrElse { JsonObject(emptyMap()) }
+        val nonCustom = (existingRoot["providers"] as? JsonArray)?.filterNot { el ->
+            (el as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull?.startsWith("custom-") == true
+        }.orEmpty()
+        val mergedArr = buildJsonArray {
+            nonCustom.forEach { add(it) }
+            providers.forEach { (p, key) ->
+                val cid = "custom-${cleanDashSlug(p.id)}".take(40)
+                val modelName = p.modelId.ifBlank { "claude-sonnet-4-6" }
+                add(buildJsonObject {
+                    put("id", cid)
+                    put("name", p.displayName.ifBlank { p.type.label })
+                    put("base_url", p.baseUrl)
+                    if (key.isNotBlank()) put("api_key", key)
+                    put("auth_mode", if (p.type == CustomProviderType.ANTHROPIC_COMPAT) "x-api-key" else "bearer")
+                    if (p.customHeaders.isNotEmpty()) {
+                        put("headers", buildJsonObject { p.customHeaders.forEach { (k, v) -> put(k, v) } })
+                    }
+                    put("models", buildJsonArray {
+                        add(buildJsonObject {
+                            put("id", modelName)
+                            put("name", modelName)
+                            put("context_length", p.contextLength)
+                        })
+                    })
+                })
+            }
+        }
+        val outRoot = buildJsonObject {
+            put("providers", mergedArr)
+            existingRoot["sessions"]?.let { put("sessions", it) }
+        }
+        agyFile.parentFile?.mkdirs()
+        agyFile.writeText(prettyJson.encodeToString(JsonObject.serializer(), outRoot) + "\n")
+    }
+
+    private fun syncDshConfig(homeDir: File, providers: List<ResolvedCustomProvider>) {
+        val cfgFile = File(homeDir, ".local/share/dsh/config.json")
+        if (!cfgFile.exists() && providers.isEmpty()) return
+        val existingRoot = runCatching {
+            if (cfgFile.exists()) Json.parseToJsonElement(cfgFile.readText()).jsonObject else JsonObject(emptyMap())
+        }.getOrElse { JsonObject(emptyMap()) }
+
+        val nonCustomProviders = (existingRoot["custom_providers"] as? JsonArray)?.filterNot { el ->
+            (el as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull?.startsWith("c-") == true
+        }.orEmpty()
+        val mergedCustom = buildJsonArray {
+            nonCustomProviders.forEach { add(it) }
+            providers.forEach { (p, _) ->
+                val cid = "c-${cleanDashSlug(p.id)}".take(32)
+                val apiType = when (p.type) {
+                    CustomProviderType.ANTHROPIC_COMPAT -> "anthropic-messages"
+                    CustomProviderType.GOOGLE_COMPAT -> "google-generative-ai"
+                    else -> "openai-completions"
+                }
+                val modelName = p.modelId.ifBlank { p.type.label }
+                add(buildJsonObject {
+                    put("id", cid)
+                    put("name", p.displayName.ifBlank { p.type.label })
+                    put("base_url", p.baseUrl)
+                    put("api", apiType)
+                    put("default_context", p.contextLength)
+                    if (p.customHeaders.isNotEmpty()) {
+                        put("headers", buildJsonObject { p.customHeaders.forEach { (k, v) -> put(k, v) } })
+                    }
+                    put("models", buildJsonArray {
+                        add(buildJsonObject {
+                            put("id", modelName)
+                            put("name", modelName)
+                            put("context", p.contextLength)
+                        })
+                    })
+                })
+            }
+        }
+
+        val mergedKeys = LinkedHashMap<String, JsonElement>()
+        (existingRoot["keys"] as? JsonObject)?.forEach { (k, v) ->
+            if (!k.startsWith("ANTIGEM_DSH_KEY_C_")) mergedKeys[k] = v
+        }
+        providers.forEach { (p, key) ->
+            val cid = "c-${cleanDashSlug(p.id)}".take(32)
+            val envKey = "ANTIGEM_DSH_KEY_${cid.uppercase(Locale.US).replace('-', '_')}"
+            mergedKeys[envKey] = JsonPrimitive(key.ifBlank { "no-key" })
+        }
+
+        val outRoot = buildJsonObject {
+            put("provider", existingRoot["provider"] ?: JsonPrimitive("deepseek-official"))
+            put("model", existingRoot["model"] ?: JsonPrimitive(""))
+            existingRoot.forEach { (k, v) ->
+                if (k != "provider" && k != "model" && k != "custom_providers" && k != "keys") put(k, v)
+            }
+            if (mergedCustom.isNotEmpty()) put("custom_providers", mergedCustom)
+            if (mergedKeys.isNotEmpty()) put("keys", JsonObject(mergedKeys))
+        }
+        cfgFile.parentFile?.mkdirs()
+        cfgFile.writeText(prettyJson.encodeToString(JsonObject.serializer(), outRoot) + "\n")
+    }
+
+    private fun syncHermesEnv(homeDir: File, providers: List<ResolvedCustomProvider>) {
+        val envFile = File(homeDir, ".hermes/.env")
+        val markerStart = "# >>> Openagent Custom Providers >>>"
+        val markerEnd = "# <<< Openagent Custom Providers <<<"
+        if (!envFile.exists() && providers.isEmpty()) return
+
+        envFile.parentFile?.mkdirs()
+        val existing = if (envFile.exists()) envFile.readText() else ""
+        val blockRegex = Regex("""(?:\r?\n)*${Regex.escape(markerStart)}[\s\S]*?${Regex.escape(markerEnd)}(?:\r?\n)*""")
+        val stripped = blockRegex.replace(existing, "\n").trim()
+
+        val block = if (providers.isEmpty()) "" else buildString {
+            appendLine(markerStart)
+            providers.firstOrNull { it.apiKey.isNotBlank() }?.let { (p, key) ->
+                val clean = key.replace("'", "'\"'\"'")
+                appendLine("OPENAI_BASE_URL='${p.baseUrl}'")
+                appendLine("OPENAI_API_KEY='$clean'")
+                if (p.type == CustomProviderType.OPENROUTER) {
+                    appendLine("OPENROUTER_API_KEY='$clean'")
+                }
+            }
+            providers.forEach { (p, key) ->
+                if (key.isNotBlank()) {
+                    appendLine("${p.vaultKeyName}='${key.replace("'", "'\"'\"'")}'")
+                }
+            }
+            appendLine(markerEnd)
+        }
+
+        val combined = listOf(stripped, block.trimEnd()).filter { it.isNotBlank() }.joinToString("\n\n")
+        if (combined.isNotEmpty() || envFile.exists()) {
+            envFile.writeText(if (combined.isEmpty()) "" else "$combined\n")
         }
     }
 }

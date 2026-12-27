@@ -67,5 +67,61 @@ class OpenagentDesktopShimsTest {
             rc.split(OpenagentDesktopShims.BASHRC_MARKER_START).size - 1
         )
         assertFalse(File(root, "usr/etc/zshenv").exists())
+        val shimBin = File(home, ".openagent_quotas/bin")
+        assertTrue(File(shimBin, "openagent-provider").canExecute())
+        assertTrue(File(shimBin, "openagent-provider-sync.py").canExecute())
+        assertTrue(File(shimBin, "openagent-key").canExecute())
+    }
+
+    @Test
+    fun openagentProviderScriptExecutesEndToEndInTempHome() {
+        val root = tempFolder.newFolder("termux3")
+        val home = File(root, "home").apply { mkdirs() }
+        val shimBin = OpenagentDesktopShims.syncShims(home, null)
+
+        val providerScript = File(shimBin, "openagent-provider")
+        val keyScript = File(shimBin, "openagent-key")
+
+        // Verify valid POSIX shell syntax for all generated sh scripts
+        listOf(
+            "openagent-open", "xdg-open", "xclip", "notify-send", "openagent-edit",
+            "openagent-provider", "openagent-key"
+        ).forEach { name ->
+            val p = ProcessBuilder("sh", "-n", File(shimBin, name).absolutePath)
+                .redirectErrorStream(true)
+                .start()
+            val out = p.inputStream.bufferedReader().readText()
+            assertEquals("sh -n failed for $name: $out", 0, p.waitFor())
+        }
+
+        val addProc = ProcessBuilder(
+            "sh", providerScript.absolutePath,
+            "add", "Groq Fast", "https://api.groq.com/openai/v1/", "sk-groq-999", "llama-3.3-70b", "openai"
+        ).apply {
+            environment()["HOME"] = home.absolutePath
+            redirectErrorStream(true)
+        }.start()
+        val addOut = addProc.inputStream.bufferedReader().readText()
+        assertEquals("openagent-provider add failed: $addOut", 0, addProc.waitFor())
+
+        val keyProc = ProcessBuilder("sh", keyScript.absolutePath, "CUSTOM_EXTRA_TOKEN", "tok-abc")
+            .apply {
+                environment()["HOME"] = home.absolutePath
+                redirectErrorStream(true)
+            }.start()
+        val keyOut = keyProc.inputStream.bufferedReader().readText()
+        assertEquals("openagent-key failed: $keyOut", 0, keyProc.waitFor())
+
+        val envFile = File(home, ".openagent_quotas/terminal_custom_providers.env").readText()
+        assertTrue(envFile.contains("export CUSTOM_PROVIDER_groq_fast='sk-groq-999'"))
+        assertTrue(envFile.contains("export OPENAI_API_KEY='sk-groq-999'"))
+        assertTrue(envFile.contains("export CUSTOM_EXTRA_TOKEN='tok-abc'"))
+        assertTrue(File(home, ".codex/config.toml").readText().contains("[model_providers.custom_groq_fast]"))
+        assertTrue(File(home, ".hermes/.env").readText().contains("OPENAI_API_KEY='sk-groq-999'"))
+        if (ProcessBuilder("sh", "-c", "command -v python3 >/dev/null 2>&1").start().waitFor() == 0) {
+            assertTrue(File(home, ".config/opencode/opencode.json").readText().contains("custom_groq_fast"))
+            assertTrue(File(home, ".claude/agy_providers.json").readText().contains("custom-groq-fast"))
+            assertTrue(File(home, ".local/share/dsh/config.json").readText().contains("c-groq-fast"))
+        }
     }
 }

@@ -63,6 +63,9 @@ private val CLI_TARGETS = listOf(
     "codex" to "Codex",
     "claude" to "Claude Code",
     "deepseek" to "DeepSeek",
+    "kilo" to "Kilo Code",
+    "freebuff" to "Freebuff",
+    "omnirush" to "OmniRush",
     "antigravity" to "Antigravity",
     "hermes" to "Hermes"
 )
@@ -92,7 +95,7 @@ fun CustomProvidersScreen() {
                             type = CustomProviderType.OPENAI_COMPAT,
                             baseUrl = CustomProviderType.OPENAI_COMPAT.defaultBaseUrl,
                             modelId = "",
-                            targetClis = setOf("opencode", "codex")
+                            targetClis = OpenagentCustomProviders.DEFAULT_ALL_CLI_TARGETS
                         )
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -274,6 +277,14 @@ private fun CustomProviderEditorDialog(
                 )
                 Text(L.customProviders.targetClis, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val allSelected = OpenagentCustomProviders.DEFAULT_ALL_CLI_TARGETS.all { it in targetClis }
+                    FilterChip(
+                        selected = allSelected,
+                        onClick = {
+                            targetClis = if (allSelected) emptySet() else OpenagentCustomProviders.DEFAULT_ALL_CLI_TARGETS
+                        },
+                        label = { Text("All CLIs", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                    )
                     CLI_TARGETS.forEach { (id, label) ->
                         val selected = id in targetClis
                         FilterChip(

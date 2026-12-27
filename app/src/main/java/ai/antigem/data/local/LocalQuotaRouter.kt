@@ -54,7 +54,8 @@ class LocalQuotaRouterEngine(
         val apiKey: String,
         val defaultModelOverride: String? = null,
         val authHeader: String = "Authorization",
-        val authPrefix: String = "Bearer "
+        val authPrefix: String = "Bearer ",
+        val customHeaders: Map<String, String> = emptyMap()
     )
 
     data class Status(
@@ -171,6 +172,9 @@ class LocalQuotaRouterEngine(
                     if (target.authHeader.equals("x-api-key", ignoreCase = true) && !req.headers.containsKey("anthropic-version")) {
                         builder.header("anthropic-version", "2023-06-01")
                     }
+                }
+                target.customHeaders.forEach { (k, v) ->
+                    if (k.isNotBlank()) builder.header(k.trim(), v)
                 }
                 val contentType = req.headers["content-type"] ?: "application/json"
                 when (req.method) {
@@ -480,6 +484,33 @@ object LocalQuotaRouter {
                 )
             }
         }
+
+        // Tier 1.5: Enabled User Custom Providers (matching targeted CLI or all when un-hinted)
+        val normalizedHint = cliHint?.lowercase(Locale.US)
+        OpenagentCustomProviders.list(app)
+            .filter { spec ->
+                spec.enabled && spec.baseUrl.isNotBlank() &&
+                    (normalizedHint == null || normalizedHint in spec.targetClis)
+            }
+            .forEach { spec ->
+                val key = OpenagentCustomProviders.getApiKey(app, spec).orEmpty().trim()
+                val isLoopback = spec.baseUrl.contains("127.0.0.1") || spec.baseUrl.contains("localhost")
+                if (key.isNotEmpty() || isLoopback) {
+                    val isAnthropic = spec.type == CustomProviderType.ANTHROPIC_COMPAT
+                    targets.add(
+                        LocalQuotaRouterEngine.UpstreamTarget(
+                            id = "custom_${spec.id}",
+                            displayName = spec.displayName.ifBlank { spec.type.label },
+                            baseUrl = spec.baseUrl,
+                            apiKey = key,
+                            defaultModelOverride = spec.modelId.takeIf { it.isNotBlank() },
+                            authHeader = if (isAnthropic) "x-api-key" else "Authorization",
+                            authPrefix = if (isAnthropic) "" else "Bearer ",
+                            customHeaders = spec.customHeaders
+                        )
+                    )
+                }
+            }
 
         // Tier 2: Kilo Code Gateway (kilo-auto/free)
         OpenagentKeyVault.getKey(app, "KILOCODE_API_KEY")?.let { kiloKey ->

@@ -780,7 +780,11 @@ object OpenagentFreeQuotaRouter {
         val homeDir = LocalEnvironmentManager.getHomeDir(app)
         val shimBin = File(homeDir, ".openagent_quotas/bin")
         val out = LinkedHashMap<String, String>()
-        OpenagentKeyVault.exportEnvMap(app).forEach { (k, v) -> out[k] = v }
+        val vaultKeys = OpenagentKeyVault.exportEnvMap(app)
+        out.putAll(vaultKeys)
+        OpenagentCustomProviders.exportEnvMap(app, vaultKeys).forEach { (k, v) ->
+            out.putIfAbsent(k, v)
+        }
         out["LOCAL_QUOTA_ROUTER_URL"] = LocalQuotaRouter.baseUrl
         out["OPENCODE_ZEN_BASE_URL"] = OpenagentFreeCliCatalog.OPENCODE_ZEN_BASE_URL
         out["BROWSER"] = File(shimBin, "openagent-open").absolutePath
@@ -818,6 +822,11 @@ object OpenagentFreeQuotaRouter {
         val dir = File(homeDir, ".openagent_quotas").apply { mkdirs() }
         val shimBin = File(dir, "bin").absolutePath
         val routerUrl = LocalQuotaRouter.baseUrl
+        val vaultKeys = OpenagentKeyVault.exportEnvMap(context)
+        val allEnv = LinkedHashMap<String, String>(vaultKeys)
+        OpenagentCustomProviders.exportEnvMap(context, vaultKeys).forEach { (k, v) ->
+            allEnv.putIfAbsent(k, v)
+        }
         val sharedEnv = buildString {
             append("# Managed by Openagent (Keystore-backed, zero reverse-proxy spoofing)\n")
             append("export PATH='$shimBin':\"${'$'}HOME/.local/bin\":\"${'$'}HOME/.opencode/bin\":\"${'$'}PATH\"\n")
@@ -826,13 +835,16 @@ object OpenagentFreeQuotaRouter {
             append("export VISUAL=\"${'$'}{VISUAL:-${'$'}EDITOR}\"\n")
             append("export COLORTERM=\"${'$'}{COLORTERM:-truecolor}\"\n")
             append("export PAGER=\"${'$'}{PAGER:-less -R}\"\n")
-            append("LOCAL_QUOTA_ROUTER_URL='$routerUrl'\n")
-            append("OPENCODE_ZEN_BASE_URL='${OpenagentFreeCliCatalog.OPENCODE_ZEN_BASE_URL}'\n")
-            append("KILO_GATEWAY_URL='${OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL}'\n")
-            OpenagentKeyVault.exportEnvMap(context).forEach { (k, v) ->
+            append("export LOCAL_QUOTA_ROUTER_URL='$routerUrl'\n")
+            append("export OPENCODE_ZEN_BASE_URL='${OpenagentFreeCliCatalog.OPENCODE_ZEN_BASE_URL}'\n")
+            append("export KILO_GATEWAY_URL='${OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL}'\n")
+            allEnv.forEach { (k, v) ->
                 val clean = v.replace("'", "'\"'\"'")
                 append("export $k='$clean'\n")
             }
+            append("if [ -f \"${'$'}HOME/.openagent_quotas/terminal_custom_providers.env\" ]; then\n")
+            append("    . \"${'$'}HOME/.openagent_quotas/terminal_custom_providers.env\"\n")
+            append("fi\n")
         }
         File(dir, "router.env").writeText(sharedEnv)
     }
@@ -843,7 +855,9 @@ object OpenagentFreeQuotaRouter {
         var text = if (configFile.exists()) configFile.readText() else ""
         val blocks = mutableListOf<Pair<String, String>>()
 
-        if (OpenagentKeyVault.exportEnvMap(context).isNotEmpty()) {
+        val hasAnyCreds = OpenagentKeyVault.exportEnvMap(context).isNotEmpty() ||
+            OpenagentCustomProviders.list(context).any { it.enabled && it.baseUrl.isNotBlank() }
+        if (hasAnyCreds) {
             blocks.add(
                 "openagent_router" to """
                     [model_providers.openagent_router]
@@ -902,6 +916,11 @@ object OpenagentFreeQuotaRouter {
         val env = root.optJSONObject("env") ?: JSONObject()
         val kiloKey = OpenagentKeyVault.getKey(context, "KILOCODE_API_KEY")
         val directAnthropic = OpenagentKeyVault.getKey(context, "ANTHROPIC_API_KEY")
+        val customAnthropic = OpenagentCustomProviders.list(context).firstOrNull { spec ->
+            spec.enabled && "claude" in spec.targetClis &&
+                spec.type == CustomProviderType.ANTHROPIC_COMPAT &&
+                !OpenagentCustomProviders.getApiKey(context, spec).isNullOrBlank()
+        }
         val routeViaGateway = isClaudeFreeRoutingEnabled(context) &&
             directAnthropic == null &&
             !kiloKey.isNullOrBlank()
@@ -909,10 +928,23 @@ object OpenagentFreeQuotaRouter {
         if (routeViaGateway) {
             env.put("ANTHROPIC_BASE_URL", OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL)
             env.put("ANTHROPIC_AUTH_TOKEN", kiloKey)
-        } else if (env.optString("ANTHROPIC_BASE_URL") == OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL) {
-            env.remove("ANTHROPIC_BASE_URL")
-            if (directAnthropic == null && env.optString("ANTHROPIC_AUTH_TOKEN") == kiloKey) {
-                env.remove("ANTHROPIC_AUTH_TOKEN")
+            env.remove("_openagent_custom_managed")
+        } else if (directAnthropic == null && customAnthropic != null) {
+            val customKey = OpenagentCustomProviders.getApiKey(context, customAnthropic).orEmpty().trim()
+            env.put("ANTHROPIC_BASE_URL", customAnthropic.baseUrl.trimEnd('/'))
+            env.put("ANTHROPIC_API_KEY", customKey)
+            env.put("_openagent_custom_managed", true)
+        } else {
+            if (env.optString("ANTHROPIC_BASE_URL") == OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL) {
+                env.remove("ANTHROPIC_BASE_URL")
+                if (directAnthropic == null && env.optString("ANTHROPIC_AUTH_TOKEN") == kiloKey) {
+                    env.remove("ANTHROPIC_AUTH_TOKEN")
+                }
+            }
+            if (env.optBoolean("_openagent_custom_managed", false)) {
+                env.remove("ANTHROPIC_BASE_URL")
+                env.remove("ANTHROPIC_API_KEY")
+                env.remove("_openagent_custom_managed")
             }
         }
 
