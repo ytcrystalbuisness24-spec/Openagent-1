@@ -110,7 +110,7 @@ class OpenagentSmokeTest {
         composeRule.setContent {
             MaterialTheme {
                 OpenagentWorkingLoopIndicator(active = true, statusText = "Openagent Working")
-                OpenagentBannerAd()
+                OpenagentBannerAd(renderLiveAdView = false)
             }
         }
         composeRule.onNodeWithText("Openagent Working").assertIsDisplayed()

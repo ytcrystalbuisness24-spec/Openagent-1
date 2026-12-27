@@ -120,24 +120,36 @@ object OpenagentConsentManager {
             return
         }
         val params = ConsentRequestParameters.Builder().build()
-        info.requestConsentInfoUpdate(
-            activity,
-            params,
-            {
-                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
+        runCatching {
+            info.requestConsentInfoUpdate(
+                activity,
+                params,
+                {
+                    if (activity.isFinishing || activity.isDestroyed) {
+                        completeInit(activity, canShow = false, privacyOpt = false)
+                        return@requestConsentInfoUpdate
+                    }
+                    runCatching {
+                        UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
+                            val canShow = runCatching { info.canRequestAds() }.getOrDefault(true)
+                            val priv = runCatching {
+                                info.privacyOptionsRequirementStatus ==
+                                    com.google.android.ump.ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+                            }.getOrDefault(false)
+                            completeInit(activity, canShow, priv)
+                        }
+                    }.onFailure {
+                        completeInit(activity, canShow = runCatching { info.canRequestAds() }.getOrDefault(true), privacyOpt = false)
+                    }
+                },
+                {
                     val canShow = runCatching { info.canRequestAds() }.getOrDefault(true)
-                    val priv = runCatching {
-                        info.privacyOptionsRequirementStatus ==
-                            com.google.android.ump.ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
-                    }.getOrDefault(false)
-                    completeInit(activity, canShow, priv)
+                    completeInit(activity, canShow, privacyOpt = false)
                 }
-            },
-            {
-                val canShow = runCatching { info.canRequestAds() }.getOrDefault(true)
-                completeInit(activity, canShow, privacyOpt = false)
-            }
-        )
+            )
+        }.onFailure {
+            completeInit(activity, canShow = false, privacyOpt = false)
+        }
     }
 
     private fun completeInit(activity: Activity, canShow: Boolean, privacyOpt: Boolean) {
@@ -192,14 +204,18 @@ object OpenagentConsentManager {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun OpenagentBannerAd(modifier: Modifier = Modifier) {
+fun OpenagentBannerAd(
+    modifier: Modifier = Modifier,
+    renderLiveAdView: Boolean = true
+) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() } ?: return
     val imeVisible = WindowInsets.isImeVisible
     var canShow by remember(activity) { mutableStateOf(OpenagentConsentManager.canRequestAds()) }
     var privacyReq by remember(activity) { mutableStateOf(OpenagentConsentManager.isPrivacyOptionsRequired()) }
 
-    LaunchedEffect(activity) {
+    LaunchedEffect(activity, renderLiveAdView) {
+        if (!renderLiveAdView || activity.isFinishing || activity.isDestroyed) return@LaunchedEffect
         OpenagentConsentManager.prepare(activity) { ok ->
             canShow = ok
             privacyReq = OpenagentConsentManager.isPrivacyOptionsRequired()
@@ -215,45 +231,59 @@ fun OpenagentBannerAd(modifier: Modifier = Modifier) {
         color = Color.Transparent
     ) {
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (canShow) {
+            if (canShow && renderLiveAdView && !activity.isFinishing && !activity.isDestroyed) {
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val widthDp = maxWidth.value.toInt().coerceIn(280, 720)
                     val adSize = remember(activity, widthDp) {
-                        AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp)
+                        runCatching {
+                            AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp)
+                        }.getOrNull()
                     }
                     val adView = remember(activity, adSize) {
-                        AdView(activity).apply {
-                            adUnitId = BuildConfig.ADMOB_BANNER_UNIT_ID
-                            setAdSize(adSize)
-                            layoutParams = ViewGroup.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT
-                            )
-                        }
+                        if (adSize == null) null else runCatching {
+                            AdView(activity).apply {
+                                adUnitId = BuildConfig.ADMOB_BANNER_UNIT_ID
+                                setAdSize(adSize)
+                                layoutParams = ViewGroup.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT
+                                )
+                            }
+                        }.getOrNull()
                     }
-                    DisposableEffect(adView) {
-                        onDispose { adView.destroy() }
-                    }
-                    androidx.compose.ui.viewinterop.AndroidView(
-                        factory = { adView },
-                        update = { view ->
-                            if (imeVisible) {
-                                view.visibility = View.GONE
-                                view.pause()
-                            } else {
-                                view.visibility = View.VISIBLE
-                                view.resume()
-                                if (view.tag != "loaded") {
-                                    view.tag = "loaded"
-                                    view.loadAd(AdRequest.Builder().build())
+                    if (adSize != null && adView != null) {
+                        DisposableEffect(adView) {
+                            onDispose {
+                                runCatching {
+                                    adView.pause()
+                                    adView.removeAllViews()
+                                    adView.destroy()
                                 }
                             }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(if (imeVisible) 0.dp else adSize.height.dp)
-                            .alpha(if (imeVisible) 0f else 1f)
-                    )
+                        }
+                        androidx.compose.ui.viewinterop.AndroidView(
+                            factory = { adView },
+                            update = { view ->
+                                runCatching {
+                                    if (imeVisible) {
+                                        view.visibility = View.GONE
+                                        view.pause()
+                                    } else {
+                                        view.visibility = View.VISIBLE
+                                        view.resume()
+                                        if (view.tag != "loaded" && !activity.isFinishing && !activity.isDestroyed) {
+                                            view.tag = "loaded"
+                                            view.loadAd(AdRequest.Builder().build())
+                                        }
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(if (imeVisible) 0.dp else adSize.height.dp)
+                                .alpha(if (imeVisible) 0f else 1f)
+                        )
+                    }
                 }
             }
             if (privacyReq && !imeVisible) {
