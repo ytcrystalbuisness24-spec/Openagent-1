@@ -20,6 +20,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +52,13 @@ class ModelPickerDropdownTest {
         val current = choices[if (count == 100) 70 else count - 2]
         val picks = mutableListOf<String>()
         compose.setContent {
+            val view = LocalView.current
+            LaunchedEffect(view) {
+                (view.context as? android.app.Activity)?.window?.let {
+                    WindowCompat.setDecorFitsSystemWindows(it, false)
+                    it.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+                }
+            }
             MaterialTheme {
                 ChatWindow(true, true, "choices", AgentKind.CODEX) {
                     var open by remember { mutableStateOf(false) }

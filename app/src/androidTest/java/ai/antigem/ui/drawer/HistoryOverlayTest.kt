@@ -66,6 +66,7 @@ class HistoryOverlayTest {
             LaunchedEffect(view) {
                 (view.context as? android.app.Activity)?.window?.let {
                     WindowCompat.setDecorFitsSystemWindows(it, false)
+                    it.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
                 }
             }
             MaterialTheme {
@@ -120,6 +121,7 @@ class HistoryOverlayTest {
             LaunchedEffect(view) {
                 (view.context as? android.app.Activity)?.window?.let {
                     WindowCompat.setDecorFitsSystemWindows(it, false)
+                    it.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
                 }
             }
             MaterialTheme {
@@ -270,6 +272,7 @@ class HistoryOverlayTest {
             LaunchedEffect(view) {
                 (view.context as? android.app.Activity)?.window?.let {
                     WindowCompat.setDecorFitsSystemWindows(it, false)
+                    it.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
                 }
             }
             MaterialTheme {
@@ -316,6 +319,7 @@ class HistoryOverlayTest {
             LaunchedEffect(view) {
                 (view.context as? android.app.Activity)?.window?.let {
                     WindowCompat.setDecorFitsSystemWindows(it, false)
+                    it.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
                 }
             }
             MaterialTheme {
@@ -354,6 +358,7 @@ class HistoryOverlayTest {
             LaunchedEffect(view) {
                 (view.context as? android.app.Activity)?.window?.let {
                     WindowCompat.setDecorFitsSystemWindows(it, false)
+                    it.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
                 }
             }
             MaterialTheme {
@@ -379,6 +384,7 @@ class HistoryOverlayTest {
             LaunchedEffect(view) {
                 (view.context as? android.app.Activity)?.window?.let {
                     WindowCompat.setDecorFitsSystemWindows(it, false)
+                    it.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
                 }
             }
             MaterialTheme {
