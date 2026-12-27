@@ -307,7 +307,21 @@ internal fun ChatHistoryDrawer(
                             state.list.firstVisibleItemIndex != saved.first ||
                             state.list.firstVisibleItemScrollOffset != saved.second
                         ) {
-                            state.list.scrollToItem(saved.first, saved.second)
+                            // Post past the current Choreographer frame so LazyLayout finishes node attach/detach first.
+                            kotlinx.coroutines.delay(1)
+                            if (pane.open &&
+                                !pane.drawer.isAnimationRunning &&
+                                !latestListDragged &&
+                                !latestSearching &&
+                                latestOptions == guardOptions &&
+                                latestCurrentKey == state.lastTarget &&
+                                state.jump == 0 &&
+                                (state.list.isScrollInProgress ||
+                                    state.list.firstVisibleItemIndex != saved.first ||
+                                    state.list.firstVisibleItemScrollOffset != saved.second)
+                            ) {
+                                state.list.scrollToItem(saved.first, saved.second)
+                            }
                         }
                     }
                 }
