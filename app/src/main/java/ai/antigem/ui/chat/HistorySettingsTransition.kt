@@ -51,7 +51,10 @@ internal fun historySettingsSlide(open: Boolean): HistorySettingsSlide? {
     val closed by remember { derivedStateOf { progress.value == 0f && !progress.isRunning } }
     val covered by remember { derivedStateOf { progress.value == 1f && !progress.isRunning } }
     LaunchedEffect(open) {
-        progress.animateTo(if (open) 1f else 0f, settingsMotion())
+        val target = if (open) 1f else 0f
+        if (progress.value != target || progress.isRunning) {
+            progress.animateTo(target, settingsMotion())
+        }
     }
     if (!open && closed) return null
     return HistorySettingsSlide(progress.asState(), direction, open && covered)

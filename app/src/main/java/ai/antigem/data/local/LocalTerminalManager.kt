@@ -328,12 +328,21 @@ class LocalPtySession(
                     arrayOf(processName)
                 }
 
+                val wxBlocked = TermuxExecutionPolicy.isAppDataExecutionBlocked(context)
+                val effectiveShell = if (wxBlocked) "/system/bin/sh" else shellBinary
+                val effectiveUseGlobals = !wxBlocked && useGlobals
+                val effectiveArgs = if (wxBlocked) {
+                    val notice = TermuxExecutionPolicy.blockedMessage(context).replace("'", "'\"'\"'")
+                    if (initialCommand.isNullOrBlank()) arrayOf("sh", "-c", "printf '%s\\n\\n' '$notice'; exec /system/bin/sh")
+                    else arrayOf("sh", "-c", "printf '%s\\n' '$notice'; exit 126")
+                } else shellArgs
+
                 // Resolve values in the child, off the UI thread. Keep login argv and the PTY intact.
                 val launcher = File(bin, "agy_ide_bridge")
                 terminalSession = TerminalSession(
-                    if (useGlobals) launcher.absolutePath else shellBinary,
+                    if (effectiveUseGlobals) launcher.absolutePath else effectiveShell,
                     cwd,
-                    if (useGlobals) arrayOf(launcher.name, "env-shell", shellBinary, *shellArgs) else shellArgs,
+                    if (effectiveUseGlobals) arrayOf(launcher.name, "env-shell", effectiveShell, *effectiveArgs) else effectiveArgs,
                     envList,
                     LocalTerminalManager.currentBufferSize,
                     this

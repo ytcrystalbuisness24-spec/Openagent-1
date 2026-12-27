@@ -4,7 +4,7 @@ package ai.antigem.ui.components
 
 import ai.antigem.domain.model.AgentKind
 import ai.antigem.i18n.L
-import ai.antigem.ui.navigation.LocalWindowNavigation
+import ai.antigem.ui.navigation.LocalOptionalWindowNavigation
 import ai.antigem.ui.settings.settingsSection
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
@@ -108,7 +108,7 @@ internal fun AgentControlMenu(
     content: @Composable AgentMenuScope.() -> Unit
 ) {
     val choices = LocalComposerChoices.current ?: return
-    val navigation = LocalWindowNavigation.current
+    val navigation = LocalOptionalWindowNavigation.current
     val button = ControlsButtonState(agent, indicator, status)
     SideEffect { choices.controlsButton = button }
     DisposableEffect(choices) {
@@ -173,8 +173,10 @@ internal fun AgentControlMenu(
                 }
             ) { choices.prompts.openList(fromCounter = false) }
         }
-        menu.Action(L.common.settings, Icons.Outlined.Settings) {
-            navigation.settings(agent.settingsSection)
+        if (navigation != null) {
+            menu.Action(L.common.settings, Icons.Outlined.Settings) {
+                navigation.settings(agent.settingsSection)
+            }
         }
     }
 }

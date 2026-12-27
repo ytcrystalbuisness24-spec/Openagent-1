@@ -8,7 +8,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import ai.antigem.BuildConfig
 import ai.antigem.MainActivity
+import ai.antigem.data.local.TermuxExecutionPolicy
+import kotlinx.coroutines.runBlocking
+import android.os.Build
 import ai.antigem.data.local.CustomProviderSpec
 import ai.antigem.data.local.CustomProviderType
 import ai.antigem.data.local.LocalEnvironmentManager
@@ -109,5 +113,24 @@ class OpenagentSmokeTest {
             }
         }
         composeRule.onNodeWithText("Openagent · Hypron Technologies").assertIsDisplayed()
+    }
+
+    @Test
+    fun targetSdkAndWxPolicyMatchDistributionFlavor() = runBlocking {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val targetSdk = ctx.applicationInfo.targetSdkVersion
+        if (BuildConfig.IS_PLAY_FLAVOR) {
+            assertEquals(36, targetSdk)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                assertTrue(TermuxExecutionPolicy.isAppDataExecutionBlocked(ctx))
+                val logs = mutableListOf<String>()
+                val res = LocalEnvironmentManager.executeCommandLive(ctx, "echo ok") { logs.add(it) }
+                assertEquals(126, res.exitCode)
+                assertTrue(res.output.contains("W^X"))
+            }
+        } else {
+            assertEquals(28, targetSdk)
+            assertFalse(TermuxExecutionPolicy.isAppDataExecutionBlocked(ctx))
+        }
     }
 }

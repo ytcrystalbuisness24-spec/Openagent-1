@@ -8,6 +8,7 @@ import ai.antigem.domain.model.ChatMessage
 import ai.antigem.domain.model.MessageRole
 import ai.antigem.domain.model.ThinkingPreference
 import ai.antigem.i18n.L
+import ai.antigem.theme.GeminiTheme
 import ai.antigem.ui.chat.ChatFeedItem
 import ai.antigem.ui.chat.ChatFrame
 import ai.antigem.ui.chat.PromptNavigator
@@ -79,7 +80,7 @@ class ComposerOverlayTest {
         var fresh by mutableStateOf(false)
         var open by mutableStateOf(false)
         compose.setContent {
-            MaterialTheme {
+            GeminiTheme {
                 ChatWindow(true, false, "picker", AgentKind.CODEX) {
                     val draft = rememberTextFieldState("/")
                     ChatFrame(
@@ -128,7 +129,7 @@ class ComposerOverlayTest {
         var open by mutableStateOf(false)
         var footer by mutableStateOf(144.dp)
         compose.setContent {
-            MaterialTheme {
+            GeminiTheme {
                 ChatWindow(true, false, "slash", AgentKind.CODEX) {
                     ChatFrame(
                         expanded = false,

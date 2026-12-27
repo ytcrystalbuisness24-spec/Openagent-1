@@ -42,6 +42,19 @@ class ChatMenuTest {
         if (expectAbove) assertTrue(above)
     }
 
+    private fun SemanticsNodeInteraction.scrollIfNeeded(): SemanticsNodeInteraction {
+        var node = fetchSemanticsNode().parent
+        while (node != null) {
+            if (androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex in node.config ||
+                androidx.compose.ui.semantics.SemanticsActions.ScrollBy in node.config
+            ) {
+                return performScrollTo()
+            }
+            node = node.parent
+        }
+        return this
+    }
+
     @Test
     fun singleShortcutReceivesOneTapAndReleasesTheOverlay() {
         var taps = 0
@@ -166,7 +179,7 @@ class ChatMenuTest {
                 compose.onAllNodesWithText("Green").fetchSemanticsNodes().isEmpty() &&
                 compose.onAllNodesWithText("Red").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Red").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Red").scrollIfNeeded().assertIsDisplayed()
         compose.onNodeWithText("Blue").assertDoesNotExist()
         compose.onNodeWithText("Green").assertDoesNotExist()
         compose.runOnIdle { assertFalse(opened) }
@@ -193,12 +206,12 @@ class ChatMenuTest {
             }
         }
         compose.waitUntil(5_000) { compose.onAllNodesWithText(chat.title).fetchSemanticsNodes().isNotEmpty() }
-        val trigger = compose.onNodeWithText(chat.title).performScrollTo().assertIsDisplayed()
+        val trigger = compose.onNodeWithText(chat.title).scrollIfNeeded().assertIsDisplayed()
         val row = trigger.fetchSemanticsNode().boundsInRoot
         trigger.performTouchInput { longClick() }
         assertMenuBesideRow(row)
         compose.onNodeWithText(L.drawer.chatHistoryDrawer.deleteConversation2)
-            .performScrollTo().assertIsDisplayed().performTouchInput { click() }
+            .scrollIfNeeded().assertIsDisplayed().performTouchInput { click() }
         compose.onNodeWithText(L.drawer.chatHistoryDrawer.deleteConversation).assertIsDisplayed()
         compose.onNodeWithText(L.common.cancel).performTouchInput { click() }
         compose.onNodeWithText(chat.title).assertIsDisplayed()

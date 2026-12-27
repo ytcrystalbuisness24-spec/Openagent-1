@@ -125,6 +125,21 @@ android {
         resValue("string", "google_web_client_id", googleWebClientId)
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("direct") {
+            dimension = "distribution"
+            isDefault = true
+            targetSdk = 28
+            buildConfigField("boolean", "IS_PLAY_FLAVOR", "false")
+        }
+        create("play") {
+            dimension = "distribution"
+            targetSdk = 36
+            buildConfigField("boolean", "IS_PLAY_FLAVOR", "true")
+        }
+    }
+
     // the glibc runtime of this build's CPU (assets/glibc-min-<abi>.tar.xz)
     sourceSets.getByName("main").assets.srcDir("src/abi/$targetAbi/assets")
 
@@ -460,7 +475,9 @@ val checkNetcapPin = tasks.register("checkNetcapPin") {
   doFirst { if (missing) throw GradleException(message) }
 }
 tasks.configureEach {
-  if ((name == "preReleaseBuild" && !bundlesNetcap("release")) || (name == "preDebugBuild" && !bundlesNetcap("debug"))) {
+  val releaseNetcap = name.startsWith("pre") && name.endsWith("ReleaseBuild") && !bundlesNetcap("release")
+  val debugNetcap = name.startsWith("pre") && name.endsWith("DebugBuild") && !bundlesNetcap("debug")
+  if (releaseNetcap || debugNetcap) {
     dependsOn(checkNetcapPin)
   }
 }

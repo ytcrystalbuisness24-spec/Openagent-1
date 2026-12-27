@@ -17,6 +17,7 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import ai.antigem.SafeComponentActivity
 import ai.antigem.ui.components.registerFilePickerLauncher
+import androidx.core.content.ContextCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -458,7 +459,12 @@ open class MiniAppActivity : SafeComponentActivity(), MiniAppHost {
             override fun onLost(network: android.net.Network) = runOnUiThread { emitNetwork() }
             override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) = runOnUiThread { emitNetwork() }
         }.also { runCatching { cm.registerDefaultNetworkCallback(it) } }
-        registerReceiver(batteryReceiver, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        ContextCompat.registerReceiver(
+            this,
+            batteryReceiver,
+            android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
     }
 
     override fun onStop() {

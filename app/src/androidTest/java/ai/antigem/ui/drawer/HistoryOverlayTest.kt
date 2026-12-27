@@ -27,6 +27,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
@@ -60,6 +62,12 @@ class HistoryOverlayTest {
         var open by mutableStateOf(false)
         var cardVisible by mutableStateOf(true)
         compose.setContent {
+            val view = LocalView.current
+            LaunchedEffect(view) {
+                (view.context as? android.app.Activity)?.window?.let {
+                    WindowCompat.setDecorFitsSystemWindows(it, false)
+                }
+            }
             MaterialTheme {
                 Box(Modifier.fillMaxSize()) {
                     pane = rememberHistoryPaneState()
@@ -108,6 +116,12 @@ class HistoryOverlayTest {
         lateinit var pane: HistoryPaneState
         var chats by mutableStateOf(List(1_000) { Conversation(id = "c$it", title = "Station $it", updatedAt = 2000L - it) })
         compose.setContent {
+            val view = LocalView.current
+            LaunchedEffect(view) {
+                (view.context as? android.app.Activity)?.window?.let {
+                    WindowCompat.setDecorFitsSystemWindows(it, false)
+                }
+            }
             MaterialTheme {
                 pane = rememberHistoryPaneState()
                 HistoryPane(pane, active = true, gesturesEnabled = true, history = {
@@ -128,6 +142,7 @@ class HistoryOverlayTest {
             assertSame(initial, pane.history.snapshot)
             pane.history.list.requestScrollToItem(250, 13)
         }
+        compose.waitForIdle()
         compose.onRoot().performTouchInput { swipeLeft() }
         compose.runOnIdle {
             assertTrue(pane.drawer.isClosed)
@@ -235,6 +250,12 @@ class HistoryOverlayTest {
         lateinit var pane: HistoryPaneState
         val chats = List(80) { Conversation(id = "train-$it", title = "Station $it") }
         compose.setContent {
+            val view = LocalView.current
+            LaunchedEffect(view) {
+                (view.context as? android.app.Activity)?.window?.let {
+                    WindowCompat.setDecorFitsSystemWindows(it, false)
+                }
+            }
             MaterialTheme {
                 pane = rememberHistoryPaneState()
                 HistoryPane(pane, active = true, gesturesEnabled = true, history = {
@@ -275,6 +296,12 @@ class HistoryOverlayTest {
         lateinit var pane: HistoryPaneState
         val chats = listOf(Conversation(id = "sample", title = "Example chat"))
         compose.setContent {
+            val view = LocalView.current
+            LaunchedEffect(view) {
+                (view.context as? android.app.Activity)?.window?.let {
+                    WindowCompat.setDecorFitsSystemWindows(it, false)
+                }
+            }
             MaterialTheme {
                 pane = rememberHistoryPaneState()
                 HistoryPane(pane, active = true, gesturesEnabled = true, history = {
@@ -307,6 +334,12 @@ class HistoryOverlayTest {
     @Test fun materialSwipesOpenAndCloseHistory() {
         lateinit var pane: HistoryPaneState
         compose.setContent {
+            val view = LocalView.current
+            LaunchedEffect(view) {
+                (view.context as? android.app.Activity)?.window?.let {
+                    WindowCompat.setDecorFitsSystemWindows(it, false)
+                }
+            }
             MaterialTheme {
                 pane = rememberHistoryPaneState()
                 HistoryPane(pane, active = true, gesturesEnabled = true, history = {}) {}
@@ -326,6 +359,12 @@ class HistoryOverlayTest {
         lateinit var chat: Pair<Offset, IntSize>
         lateinit var history: Pair<Offset, IntSize>
         compose.setContent {
+            val view = LocalView.current
+            LaunchedEffect(view) {
+                (view.context as? android.app.Activity)?.window?.let {
+                    WindowCompat.setDecorFitsSystemWindows(it, false)
+                }
+            }
             MaterialTheme {
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
                     pane = rememberHistoryPaneState()

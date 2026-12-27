@@ -3,8 +3,11 @@ package ai.antigem.data.adb
 import android.app.Notification
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import androidx.core.app.RemoteInput
+import androidx.core.app.ServiceCompat
 import androidx.core.content.IntentCompat
 
 /**
@@ -24,7 +27,12 @@ class AdbPairingService : Service() {
             val notification = IntentCompat.getParcelableExtra(intent, EXTRA_NOTIFICATION, Notification::class.java)
                 ?: AdbConnectManager.pairingNotification(this, id)
             try {
-                startForeground(AdbConnectManager.PAIRING_NOTIFICATION_ID, notification)
+                ServiceCompat.startForeground(
+                    this,
+                    AdbConnectManager.PAIRING_NOTIFICATION_ID,
+                    notification,
+                    if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+                )
             } catch (e: RuntimeException) {
                 AdbConnectManager.pairingServiceStartFailed(id, e)
                 stopSelfResult(startId)

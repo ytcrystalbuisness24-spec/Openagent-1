@@ -15,7 +15,7 @@ class AntiGemGuideAssetsTest {
         assertTrue(skill.contains("references/app.md"))
         assertTrue(skill.contains("references/settings.md"))
         val app = asset("references/app.md")
-        assertTrue(app.contains("/antigem"))
+        assertTrue(app.contains("Openagent help command"))
         assertTrue(app.contains("/playground"))
         val settings = asset("references/settings.md")
         assertTrue(settings.contains("## Settings → Chat & navigation → Header shortcuts"))

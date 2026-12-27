@@ -38,6 +38,7 @@ internal fun WindowContent(
     val slide = key(suspended) { historySettingsSlide(entry.isSettings) }.takeUnless { suspended }
     CompositionLocalProvider(
         LocalWindowNavigation provides nav,
+        ai.antigem.ui.navigation.LocalOptionalWindowNavigation provides nav,
         LocalUpdateView provides androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(UpdateView.CLOSED) },
         LocalDrawerSlide provides slide,
         content = content

@@ -2388,7 +2388,7 @@ All files created here persist inside the application.
             env.putAll(customEnv)
         }
 
-        val shellBinary = if (context != null) {
+        val shellBinary = if (context != null && !TermuxExecutionPolicy.isAppDataExecutionBlocked(context)) {
             val bin = File(termuxFilesDir(context), "usr/bin")
             val localBash = File(bin, "bash")
             val localDash = File(bin, "dash")
@@ -2527,6 +2527,11 @@ All files created here persist inside the application.
         val paths = termuxShellPaths(context, includeApplets = false)
 
         // without the environment there is no home folder to run in (starting the process would throw)
+        if (TermuxExecutionPolicy.isAppDataExecutionBlocked(context)) {
+            val msg = TermuxExecutionPolicy.blockedMessage(context)
+            withContext(Dispatchers.Main) { onLogLine(msg) }
+            return@withContext LocalCommandResult(126, msg, System.currentTimeMillis() - startTime)
+        }
         if (!isTermuxInstalled(context)) {
             val msg = L.settings.dialog.installTheLocalEnvironmentFirst
             withContext(Dispatchers.Main) { onLogLine(msg) }
@@ -2612,6 +2617,11 @@ All files created here persist inside the application.
         onLogLine: (String) -> Unit
     ): LocalCommandResult = withContext(Dispatchers.IO) {
         val startTime = System.currentTimeMillis()
+        if (TermuxExecutionPolicy.isAppDataExecutionBlocked(context)) {
+            val msg = TermuxExecutionPolicy.blockedMessage(context)
+            withContext(Dispatchers.Main) { onLogLine(msg) }
+            return@withContext LocalCommandResult(126, msg, System.currentTimeMillis() - startTime)
+        }
         val binDir = getBinDir(context)
         val prefixDir = getPrefixDir(context)
         val paths = termuxShellPaths(context, includeApplets = false)

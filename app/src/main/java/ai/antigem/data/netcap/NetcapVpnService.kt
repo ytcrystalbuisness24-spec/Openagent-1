@@ -12,10 +12,12 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.net.VpnService
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import ai.antigem.MainActivity
@@ -67,7 +69,12 @@ class NetcapVpnService : VpnService() {
                     ?: notification(this, list, 0, root, id)
                 // Even a cancelled request must acknowledge an accepted foreground start.
                 try {
-                    startForeground(NOTIF_ID, initial)
+                    ServiceCompat.startForeground(
+                        this,
+                        NOTIF_ID,
+                        initial,
+                        if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+                    )
                 } catch (e: RuntimeException) {
                     Log.w(TAG, "capture service could not go foreground", e)
                     captureRequests.current?.takeIf { it.id == id }?.let { cancelCapture(it, e) }

@@ -23,6 +23,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
 internal val LocalWindowNavigation = staticCompositionLocalOf<WindowNavigation> { error("No navigation window") }
+internal val LocalOptionalWindowNavigation = staticCompositionLocalOf<WindowNavigation?> { null }
 internal val LocalBranchActive = compositionLocalOf { true }
 
 /** Keep a retained branch composed but give its nested callbacks no path to the activity. */

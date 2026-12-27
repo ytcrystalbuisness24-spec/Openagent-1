@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import ai.antigem.data.attention.AttentionHub
 import kotlinx.coroutines.launch
 import java.util.concurrent.CopyOnWriteArraySet
@@ -34,12 +35,12 @@ internal object PackPower {
         val pm = app.getSystemService(PowerManager::class.java) ?: return
         saver = pm.isPowerSaveMode
         runCatching {
-            app.registerReceiver(object : BroadcastReceiver() {
+            ContextCompat.registerReceiver(app, object : BroadcastReceiver() {
                 override fun onReceive(c: Context?, i: Intent?) {
                     saver = pm.isPowerSaveMode
                     changed()
                 }
-            }, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+            }, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         }
         if (Build.VERSION.SDK_INT >= 29) runCatching {
             hot = pm.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
