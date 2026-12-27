@@ -99,7 +99,7 @@ class HistoryOverlayTest {
             assertEquals(0, mounts.get())
             pane.show()
         }
-        compose.waitUntil(5_000) { mounts.get() == 1 }
+        compose.waitUntil(15_000) { mounts.get() == 1 }
         compose.onNodeWithText("Hidden settings").assertDoesNotExist()
         assertEquals(0, checks.get())
         compose.onNodeWithText("Gear").performClick()

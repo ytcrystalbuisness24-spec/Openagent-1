@@ -1769,6 +1769,7 @@ object LocalTerminalManager {
                     ).show()
                     return@withLock
                 }
+                OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
                 openLocalSession(
                     context = app,
                     workingDir = null,
@@ -1795,6 +1796,7 @@ object LocalTerminalManager {
                     ).show()
                     return@withLock
                 }
+                OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
                 OpenagentFreeQuotaRouter.ensureHermesConfigYaml(LocalEnvironmentManager.getHomeDir(app))
                 openLocalSession(
                     context = app,

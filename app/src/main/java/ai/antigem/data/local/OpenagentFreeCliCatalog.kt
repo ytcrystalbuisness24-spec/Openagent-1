@@ -493,6 +493,26 @@ object OpenagentFreeCliCatalog {
                 if command -v claude >/dev/null 2>&1; then claude --version || true; fi
                 exec bash -i
             """.trimIndent()
+            "deepseek" -> """
+                set -o pipefail
+                export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
+                $exports
+                echo "=== Openagent: DeepSeek Harness (dsh) Setup ==="
+                if [ -x "${'$'}HOME/.local/share/dsh/bin/dsh" ] || command -v dsh >/dev/null 2>&1; then
+                    echo "dsh installed cleanly (DeepSeek API / Kilo Gateway supported)."
+                else
+                    echo "Tap DeepSeek Harness in the agent picker to finish installing dsh."
+                fi
+                exec bash -i
+            """.trimIndent()
+            "antigravity" -> """
+                set -o pipefail
+                export PATH="${'$'}HOME/.local/bin:${'$'}PREFIX/bin:${'$'}PATH"
+                $exports
+                echo "=== Openagent: Antigravity (agy) Environment Ready ==="
+                echo "Official Google account quota or Settings GEMINI_API_KEY active."
+                exec bash -i
+            """.trimIndent()
             "omnirush" -> buildOmniRouteLaunchCommand(context)
             "hermes" -> buildHermesLaunchCommand(context)
             else -> """
@@ -757,10 +777,17 @@ object OpenagentFreeQuotaRouter {
 
     fun buildTermuxEnvExtras(context: Context): Map<String, String> {
         val app = context.applicationContext
+        val homeDir = LocalEnvironmentManager.getHomeDir(app)
+        val shimBin = File(homeDir, ".openagent_quotas/bin")
         val out = LinkedHashMap<String, String>()
         OpenagentKeyVault.exportEnvMap(app).forEach { (k, v) -> out[k] = v }
         out["LOCAL_QUOTA_ROUTER_URL"] = LocalQuotaRouter.baseUrl
         out["OPENCODE_ZEN_BASE_URL"] = OpenagentFreeCliCatalog.OPENCODE_ZEN_BASE_URL
+        out["BROWSER"] = File(shimBin, "openagent-open").absolutePath
+        out["EDITOR"] = "nano"
+        out["VISUAL"] = "nano"
+        out["COLORTERM"] = "truecolor"
+        out["PAGER"] = "less -R"
         if (isQuotaProviderLinked(app)) {
             out["KILO_GATEWAY_URL"] = OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL
             out["KILO_MODELS_URL"] = OpenagentFreeCliCatalog.KILO_GATEWAY_MODELS_URL
@@ -777,6 +804,7 @@ object OpenagentFreeQuotaRouter {
         syncCodexConfigToml(app, homeDir)
         syncClaudeSettingsJson(app, homeDir)
         syncQuotaEnvFiles(app, homeDir)
+        OpenagentDesktopShims.syncShims(app)
         ensureHermesConfigYaml(homeDir)
         OpenagentCustomProviders.syncAllToCliConfigs(app)
         LocalQuotaRouter.refresh(app)
@@ -788,9 +816,16 @@ object OpenagentFreeQuotaRouter {
 
     private fun syncQuotaEnvFiles(context: Context, homeDir: File) {
         val dir = File(homeDir, ".openagent_quotas").apply { mkdirs() }
+        val shimBin = File(dir, "bin").absolutePath
         val routerUrl = LocalQuotaRouter.baseUrl
         val sharedEnv = buildString {
             append("# Managed by Openagent (Keystore-backed, zero reverse-proxy spoofing)\n")
+            append("export PATH='$shimBin':\"${'$'}HOME/.local/bin\":\"${'$'}HOME/.opencode/bin\":\"${'$'}PATH\"\n")
+            append("export BROWSER='$shimBin/openagent-open'\n")
+            append("export EDITOR=\"${'$'}{EDITOR:-nano}\"\n")
+            append("export VISUAL=\"${'$'}{VISUAL:-${'$'}EDITOR}\"\n")
+            append("export COLORTERM=\"${'$'}{COLORTERM:-truecolor}\"\n")
+            append("export PAGER=\"${'$'}{PAGER:-less -R}\"\n")
             append("LOCAL_QUOTA_ROUTER_URL='$routerUrl'\n")
             append("OPENCODE_ZEN_BASE_URL='${OpenagentFreeCliCatalog.OPENCODE_ZEN_BASE_URL}'\n")
             append("KILO_GATEWAY_URL='${OpenagentFreeCliCatalog.KILO_GATEWAY_BASE_URL}'\n")
