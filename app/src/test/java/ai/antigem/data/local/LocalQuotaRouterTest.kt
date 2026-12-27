@@ -156,7 +156,7 @@ class LocalQuotaRouterTest {
                     LocalQuotaRouterEngine.UpstreamTarget(
                         id = "custom_anth",
                         displayName = "Custom Anthropic",
-                        baseUrl = "http://127.0.0.1:${server.address.port}",
+                        baseUrl = "http://127.0.0.1:${server.address.port}/v1",
                         apiKey = "sk-ant-custom",
                         authHeader = "x-api-key",
                         authPrefix = "",
