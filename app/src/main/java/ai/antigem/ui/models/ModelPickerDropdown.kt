@@ -118,7 +118,7 @@ internal fun ModelPickerPanel(
     BoxWithConstraints(Modifier.fillMaxSize().semantics { paneTitle = title }) {
         val roomy = maxHeight >= with(LocalDensity.current) { 320.sp.toDp() }
         val tiny = maxHeight < 156.dp
-        val canShowQuotaFooter = !tiny && maxHeight >= 200.dp && agent != AgentKind.AGY && agent != AgentKind.LOCAL
+        val canShowQuotaFooter = !tiny && maxHeight >= 280.dp && agent != AgentKind.AGY && agent != AgentKind.LOCAL
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = if (tiny) 2.dp else 8.dp)) {
             if (roomy) {
                 Row(Modifier.fillMaxWidth().padding(start = 5.dp).heightIn(min = 38.dp),
