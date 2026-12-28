@@ -121,7 +121,7 @@ android {
                 arguments += listOf("-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
             }
         }
-        consumerProguardFiles(lorieMain.parentFile.resolve("proguard-rules.pro"))
+        consumerProguardFiles(lorieMain.parentFile.parentFile.resolve("proguard-rules.pro"))
     }
 
     buildTypes.configureEach {
