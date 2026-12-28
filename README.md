@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="website/logo.png" alt="OpenAgent Logo" width="112">
+<img src="https://website-eight-lilac-65.vercel.app/logo.png" alt="Openagent Logo" width="112">
 
-# OpenAgent
+# Openagent
 
-### By **Hypron Technologies** (`ai.openagt`)
+### By **Hypron Technologies** (`ai.openagt` · `V1.0.0 Hv-beta`)
 
-**An on-device AI coding workspace for Android — Antigravity, OpenAI Codex, Claude Code, OpenCode, and DeepSeek Harness inside an embedded Termux Linux PTY with a local Keystore-backed failover router (`127.0.0.1:8080`), In-App Browser, Code Editor, and Jarvis Live.**
+**An on-device Android AI coding workspace powered by 6 core agents — Antigravity, OpenAI Codex, Claude Code, OpenCode, DeepSeek Harness & Jarvis Live — running natively inside OpenTerm Linux PTY with Keystore-backed quotas, In-App Browser, Connect to PC, Code Editor & original Tom/Jerry/Pom mascots.**
 
 <!-- PLAY_STORE_BADGE_START -->
-[![Coming Soon on Google Play](https://img.shields.io/badge/Google_Play-Coming_Soon-7C3AED?style=for-the-badge&logo=google-play&logoColor=white)](https://website-eight-lilac-65.vercel.app/)
+[![Coming Soon on Google Play](https://img.shields.io/badge/Google_Play-Coming_Soon-7C3AED?style=for-the-badge&logo=google-play&logoColor=white)](https://website-eight-lilac-65.vercel.app/#play-store)
 <!-- PLAY_STORE_BADGE_END -->
 
 [Official Website](https://website-eight-lilac-65.vercel.app/) · [Privacy Policy](https://website-eight-lilac-65.vercel.app/privacy) · [Terms of Service](https://website-eight-lilac-65.vercel.app/terms) · [License (GPL-3.0)](LICENSE) · [Attribution Notice](NOTICE)
@@ -20,22 +20,24 @@
 
 ## Distribution & Build Policy
 
-- **Google Play Store:** OpenAgent (`ai.openagt`) is preparing for distribution on Google Play. Once the Play Store listing goes live (`https://play.google.com/store/apps/details?id=ai.openagt`), the automated [Play Store Badge Sync](.github/workflows/playstore_badge_sync.yml) workflow switches the badge above to **Get it on Google Play**.
-- **Private CI Artifacts:** Prebuilt `.apk` and `.aab` packages are generated privately inside GitHub Actions workflow runs and are never published to public GitHub Releases.
+- **Google Play Store (`Coming Soon`):** Openagent (`ai.openagt`) is preparing for distribution on Google Play. Once `https://play.google.com/store/apps/details?id=ai.openagt` goes live, [Play Store Badge Sync](.github/workflows/playstore_badge_sync.yml) automatically updates the badge above to **Get it on Google Play**.
+- **Private CI Artifacts:** Prebuilt `.apk` and `.aab` packages are generated privately inside GitHub Actions workflow runs (`openagent_build.yml`) and are never published to public GitHub Releases.
 
 ---
 
 ## Core Architecture & Features
 
-- **Real Termux Linux PTY Execution:** Runs coding CLIs directly inside the embedded on-device Termux Linux environment with streaming terminal I/O.
-- **Preserved Primary CLIs:** Supports **Antigravity**, **OpenAI Codex**, **Claude Code**, **OpenCode**, and **DeepSeek Harness**.
-- **One-Time 4-Step Free-Tier Chained Onboarding:**
-  - *Antigravity & OpenCode* stay on their native authentication and quotas.
-  - *Codex, Claude Code, and DeepSeek Harness* offer a one-time 4-Step Wizard (`Official Free Account -> OpenCode Zen Free -> Kilo Code Gateway -> Hermes Agent`) with Android Keystore (`AES-256-GCM`) credential storage and no re-prompts unless explicitly logged out.
-- **Local Failover Quota Router (`127.0.0.1:8080`):** Automatically switches silently across the user's configured credentials (`Official -> Kilo Code Gateway -> OpenCode Zen -> Hermes / OpenRouter`) on `HTTP 429`, `402`, `403`, or timeouts.
-- **Optional Free Ad-Supported Agents (Settings):** 1-click official Termux installers for **Freebuff CLI** (`npm install -g freebuff`) and **OmniRush CLI** (`npm install -g omnirush@latest && omnirush login`).
-- **IME-Safe Adaptive Banner Ads:** Official Google AdMob Anchored Adaptive Banner anchored above the composer/input bar and hidden while the soft keyboard is active.
-- **Security & Secrets Hygiene:** `*.jks`, `*.keystore`, `keystore.properties`, `google-services.json`, `local.properties`, and `.env` files are excluded from Git via `.gitignore` and managed through environment secrets.
+- **6 Built-In Agents (Zero Bloat):**
+  - **5 Starting Coding CLIs:** **Antigravity** (`agy`), **OpenAI Codex** (`codex`), **Claude Code** (`claude`), **OpenCode** (`opencode`), and **DeepSeek Harness** (`dsh`).
+  - **Jarvis Live:** Multimodal voice & accessibility automation protected by `FinancialAppBlocklist` so banking, UPI, and payment apps remain strictly blocked from observation or taps.
+- **OpenTerm Embedded Linux PTY:** Real embedded Termux PTY execution inside Openagent with multi-stream HTTP `Range` rootfs download & SHA-256 verification.
+- **Smart Model Picker Quotas & Keystore Vault (`AES-256-GCM`):**
+  - *Antigravity* stays purely on your official Google account quota or dedicated `GEMINI_API_KEY`.
+  - *Codex, Claude Code, OpenCode & DeepSeek Harness* include in-picker quick actions for **OpenCode Zen**, **Kilo Code Gateway**, dedicated CLI keys, or a shared **Universal API Key** (`OPENAGENT_UNIVERSAL_API_KEY`) backed by the local failover router (`127.0.0.1:8080`).
+- **Firebase Authentication (`openagent-41ac9`):** Supports **Google Sign-In**, **Email Sign-Up & Verification**, **Phone OTP**, **Password Reset**, **Guest Mode**, and **Delete Account** with per-UID encrypted key isolation.
+- **Clean 6-Step Onboarding & Original Mascots:** Zero forced API keys or early logins prior to Linux installation, Recommended hints in security checks, **Connect to PC** in top-level Settings, background task survival on Recents swipe, and 3 original code-drawn Openagent mascots (**Tom**, **Jerry**, **Pom**).
+- **IME-Safe Banner Ads Only:** Lightweight Google AdMob Anchored Adaptive Banner ads that hide while the keyboard is active (zero interstitial or rewarded video ads).
+- **Security & Secrets Hygiene:** `*.jks`, `*.keystore`, `keystore.properties`, `google-services.json`, `local.properties`, and `.env` files are excluded from Git via `.gitignore` and managed via CI secrets.
 
 ---
 

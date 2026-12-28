@@ -5,16 +5,20 @@ import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
 import ai.antigem.data.local.LocalQuotaRouter
 import ai.antigem.data.local.OpenagentCustomProviders
 import ai.antigem.data.local.OpenagentFreeQuotaRouter
 import ai.antigem.data.local.OpenagentKeyVault
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseException
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -99,18 +103,32 @@ object FirebaseAccountManager {
     suspend fun signInEmail(email: String, password: String) {
         require(email.isNotBlank()) { "Enter your email address." }
         require(password.isNotEmpty()) { "Enter your password." }
-        (auth ?: unavailable()).signInWithEmailAndPassword(email.trim(), password).await()
+        val firebaseAuth = auth ?: unavailable()
+        try {
+            firebaseAuth.signInWithEmailAndPassword(email.trim(), password).await()
+            refreshCurrentState()
+        } catch (e: FirebaseAuthException) {
+            throw IllegalStateException(friendlyAuthError(e), e)
+        }
     }
 
     suspend fun createEmailAccount(email: String, password: String, displayName: String) {
         require(email.isNotBlank()) { "Enter your email address." }
         require(password.length >= 6) { "Use a password with at least 6 characters." }
-        val result = (auth ?: unavailable()).createUserWithEmailAndPassword(email.trim(), password).await()
+        val firebaseAuth = auth ?: unavailable()
+        val result = try {
+            firebaseAuth.createUserWithEmailAndPassword(email.trim(), password).await()
+        } catch (e: FirebaseAuthException) {
+            throw IllegalStateException(friendlyAuthError(e), e)
+        }
         val name = displayName.trim()
         if (name.isNotEmpty()) {
-            result.user?.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name).build())?.await()
+            runCatching {
+                result.user?.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name).build())?.await()
+            }
         }
         runCatching { result.user?.sendEmailVerification()?.await() }
+        refreshCurrentState()
     }
 
     suspend fun sendEmailVerification() {
@@ -177,12 +195,28 @@ object FirebaseAccountManager {
         require(verificationId.isNotBlank()) { "Request an OTP code first." }
         require(smsCode.trim().length >= 4) { "Enter the verification OTP code." }
         val credential = PhoneAuthProvider.getCredential(verificationId, smsCode.trim())
-        (auth ?: unavailable()).signInWithCredential(credential).await()
+        try {
+            (auth ?: unavailable()).signInWithCredential(credential).await()
+            refreshCurrentState()
+        } catch (e: FirebaseAuthException) {
+            throw IllegalStateException(friendlyAuthError(e), e)
+        }
     }
 
     suspend fun signInGoogle(activity: Activity) {
         val credential = googleCredential(activity)
-        (auth ?: unavailable()).signInWithCredential(credential).await()
+        try {
+            (auth ?: unavailable()).signInWithCredential(credential).await()
+            refreshCurrentState()
+        } catch (e: FirebaseAuthException) {
+            throw IllegalStateException(friendlyAuthError(e), e)
+        }
+    }
+
+    private fun refreshCurrentState() {
+        val current = auth?.currentUser
+        syncUserScope(current)
+        _state.value = State(configured = auth != null, user = current, error = null)
     }
 
     fun googleWebClientId(context: Context): String {
@@ -206,13 +240,27 @@ object FirebaseAccountManager {
         require(webClientId.isNotBlank()) {
             "Google Sign-In is not configured. Add a Web OAuth client in Firebase Console and include its client ID in google-services.json."
         }
-        val googleOption = GetGoogleIdOption.Builder()
-            .setFilterByAuthorizedAccounts(false)
-            .setServerClientId(webClientId)
-            .setAutoSelectEnabled(false)
-            .build()
-        val request = GetCredentialRequest.Builder().addCredentialOption(googleOption).build()
-        val result = CredentialManager.create(activity).getCredential(activity, request)
+        val cm = CredentialManager.create(activity)
+        // Prefer explicit Google Sign-In UI button option first (official recommendation for button taps & Android 10 compatibility);
+        // fall back to GetGoogleIdOption if needed.
+        val result = try {
+            val buttonOption = GetSignInWithGoogleOption.Builder(webClientId).build()
+            cm.getCredential(activity, GetCredentialRequest.Builder().addCredentialOption(buttonOption).build())
+        } catch (primaryErr: GetCredentialException) {
+            if (primaryErr is GetCredentialCancellationException) {
+                throw IllegalStateException("Google Sign-In was cancelled.", primaryErr)
+            }
+            try {
+                val oneTapOption = GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setServerClientId(webClientId)
+                    .setAutoSelectEnabled(false)
+                    .build()
+                cm.getCredential(activity, GetCredentialRequest.Builder().addCredentialOption(oneTapOption).build())
+            } catch (fallbackErr: Exception) {
+                throw IllegalStateException(friendlyCredentialError(primaryErr, fallbackErr), fallbackErr)
+            }
+        }
         val credential = result.credential as? CustomCredential
             ?: error("Google did not return a supported sign-in credential.")
         require(credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
@@ -220,6 +268,29 @@ object FirebaseAccountManager {
         }
         val token = GoogleIdTokenCredential.createFrom(credential.data).idToken
         return GoogleAuthProvider.getCredential(token, null)
+    }
+
+    private fun friendlyCredentialError(primary: Exception, fallback: Exception): String {
+        val raw = (fallback.message ?: primary.message).orEmpty()
+        return when {
+            raw.contains("28444") || raw.contains("Developer console is not set up correctly", ignoreCase = true) ||
+                raw.contains("DEVELOPER_ERROR", ignoreCase = true) ->
+                "Google Sign-In certificate/OAuth mismatch (28444). Verify this APK's SHA-1 fingerprint and Web OAuth Client ID are added in Firebase Console (openagent-41ac9), then retry."
+            fallback is GetCredentialCancellationException -> "Google Sign-In was cancelled."
+            else -> raw.ifBlank { "Google Sign-In failed. Check Google Play Services and Firebase configuration." }
+        }
+    }
+
+    private fun friendlyAuthError(e: FirebaseAuthException): String = when (e.errorCode) {
+        "ERROR_OPERATION_NOT_ALLOWED" ->
+            "This sign-in provider is not enabled yet in Firebase Console -> Authentication -> Sign-in method (openagent-41ac9)."
+        "ERROR_EMAIL_ALREADY_IN_USE" -> "This email already has an Openagent account. Switch to Sign In."
+        "ERROR_INVALID_EMAIL" -> "Please enter a valid email address."
+        "ERROR_WEAK_PASSWORD" -> "Choose a stronger password (at least 6 characters)."
+        "ERROR_WRONG_PASSWORD", "ERROR_INVALID_CREDENTIAL" -> "Incorrect email or password."
+        "ERROR_USER_NOT_FOUND" -> "No account found for this email. Tap Create an account to sign up."
+        "ERROR_TOO_MANY_REQUESTS" -> "Too many attempts. Wait a moment and try again."
+        else -> e.localizedMessage ?: e.message ?: "Authentication failed."
     }
 
     fun signOut() {

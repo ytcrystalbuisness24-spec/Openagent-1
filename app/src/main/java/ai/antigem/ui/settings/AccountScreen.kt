@@ -76,10 +76,14 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
     val authState by FirebaseAccountManager.state.collectAsState()
     val vaultRev by OpenagentKeyVault.revision.collectAsState()
 
+    var isPhoneMode by rememberSaveable { mutableStateOf(false) }
     var isSignUp by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var displayName by rememberSaveable { mutableStateOf("") }
+    var phoneNumber by rememberSaveable { mutableStateOf("") }
+    var verificationId by rememberSaveable { mutableStateOf("") }
+    var otpCode by remember { mutableStateOf("") }
 
     var busy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
@@ -203,65 +207,131 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
                         else Text(L.account.googleSignIn)
                     }
 
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
-                        label = { Text(L.account.email) },
-                        singleLine = true,
+                    OutlinedButton(
+                        onClick = { isPhoneMode = !isPhoneMode; statusMessage = null },
                         modifier = Modifier.fillMaxWidth()
-                    )
-                    if (isSignUp) {
+                    ) {
+                        Text(if (isPhoneMode) L.account.emailTab else L.account.phoneTab, fontSize = 12.sp)
+                    }
+
+                    if (!isPhoneMode) {
                         OutlinedTextField(
-                            value = displayName,
-                            onValueChange = { displayName = it },
-                            label = { Text(L.account.displayName) },
+                            value = email,
+                            onValueChange = { email = it },
+                            label = { Text(L.account.email) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                    }
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text(L.account.password) },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
-                            enabled = !busy,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                scope.launch {
-                                    busy = true
-                                    statusMessage = null
-                                    runCatching {
-                                        if (isSignUp) FirebaseAccountManager.createEmailAccount(email, password, displayName)
-                                        else FirebaseAccountManager.signInEmail(email, password)
-                                    }.onSuccess {
-                                        statusMessage = if (isSignUp) L.account.verificationSent else L.account.signedIn
-                                    }.onFailure {
-                                        statusMessage = it.message
-                                    }
-                                    busy = false
-                                }
-                            }
-                        ) { Text(if (isSignUp) L.account.createAccount else L.account.signIn) }
-                    }
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        TextButton(onClick = { isSignUp = !isSignUp }) {
-                            Text(if (isSignUp) L.account.switchToSignIn else L.account.switchToSignUp, fontSize = 12.sp)
+                        if (isSignUp) {
+                            OutlinedTextField(
+                                value = displayName,
+                                onValueChange = { displayName = it },
+                                label = { Text(L.account.displayName) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
-                        if (!isSignUp) {
-                            TextButton(enabled = !busy, onClick = {
-                                scope.launch {
-                                    busy = true
-                                    runCatching { FirebaseAccountManager.sendPasswordReset(email) }
-                                        .onSuccess { statusMessage = L.account.passwordResetSent }
-                                        .onFailure { statusMessage = it.message }
-                                    busy = false
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            label = { Text(L.account.password) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        statusMessage = null
+                                        runCatching {
+                                            if (isSignUp) FirebaseAccountManager.createEmailAccount(email, password, displayName)
+                                            else FirebaseAccountManager.signInEmail(email, password)
+                                        }.onSuccess {
+                                            statusMessage = if (isSignUp) L.account.verificationSent else L.account.signedIn
+                                        }.onFailure {
+                                            statusMessage = it.message
+                                        }
+                                        busy = false
+                                    }
                                 }
-                            }) { Text(L.account.forgotPassword, fontSize = 12.sp) }
+                            ) { Text(if (isSignUp) L.account.createAccount else L.account.signIn) }
+                        }
+                        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            TextButton(onClick = { isSignUp = !isSignUp }) {
+                                Text(if (isSignUp) L.account.switchToSignIn else L.account.switchToSignUp, fontSize = 12.sp)
+                            }
+                            if (!isSignUp) {
+                                TextButton(enabled = !busy, onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        runCatching { FirebaseAccountManager.sendPasswordReset(email) }
+                                            .onSuccess { statusMessage = L.account.passwordResetSent }
+                                            .onFailure { statusMessage = it.message }
+                                        busy = false
+                                    }
+                                }) { Text(L.account.forgotPassword, fontSize = 12.sp) }
+                            }
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = phoneNumber,
+                            onValueChange = { phoneNumber = it },
+                            label = { Text(L.account.phoneNumber) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            enabled = !busy && activity != null,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                val act = activity ?: return@Button
+                                busy = true
+                                statusMessage = null
+                                FirebaseAccountManager.startPhoneVerification(
+                                    activity = act,
+                                    phoneNumberE164 = phoneNumber,
+                                    onCodeSent = { vId, _ ->
+                                        verificationId = vId
+                                        statusMessage = L.account.otpSent
+                                        busy = false
+                                    },
+                                    onAutoVerified = {
+                                        statusMessage = L.account.signedIn
+                                        busy = false
+                                    },
+                                    onFailed = { err ->
+                                        statusMessage = err
+                                        busy = false
+                                    }
+                                )
+                            }
+                        ) { Text(L.account.sendOtp) }
+                        if (verificationId.isNotEmpty()) {
+                            OutlinedTextField(
+                                value = otpCode,
+                                onValueChange = { otpCode = it },
+                                label = { Text(L.account.otpCode) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Button(
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        statusMessage = null
+                                        runCatching { FirebaseAccountManager.verifyPhoneOtp(verificationId, otpCode) }
+                                            .onSuccess { statusMessage = L.account.signedIn }
+                                            .onFailure { statusMessage = it.message }
+                                        busy = false
+                                    }
+                                }
+                            ) { Text(L.account.verifyOtp) }
                         }
                     }
 
