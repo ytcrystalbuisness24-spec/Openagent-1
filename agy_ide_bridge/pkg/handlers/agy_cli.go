@@ -1,9 +1,15 @@
 package handlers
 
 import (
+	"archive/tar"
 	"bytes"
+	"compress/gzip"
 	"context"
+	"crypto/sha512"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -32,6 +38,7 @@ import (
 // that installed a newer agy (the log's "Updated agy <old> -> <new>." line).
 
 const agyInstallCommand = "curl -fsSL https://antigravity.google/cli/install.sh | bash"
+const agyManifestBaseURL = "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/"
 
 type agyCliJob struct {
 	mu       sync.Mutex
@@ -171,37 +178,224 @@ func (h *Handler) AgyCliInstallHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]interface{}{"success": false, "error": "Installing agy from the app is not supported on Windows: install the Antigravity CLI from https://antigravity.google, then restart the server"})
 		return
 	}
-	cmd := exec.Command("bash", "-lc", agyInstallCommand)
 	if hub.UsesAgyLinuxBuild() {
 		// Google's installer asks for android_amd64, which does not exist: install the Linux x64 build behind
-		// AntiGem's launcher at the agy path the app uses (`agy update` there downloads and checks it)
+		// Openagent's launcher at the agy path the app uses (`agy update` there downloads and checks it)
 		launcher := h.agyPath()
 		if err := hub.EnsureAgyLauncher(launcher); err != nil {
 			writeJSON(w, http.StatusOK, map[string]interface{}{"success": false, "error": err.Error()})
 			return
 		}
-		cmd = exec.Command(launcher, "update")
+		cmd := exec.Command(launcher, "update")
 		cmd.Dir = filepath.Dir(launcher)
+		h.runAgyJob(w, "install", cmd, func(job *agyCliJob, code int) {
+			if code != 0 {
+				return
+			}
+			target := h.agyPath()
+			if !agyInstalled(target) {
+				fmt.Fprintf(job, "\nagy was installed to %s, but the app is set to use %s.\n", hub.InstallerAgyPath(), target)
+				return
+			}
+			if h.HubManager != nil && !h.HubManager.Disabled && !h.HubManager.IsRunning() {
+				go func() {
+					h.HubManager.SetAgyBin(target)
+					_ = h.HubManager.Start()
+				}()
+			}
+		})
+		return
 	}
-	h.runAgyJob(w, "install", cmd, func(job *agyCliJob, code int) {
-		if code != 0 {
-			return
+
+	target := h.agyPath()
+	h.runAgyFuncJob(w, "install", func(job *agyCliJob) error {
+		if err := installAgyDirect(target, job); err != nil {
+			fmt.Fprintf(job, "Direct manifest install note: %v\nFalling back to official installer script...\n", err)
+			home := h.agyHomeDir()
+			prefix := agyTermuxPrefix(home)
+			fallbackCmd := exec.Command("bash", "-c", agyInstallCommand)
+			fallbackCmd.Dir = home
+			env := append(os.Environ(), "HOME="+home)
+			if prefix != "" {
+				env = append(env,
+					"PREFIX="+prefix,
+					"PATH="+filepath.Join(home, ".local", "bin")+":"+filepath.Join(prefix, "bin")+":"+os.Getenv("PATH"),
+				)
+			}
+			fallbackCmd.Env = env
+			fallbackCmd.Stdout = job
+			fallbackCmd.Stderr = job
+			if runErr := fallbackCmd.Run(); runErr != nil {
+				return fmt.Errorf("installer failed: %w", runErr)
+			}
 		}
-		target := h.agyPath()
 		if !agyInstalled(target) {
-			// the installer always uses ~/.local/bin/agy; the app is set to another path
-			fmt.Fprintf(job, "\nagy was installed to %s, but the app is set to use %s. Change the agy path in the app's settings, then restart the server.\n", hub.InstallerAgyPath(), target)
-			return
+			// Check default installer destination ~/.local/bin/agy in case target was elsewhere
+			def := hub.InstallerAgyPath()
+			if def != target && agyInstalled(def) {
+				target = def
+			} else {
+				return fmt.Errorf("agy was not found at %s after installation", target)
+			}
 		}
-		// installed: let the hub use it right away (it could not start without agy). Start waits for the hub,
-		// so it runs on its own and the install shows as finished meanwhile.
+		fmt.Fprintf(job, "Antigravity CLI (agy) ready at %s\n", target)
 		if h.HubManager != nil && !h.HubManager.Disabled && !h.HubManager.IsRunning() {
 			go func() {
 				h.HubManager.SetAgyBin(target)
 				_ = h.HubManager.Start()
 			}()
 		}
+		return nil
 	})
+}
+
+func installAgyDirect(target string, out io.Writer) error {
+	osName := runtime.GOOS
+	archName := runtime.GOARCH
+	if osName != "android" && osName != "linux" && osName != "darwin" {
+		return fmt.Errorf("unsupported OS %s", osName)
+	}
+	if archName != "arm64" && archName != "amd64" {
+		return fmt.Errorf("unsupported arch %s", archName)
+	}
+	platform := osName + "_" + archName
+	manifestURL := agyManifestBaseURL + platform + ".json"
+	fmt.Fprintf(out, "Platform detected: %s\nQuerying Antigravity manifest...\n", platform)
+
+	client := &http.Client{Timeout: 30 * time.Second}
+	mResp, err := client.Get(manifestURL)
+	if err != nil {
+		return err
+	}
+	defer mResp.Body.Close()
+	if mResp.StatusCode != http.StatusOK {
+		return fmt.Errorf("manifest HTTP %d", mResp.StatusCode)
+	}
+	var manifest struct {
+		Version string `json:"version"`
+		URL     string `json:"url"`
+		Sha512  string `json:"sha512"`
+	}
+	if err := json.NewDecoder(io.LimitReader(mResp.Body, 1<<20)).Decode(&manifest); err != nil {
+		return err
+	}
+	if manifest.URL == "" || manifest.Sha512 == "" {
+		return fmt.Errorf("manifest missing url/sha512")
+	}
+	fmt.Fprintf(out, "Downloading Antigravity CLI %s...\n", manifest.Version)
+
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	dlClient := &http.Client{Timeout: 30 * time.Minute}
+	dResp, err := dlClient.Get(manifest.URL)
+	if err != nil {
+		return err
+	}
+	defer dResp.Body.Close()
+	if dResp.StatusCode != http.StatusOK {
+		return fmt.Errorf("download HTTP %d", dResp.StatusCode)
+	}
+
+	tmpStage := target + ".download.tmp"
+	_ = os.Remove(tmpStage)
+	defer os.Remove(tmpStage)
+
+	f, err := os.OpenFile(tmpStage, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+	if err != nil {
+		return err
+	}
+	h512 := sha512.New()
+	total := dResp.ContentLength
+	var done int64
+	lastLog := time.Now()
+	buf := make([]byte, 256<<10)
+	for {
+		n, rerr := dResp.Body.Read(buf)
+		if n > 0 {
+			if _, werr := f.Write(buf[:n]); werr != nil {
+				f.Close()
+				return werr
+			}
+			h512.Write(buf[:n])
+			done += int64(n)
+			if time.Since(lastLog) >= 2*time.Second {
+				lastLog = time.Now()
+				if total > 0 {
+					fmt.Fprintf(out, "  %d%% (%d / %d MB)\n", done*100/total, done>>20, total>>20)
+				} else {
+					fmt.Fprintf(out, "  %d MB\n", done>>20)
+				}
+			}
+		}
+		if rerr == io.EOF {
+			break
+		}
+		if rerr != nil {
+			f.Close()
+			return rerr
+		}
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	gotSha := hex.EncodeToString(h512.Sum(nil))
+	if !strings.EqualFold(gotSha, manifest.Sha512) {
+		return fmt.Errorf("sha512 verification failed")
+	}
+	fmt.Fprintf(out, "Verified SHA-512 (%d MB). Installing...\n", done>>20)
+
+	if strings.Contains(manifest.URL, ".tar.gz") {
+		gzFile, err := os.Open(tmpStage)
+		if err != nil {
+			return err
+		}
+		defer gzFile.Close()
+		gz, err := gzip.NewReader(gzFile)
+		if err != nil {
+			return err
+		}
+		defer gz.Close()
+		tr := tar.NewReader(gz)
+		extracted := target + ".new.tmp"
+		found := false
+		for {
+			hdr, err := tr.Next()
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				return err
+			}
+			base := filepath.Base(hdr.Name)
+			if hdr.Typeflag == tar.TypeReg && (base == "antigravity" || base == "agy") {
+				outF, err := os.OpenFile(extracted, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+				if err != nil {
+					return err
+				}
+				if _, err := io.Copy(outF, io.LimitReader(tr, 2<<30)); err != nil {
+					outF.Close()
+					os.Remove(extracted)
+					return err
+				}
+				outF.Close()
+				found = true
+				break
+			}
+		}
+		if !found {
+			return fmt.Errorf("archive contained no agy binary")
+		}
+		if err := os.Chmod(extracted, 0o755); err != nil {
+			os.Remove(extracted)
+			return err
+		}
+		return os.Rename(extracted, target)
+	}
+	if err := os.Chmod(tmpStage, 0o755); err != nil {
+		return err
+	}
+	return os.Rename(tmpStage, target)
 }
 
 // AgyCliUpdateHandler runs `agy update` on the agy the hub uses. agy downloads the newest release for this platform

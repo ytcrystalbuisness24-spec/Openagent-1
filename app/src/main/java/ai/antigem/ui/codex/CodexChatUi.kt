@@ -315,8 +315,6 @@ fun CodexModelPicker(backend: CodexChatBackend, apiModelsOnly: Boolean, onDismis
     val officialModels = remember(availableModels, apiModelsOnly) {
         if (apiModelsOnly) availableModels.filter { ai.antigem.data.agent.codex.codexProviderOf(it.id).isNotEmpty() } else availableModels
     }
-    val pool by ai.antigem.data.local.OpenagentFreeCliCatalog.allCascadeFreeModels.collectAsState()
-    val quotaRev by ai.antigem.data.local.OpenagentFreeQuotaRouter.revision.collectAsState()
     val selected by backend.selectedModelId.collectAsState()
     val isRunning by backend.isCurrentChatActivelyRunning.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -326,7 +324,6 @@ fun CodexModelPicker(backend: CodexChatBackend, apiModelsOnly: Boolean, onDismis
     val search = rememberTextFieldState()
     val query = search.text.toString()
     suspend fun refreshPicker() {
-        ai.antigem.data.local.OpenagentFreeCliCatalog.refreshKiloFreeModels()
         backend.refreshModels()
         backend.refreshRateLimits()
     }
@@ -334,17 +331,10 @@ fun CodexModelPicker(backend: CodexChatBackend, apiModelsOnly: Boolean, onDismis
         refreshPicker()
     }
 
-    val freeModels = remember(pool, quotaRev) {
-        ai.antigem.data.local.OpenagentFreeCliCatalog.freeModelsForCli(context, "codex", pool)
-    }
-    val mergedModels = remember(officialModels, freeModels) {
-        ai.antigem.data.local.OpenagentFreeCliCatalog.mergeModelsForPicker(officialModels, freeModels)
-    }
-    val freeIds = remember(freeModels) { freeModels.mapTo(HashSet()) { it.id } }
     val term = query.trim()
-    val shownModels = remember(mergedModels, term) {
-        if (term.isEmpty()) mergedModels
-        else mergedModels.filter { it.displayName.contains(term, true) || it.id.contains(term, true) }
+    val shownModels = remember(officialModels, term) {
+        if (term.isEmpty()) officialModels
+        else officialModels.filter { it.displayName.contains(term, true) || it.id.contains(term, true) }
     }
     val onPickModel: (String) -> Unit = { id ->
         if (isRunning) {
@@ -364,7 +354,7 @@ fun CodexModelPicker(backend: CodexChatBackend, apiModelsOnly: Boolean, onDismis
 
     ModelPickerPanel(
         agent = AgentKind.CODEX, search = search,
-        detail = if (mergedModels.isNotEmpty()) L.models.quotaGroupUi.countModels(shownModels.size) else null,
+        detail = if (officialModels.isNotEmpty()) L.models.quotaGroupUi.countModels(shownModels.size) else null,
         refreshing = refreshing,
         onRefresh = { scope.launch { refreshPicker() } }
     ) {
@@ -381,7 +371,6 @@ fun CodexModelPicker(backend: CodexChatBackend, apiModelsOnly: Boolean, onDismis
                     displayName = m.displayName.ifBlank { m.id },
                     isSelected = m.id == selected,
                     accent = CodexAccent,
-                    isFreeTier = m.id in freeIds,
                     onClick = { onPickModel(m.id) }
                 )
             }

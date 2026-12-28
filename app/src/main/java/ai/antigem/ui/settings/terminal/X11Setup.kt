@@ -28,80 +28,28 @@ import androidx.compose.ui.text.font.FontFamily
 
 @Composable
 internal fun DisplayApp(state: X11.State) {
-    val app = state.app
-    val context = LocalContext.current
     val idle = state.task == null
-    searchDependency(state.ready, "settings.x11Desktop.termuxX11App", L.settings.x11Desktop.termuxX11App) {
-        when (it) {
-            "settings.x11Desktop.downloadInstall" -> app != null
-            "common.update" -> !state.appOk
-            "settings.x11Desktop.uninstallTermuxX11" -> app == null || state.appOk
-            "settings.terminal.command", "common.reinstall" -> state.chroot
-            else -> false
-        }
-    }
-    searchDependency(state.ready && (!state.desktopOk || state.running), "settings.x11Desktop.desktop", L.settings.x11Desktop.desktop) {
-        it == "settings.terminal.repair"
-    }
     ConnectionCard {
-        SearchableSetting(SettingsSection.X11_DESKTOP, L.settings.x11Desktop.termuxX11App, keywords = "x server display install download") {
+        SearchableSetting(SettingsSection.X11_DESKTOP, L.settings.x11Desktop.termuxX11App, keywords = "x server display built in") {
             Text(L.settings.x11Desktop.termuxX11App, style = MaterialTheme.typography.titleMedium)
         }
-        when {
-            !state.ready -> Hint(L.settings.x11Desktop.antigemsOwnBuildOfTermuxX11)
-            app == null -> {
-                Text(L.common.notInstalled)
-                Hint(L.settings.x11Desktop.antigemsOwnBuildOfTermuxX11)
-                SearchableSetting(SettingsSection.X11_DESKTOP, L.settings.x11Desktop.downloadInstall) {
-                    Button(X11::installApp, enabled = idle) { Text(L.settings.x11Desktop.downloadInstall) }
-                }
-            }
-            state.appOk -> {
-                Text(L.settings.shell.versionStatus(app.versionName.orEmpty(), L.common.installed))
-                Hint(L.settings.x11Desktop.antigemsBuildRunsInsideAntigem)
-                SearchableSetting(SettingsSection.X11_DESKTOP, L.common.update, keywords = "termux x11 apk") {
-                    OutlinedButton(X11::installApp, enabled = idle) { Text(L.common.update) }
-                }
-            }
-            else -> {
-                Text(L.settings.shell.versionStatus(app.versionName.orEmpty(), L.settings.x11Desktop.wrongBuild),
-                    color = MaterialTheme.colorScheme.error)
-                Text(if (app.antigemBuild) L.settings.x11Desktop.thisTermuxX11DoesntShareAntigems
-                    else L.settings.x11Desktop.theOfficialTermuxX11IsInstalled)
-                SearchableSetting(SettingsSection.X11_DESKTOP, L.settings.x11Desktop.uninstallTermuxX11) {
-                    OutlinedButton({ X11.uninstallApp(context) }, enabled = idle) { Text(L.settings.x11Desktop.uninstallTermuxX11) }
-                }
-            }
-        }
-        SearchableSetting(SettingsSection.X11_DESKTOP, L.settings.x11Desktop.openTheDownloadPage) {
-            DownloadLink(L.settings.x11Desktop.openTheDownloadPage, X11.FORK_RELEASES_PAGE)
-        }
+        Text(L.settings.shell.versionStatus(state.app?.versionName.orEmpty(), L.common.installed))
+        Hint("Built directly into Openagent — runs at native speed with zero external APK downloads.")
+        OutlinedButton(X11::installApp, enabled = idle) { Text("Verify Built-in X11") }
         TaskOutput(state, Task.APP)
     }
 }
 
 @Composable
 internal fun DisplayCommand(state: X11.State) {
-    searchDependency(state.ready && !state.companionOk, "settings.terminal.command", L.settings.terminal.command) { it == "common.reinstall" }
     ConnectionCard {
-        SearchableSetting(SettingsSection.X11_DESKTOP, L.settings.terminal.command, keywords = "companion deb repair install") {
+        SearchableSetting(SettingsSection.X11_DESKTOP, L.settings.terminal.command, keywords = "termux-x11 launcher command") {
             Text(L.settings.terminal.command, style = MaterialTheme.typography.titleMedium)
         }
-        if (state.ready) Text(when {
-            state.companionOk -> L.common.installed
-            state.companion != null -> L.settings.x11Desktop.wrongPackage
-            else -> L.common.notInstalled
-        })
-        Hint(L.settings.x11Desktop.theTerminalPartTheTermuxX11(state.neededCompanion, if (state.app == null)
-            L.settings.x11Desktop.theTermuxX11Above else L.settings.x11Desktop.theInstalledTermuxX11))
-        if (state.companion != null && !state.companionOk) {
-            Text(L.settings.x11Desktop.companionIsInstalledButThisTermux(state.companion, state.neededCompanion),
-                color = MaterialTheme.colorScheme.error)
-        }
-        if (state.companionOk) SearchableSetting(SettingsSection.X11_DESKTOP, L.common.reinstall, keywords = "companion command") {
-            OutlinedButton(X11::installCompanion, enabled = state.ready && state.task == null) { Text(L.common.reinstall) }
-        } else Button(X11::installCompanion, enabled = state.ready && state.task == null) {
-            Text(L.settings.x11Desktop.installNeededcompanion(state.neededCompanion))
+        if (state.ready) Text(if (state.companionOk) L.common.installed else L.common.notInstalled)
+        Hint("In-app termux-x11 launcher points directly to Openagent's built-in X11 compositor.")
+        OutlinedButton(X11::installCompanion, enabled = state.ready && state.task == null) {
+            Text(if (state.companionOk) L.common.reinstall else "Setup Built-in Command")
         }
         TaskOutput(state, Task.COMPANION)
     }

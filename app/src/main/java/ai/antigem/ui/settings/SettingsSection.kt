@@ -49,7 +49,6 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     NOTIFICATIONS({ L.settings.home.notifications }, { L.settings.home.notificationsHint }),
     ACCOUNT({ L.account.title }, { L.account.subtitle }),
     CUSTOM_PROVIDERS({ L.customProviders.title }, { L.customProviders.subtitle }),
-    OPTIONAL_INTEGRATIONS({ L.optionalIntegrations.title }, { L.optionalIntegrations.subtitle }),
     CONNECTIONS({ L.cloud.agyCloudUi.connections }, { L.settings.home.connectionsHint }),
     DEVICE_TOOLS({ L.settings.home.device }, { L.settings.home.deviceHint }),
     EXTENSIONS({ L.settings.home.extensions }, { L.settings.home.extensionsHint }),
@@ -278,7 +277,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
         HOME_WIDGETS, HOME_LOOK, HOME_CHATS, HOME_MENU, HOME_SCRIPTS, HOME_TERMINAL, HOME_SECURITY -> HOME_SCREEN
         STEM_BUNDLE, STEM_INSTRUCTIONS -> STEM_RENDERING
         MESSAGE_QUEUE, STEM_RENDERING, FLOATING_PILLS, BOTTOM_NAVIGATION -> CHAT_NAVIGATION
-        ANTIGRAVITY, CLAUDE, OPENCODE, CODEX, DSH, LOCAL, AGENT_SELECTION, CUSTOM_PROVIDERS, OPTIONAL_INTEGRATIONS -> AGENTS
+        ANTIGRAVITY, CLAUDE, OPENCODE, CODEX, DSH, LOCAL, AGENT_SELECTION, CUSTOM_PROVIDERS -> AGENTS
         ACCOUNT -> MAIN
         SERVERS, CONNECT_PC, GITHUB, GITLAB -> CONNECTIONS
         ADB_CONNECT, ANDROID_AUTOMATION, NETWORK_INTERCEPTOR, REA, ANDROID_DEV -> DEVICE_TOOLS

@@ -37,6 +37,11 @@ include(":i18n-core", ":chat-models", ":chat-engine", ":pet-engine")
 // Keep the upstream Termux source and AntiGem's Gradle/NDK configuration in separate directories.
 include(":termux-terminal-emulator")
 project(":termux-terminal-emulator").projectDir = file("termux-terminal-emulator-build")
-// am.apk (the `am` command's Java code) from the termux-am submodule (termux/TermuxAm), built for ai.antigem
+// am.apk (the `am` command's Java code) from the termux-am submodule (termux/TermuxAm), built for Openagent
 include(":termux-am")
 project(":termux-am").projectDir = file("termux-am-build")
+// Built-in Termux:X11 display host & X server compiled directly inside Openagent (no separate APK needed)
+include(":termux-x11-stub")
+project(":termux-x11-stub").projectDir = file("termux-x11-stub-build")
+include(":termux-x11")
+project(":termux-x11").projectDir = file("termux-x11-build")

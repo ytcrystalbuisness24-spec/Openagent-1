@@ -45,6 +45,8 @@ app/src/main/assets/bin/netcap.xz
 app/src/main/assets/bin/agy_ide_bridge_linux.xz
 termux-am-build/build/
 termux-terminal-emulator-build/build/
+termux-x11-build/build/
+termux-x11-stub-build/build/
 wire-proto/build/
 buildSrc/build/
 i18n-core/build/
@@ -90,7 +92,6 @@ security_assesment.md
 # Chat RAM study and fix notes (local working notes)
 chat_issue.md
 # Separate projects with their own git repos (no longer submodules of this repo)
-/termux-x11/
 /termux-api/
 /antigem-vscode/
 /antigem-chrome-extension/

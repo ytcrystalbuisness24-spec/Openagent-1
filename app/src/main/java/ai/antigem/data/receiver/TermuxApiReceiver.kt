@@ -41,7 +41,9 @@ class TermuxApiReceiver : BroadcastReceiver() {
          * (LocalEnvironmentManager.ensureTermuxApiDispatcher) sends only these here: keep both in step.
          */
         val BUILT_IN_METHODS = listOf(
-            "Toast", "Vibrate", "Clipboard", "Torch", "TextToSpeech", "Notification", "NotificationRemove", "Volume", "BatteryStatus"
+            "Toast", "Vibrate", "Clipboard", "Torch", "TextToSpeech", "Notification", "NotificationRemove",
+            "Volume", "BatteryStatus", "AudioInfo", "Brightness", "Sensor", "WifiConnectionInfo",
+            "TelephonyDeviceInfo", "Location", "Share", "Download", "Wallpaper"
         )
 
         private const val TAG = "TermuxApiReceiver"
@@ -80,8 +82,18 @@ class TermuxApiReceiver : BroadcastReceiver() {
             "notification-remove", "notificationremove" -> handleNotificationRemove(context, intent)
             "volume" -> handleVolume(context, intent)
             "batterystatus", "battery-status" -> handleBatteryStatus(context, intent)
+            "audioinfo", "audio-info" -> handleAudioInfo(context, intent)
+            "brightness" -> handleBrightness(context, intent)
+            "sensor" -> handleSensor(context, intent)
+            "wificonnectioninfo", "wifi-connectioninfo" -> handleWifiConnectionInfo(context, intent)
+            "telephonydeviceinfo", "telephony-deviceinfo" -> handleTelephonyDeviceInfo(context, intent)
+            "location" -> handleLocation(context, intent)
+            "share" -> handleShare(context, intent)
+            "download" -> handleDownload(context, intent)
+            "wallpaper" -> handleWallpaper(context, intent)
             else -> {
                 Log.w(TAG, "Unhandled Termux:API method: $apiMethod")
+                sendSocketResponse(intent, """{"error":"Unsupported method: $apiMethod"}""")
             }
         }
     }
@@ -289,6 +301,121 @@ class TermuxApiReceiver : BroadcastReceiver() {
             sendSocketResponse(intent, result)
         } catch (e: Exception) {
             Log.w(TAG, "Failed reading battery status: ${e.message}")
+        }
+    }
+
+    private fun handleAudioInfo(context: Context, intent: Intent) {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val result = if (am == null) """{"error":"Audio service unavailable"}""" else """{
+            "PROPERTY_OUTPUT_SAMPLE_RATE":"${am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE) ?: ""}",
+            "PROPERTY_OUTPUT_FRAMES_PER_BUFFER":"${am.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER) ?: ""}",
+            "STREAM_MUSIC_VOLUME":${am.getStreamVolume(AudioManager.STREAM_MUSIC)},
+            "STREAM_MUSIC_MAXVOLUME":${am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)}
+        }""".trimIndent()
+        sendSocketResponse(intent, result)
+    }
+
+    private fun handleBrightness(context: Context, intent: Intent) {
+        val brightness = intent.getIntExtra("brightness", -1)
+        val auto = intent.getBooleanExtra("auto", false)
+        try {
+            val cr = context.contentResolver
+            if (auto) {
+                android.provider.Settings.System.putInt(
+                    cr, android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+                )
+            } else if (brightness in 0..255) {
+                android.provider.Settings.System.putInt(
+                    cr, android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+                )
+                android.provider.Settings.System.putInt(
+                    cr, android.provider.Settings.System.SCREEN_BRIGHTNESS, brightness
+                )
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Brightness update requires WRITE_SETTINGS: ${e.message}")
+        }
+    }
+
+    private fun handleSensor(context: Context, intent: Intent) {
+        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? android.hardware.SensorManager
+        val list = sm?.getSensorList(android.hardware.Sensor.TYPE_ALL).orEmpty()
+        val names = list.joinToString(",") { "\"${it.name.replace("\"", "'")}\"" }
+        sendSocketResponse(intent, """{"sensors":[$names]}""")
+    }
+
+    @Suppress("DEPRECATION")
+    private fun handleWifiConnectionInfo(context: Context, intent: Intent) {
+        try {
+            val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+            val info = wm?.connectionInfo
+            val json = if (info == null) """{"error":"WiFi unavailable"}""" else """{
+                "ssid":"${info.ssid.replace("\"", "")}",
+                "bssid":"${info.bssid ?: ""}",
+                "rssi":${info.rssi},
+                "link_speed_mbps":${info.linkSpeed},
+                "frequency_mhz":${info.frequency}
+            }""".trimIndent()
+            sendSocketResponse(intent, json)
+        } catch (e: Exception) {
+            sendSocketResponse(intent, """{"error":"${e.message?.replace("\"", "'") ?: "denied"}"}""")
+        }
+    }
+
+    private fun handleTelephonyDeviceInfo(context: Context, intent: Intent) {
+        val result = """{"manufacturer":"${Build.MANUFACTURER}","model":"${Build.MODEL}","sdk":${Build.VERSION.SDK_INT}}"""
+        sendSocketResponse(intent, result)
+    }
+
+    private fun handleLocation(context: Context, intent: Intent) {
+        try {
+            val lm = context.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
+            val fineOk = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val coarseOk = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!fineOk && !coarseOk) {
+                sendSocketResponse(intent, """{"error":"Location permission not granted in Android Settings"}""")
+                return
+            }
+            @Suppress("MissingPermission")
+            val loc = lm?.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
+                ?: lm?.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
+            if (loc == null) {
+                sendSocketResponse(intent, """{"error":"No cached location available"}""")
+            } else {
+                sendSocketResponse(intent, """{"latitude":${loc.latitude},"longitude":${loc.longitude},"altitude":${loc.altitude},"accuracy":${loc.accuracy},"provider":"${loc.provider ?: ""}"}""")
+            }
+        } catch (e: Exception) {
+            sendSocketResponse(intent, """{"error":"${e.message?.replace("\"", "'") ?: "error"}"}""")
+        }
+    }
+
+    private fun handleShare(context: Context, intent: Intent) {
+        val text = intent.getStringExtra("text") ?: intent.getStringExtra("content") ?: return
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = intent.getStringExtra("content-type") ?: "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(Intent.createChooser(shareIntent, "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    private fun handleDownload(context: Context, intent: Intent) {
+        val url = intent.getStringExtra("url") ?: return
+        runCatching {
+            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as? android.app.DownloadManager ?: return
+            val req = android.app.DownloadManager.Request(android.net.Uri.parse(url))
+                .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            dm.enqueue(req)
+        }
+    }
+
+    private fun handleWallpaper(context: Context, intent: Intent) {
+        val path = intent.getStringExtra("file") ?: return
+        runCatching {
+            val wm = android.app.WallpaperManager.getInstance(context)
+            java.io.FileInputStream(File(path)).use { wm.setStream(it) }
         }
     }
 

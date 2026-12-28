@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -102,15 +103,39 @@ internal fun HistoryHeader(state: LazyListState, onNewChat: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().historyBar(state)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-            .padding(horizontal = 16.dp).height(56.dp),
+            .padding(horizontal = 16.dp).height(58.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Box(
+            Modifier
+                .size(10.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
+                    )
+                )
+        )
+        Spacer(Modifier.width(10.dp))
         Text(
-            "AntiGem", Modifier.weight(1f).semantics { heading() },
+            "Openagent", Modifier.weight(1f).semantics { heading() },
             color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp,
-            fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp,
+            fontWeight = FontWeight.Bold, letterSpacing = (-.3).sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis
         )
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+            modifier = Modifier.padding(end = 8.dp)
+        ) {
+            Text(
+                text = "Hv-beta",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+        }
         NewChatButton(onNewChat, backdrop = null)
     }
 }

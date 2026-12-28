@@ -7,9 +7,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
-import ai.antigem.data.local.LocalQuotaRouter
 import ai.antigem.data.local.OpenagentCustomProviders
-import ai.antigem.data.local.OpenagentFreeQuotaRouter
 import ai.antigem.data.local.OpenagentKeyVault
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -80,12 +78,6 @@ object FirebaseAccountManager {
         val scopedUid = user?.takeUnless { it.isAnonymous }?.uid
         OpenagentKeyVault.setActiveUserScope(scopedUid)
         OpenagentCustomProviders.setActiveUserScope(scopedUid)
-        if (::appContext.isInitialized) {
-            runCatching {
-                OpenagentFreeQuotaRouter.syncQuotaConfigs(appContext)
-                LocalQuotaRouter.refresh(appContext)
-            }
-        }
     }
 
     suspend fun continueAsGuest() {
@@ -321,7 +313,6 @@ object FirebaseAccountManager {
         }
         OpenagentKeyVault.clearAll(app)
         OpenagentCustomProviders.clearAll(app)
-        OpenagentFreeQuotaRouter.clearAllUserQuotaData(app)
         syncUserScope(null)
         _state.value = _state.value.copy(user = null, localGuest = false, error = null)
     }

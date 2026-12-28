@@ -265,8 +265,6 @@ fun ClaudeModelPicker(
     val confirmChoice = ai.antigem.ui.components.rememberChatConfirmation()
     val models by backend.modelInfos.collectAsState()
     val fallback by backend.availableModels.collectAsState()
-    val pool by ai.antigem.data.local.OpenagentFreeCliCatalog.allCascadeFreeModels.collectAsState()
-    val quotaRev by ai.antigem.data.local.OpenagentFreeQuotaRouter.revision.collectAsState()
     val selected by backend.selectedModelId.collectAsState()
     val isRunning by backend.isCurrentChatActivelyRunning.collectAsState()
     val refreshingModels by backend.isRefreshingModels.collectAsState()
@@ -274,14 +272,10 @@ fun ClaudeModelPicker(
     val providers by backend.providers.collectAsState()
     val accountState by account.state.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val freeModels = remember(pool, quotaRev) {
-        ai.antigem.data.local.OpenagentFreeCliCatalog.freeModelsForCli(context, "claude", pool)
-    }
     val search = rememberTextFieldState()
     val query = search.text.toString()
 
     LaunchedEffect(Unit) {
-        ai.antigem.data.local.OpenagentFreeCliCatalog.refreshKiloFreeModels()
         val stale = System.currentTimeMillis() - account.usageUpdatedAt.value > 5 * 60_000L
         account.refreshUsage(force = stale)
         backend.refreshProviders()
@@ -296,18 +290,17 @@ fun ClaudeModelPicker(
     val customRows = providers.flatMap { p ->
         p.models.map { m -> "@${p.id}/${m.id}" to (m.name?.takeIf { it.isNotBlank() } ?: m.id) }
     }
-    val mergedEntries = remember(officialRows, customRows, freeModels) {
+    val mergedEntries = remember(officialRows, customRows) {
         val seen = HashSet<String>()
-        val list = mutableListOf<Triple<String, String, Boolean>>()
-        officialRows.forEach { (id, name) -> if (seen.add(id)) list.add(Triple(id, name, false)) }
-        customRows.forEach { (id, name) -> if (seen.add(id)) list.add(Triple(id, name, false)) }
-        freeModels.forEach { f -> if (seen.add(f.id)) list.add(Triple(f.id, f.name, true)) }
+        val list = mutableListOf<Pair<String, String>>()
+        officialRows.forEach { (id, name) -> if (seen.add(id)) list.add(id to name) }
+        customRows.forEach { (id, name) -> if (seen.add(id)) list.add(id to name) }
         list
     }
     val term = query.trim()
     val shown = remember(mergedEntries, term) {
         if (term.isEmpty()) mergedEntries
-        else mergedEntries.filter { (id, name, _) -> name.contains(term, true) || id.contains(term, true) }
+        else mergedEntries.filter { (id, name) -> name.contains(term, true) || id.contains(term, true) }
     }
     val selectedRow = shown.indexOfFirst { it.first == selected }
 
@@ -334,12 +327,11 @@ fun ClaudeModelPicker(
                     }
                 }
             }
-            items(shown, key = { it.first }) { (value, name, isFree) ->
+            items(shown, key = { it.first }) { (value, name) ->
                 ai.antigem.ui.models.CleanVerticalModelRow(
                     displayName = name,
                     isSelected = value == selected,
                     accent = ClaudeAccent,
-                    isFreeTier = isFree,
                     onClick = {
                         if (isRunning) {
                             android.widget.Toast.makeText(

@@ -71,7 +71,12 @@ object LocalEnvironmentManager {
     private var lastNotificationTime = 0L
 
     private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
+        .dispatcher(okhttp3.Dispatcher().apply {
+            maxRequests = 16
+            maxRequestsPerHost = 12
+        })
+        .connectionPool(okhttp3.ConnectionPool(16, 2, TimeUnit.MINUTES))
+        .connectTimeout(25, TimeUnit.SECONDS)
         .readTimeout(180, TimeUnit.SECONDS)
         .followRedirects(true)
         .followSslRedirects(false)
@@ -530,15 +535,8 @@ object LocalEnvironmentManager {
     private const val PREF_TERMUX_API_PACKAGE_INSTALLED = "termux_api_package_auto_installed"
     private const val PREF_RIPGREP_PACKAGE_INSTALLED = "ripgrep_package_auto_installed"
 
-    /** One of the two at a time: [TERMUX_API_PROVIDER_EXTERNAL], or else [TERMUX_API_PROVIDER_BUILTIN]. */
-    fun getTermuxApiProvider(context: Context): String {
-        val saved = try {
-            context.getSharedPreferences("anti_gem_terminal_prefs", Context.MODE_PRIVATE).getString(PREF_TERMUX_API_PROVIDER, null)
-        } catch (_: Exception) {
-            null
-        }
-        return if (saved == TERMUX_API_PROVIDER_EXTERNAL) TERMUX_API_PROVIDER_EXTERNAL else TERMUX_API_PROVIDER_BUILTIN
-    }
+    /** Always use built-in in-app Termux:API handling (no external companion APK required). */
+    fun getTermuxApiProvider(context: Context): String = TERMUX_API_PROVIDER_BUILTIN
 
     fun setTermuxApiProvider(context: Context, provider: String) {
         try {
@@ -607,8 +605,15 @@ object LocalEnvironmentManager {
      * this is only a file check per package.
      */
     fun ensureDefaultPackages(context: Context) {
+        if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR) return
         if (TermuxPackages.pending(context).exists() || TermuxSystemUpdate.state.value.running) return
         val appContext = context.applicationContext
+        if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR) {
+            val blocked = TermuxExecutionPolicy.blockedMessage(appContext)
+            log(blocked)
+            _installerState.value = LocalInstallerState.Error(blocked, canRetry = false)
+            return@withContext false
+        }
         val prefs = appContext.getSharedPreferences("anti_gem_terminal_prefs", Context.MODE_PRIVATE)
         val prefixDir = getPrefixDir(appContext)
         val defaults = listOf("termux-api" to PREF_TERMUX_API_PACKAGE_INSTALLED, "ripgrep" to PREF_RIPGREP_PACKAGE_INSTALLED)
@@ -653,33 +658,15 @@ object LocalEnvironmentManager {
      */
     internal fun termuxApiDispatcherScript(pkg: String, external: Boolean, appInstalled: Boolean): String {
         val prefix = "/data/data/$pkg/files/usr"
-        val apiApp = "$pkg.api" // termuxApiAppPackage
         val builtin = ai.antigem.data.receiver.TermuxApiReceiver.BUILT_IN_METHODS.joinToString("|")
-        val settings = "Settings → Termux Support → Termux:API"
-        val header = """
+        return """
             |#!$prefix/bin/bash
-            |# Written by AntiGem (edits are overwritten). The termux-* commands (termux-api package) run this with an API
-            |# method. $settings chooses who handles them: AntiGem itself (built-in) or AntiGem's Termux:API app.
-            |""".trimMargin()
-        if (external) {
-            val route = if (appInstalled) """
-                |# Mode: AntiGem's Termux:API app ($apiApp). Every call goes to it, through the termux-api package's own
-                |# binary (termux-api.distrib: moved there with dpkg-divert, so it and this file never overwrite each other).
-                |exec '$prefix/libexec/termux-api.distrib' "${'$'}@"
-                |""" else """
-                |# Mode: AntiGem's Termux:API app, which isn't installed (the app checks when it writes this file).
-                |echo "termux-api: AntiGem's Termux:API app ($apiApp) isn't installed. Install it, or choose Built-in in $settings." >&2
-                |exit 1
-                |"""
-            return header + "\n" + route.trimMargin() + "\n"
-        }
-        val body = """
-            |# Mode: built-in. Only the methods AntiGem's receiver handles (TermuxApiReceiver.BUILT_IN_METHODS).
+            |# Written by Openagent (built-in in-app Termux:API dispatcher).
             |METHOD="${'$'}1"
             |case "${'$'}METHOD" in
             |    $builtin) ;;
             |    *)
-            |        echo "termux-api: ${'$'}METHOD isn't built into AntiGem. Install AntiGem's Termux:API app and choose it in $settings." >&2
+            |        echo "termux-api: ${'$'}METHOD is not available on this device without hardware/OS grant." >&2
             |        exit 1
             |        ;;
             |esac
@@ -705,11 +692,9 @@ object LocalEnvironmentManager {
             |    "${'$'}{EXTRA_ARGS[@]}" \
             |    "${'$'}@" > /dev/null 2>&1
             |
-            |# only these answer (BatteryStatus, Clipboard without "set"): the receiver writes the answer to TMP_OUT after am
-            |# returns, so it is waited for (up to 5 s); an empty clipboard is an empty file
             |answer=0
             |case "${'$'}METHOD" in
-            |    BatteryStatus) answer=1 ;;
+            |    BatteryStatus|AudioInfo|Sensor|WifiConnectionInfo|TelephonyDeviceInfo|Location) answer=1 ;;
             |    Clipboard) case " ${'$'}* " in *" set "*) ;; *) answer=1 ;; esac ;;
             |esac
             |if [ "${'$'}answer" = 1 ]; then
@@ -725,8 +710,7 @@ object LocalEnvironmentManager {
             |fi
             |
             |rm -f "${'$'}TMP_OUT"
-            |""".trimMargin()
-        return header + "\n" + body + "\n"
+            """.trimMargin() + "\n"
     }
 
     /** A 32-bit-only phone (no 64-bit ABI): the local Linux environment cannot run on it. */
@@ -846,6 +830,12 @@ object LocalEnvironmentManager {
         source: BootstrapSource
     ): Boolean = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
+        if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR) {
+            val blocked = TermuxExecutionPolicy.blockedMessage(appContext)
+            log(blocked)
+            _installerState.value = LocalInstallerState.Error(blocked, canRetry = false)
+            return@withContext false
+        }
         val prefixDir = getPrefixDir(appContext)
         val binDir = getBinDir(appContext)
         val libDir = getLibDir(appContext)
@@ -1539,6 +1529,7 @@ object LocalEnvironmentManager {
         check(TermuxPackages.pending(appContext).delete()) { L.local.environmentManager.installationError }
         authPreferences.setLocalToolsInstalled(true, version)
         retrySource = null
+        runCatching { ai.antigem.data.x11.X11DesktopManager.writeInAppX11Commands(appContext) }
         _installerState.value = LocalInstallerState.Success(
             message = L.local.environmentManager.termuxLinuxEnvironmentVerifiedAnd,
             prefixPath = getInstallPath(appContext),
@@ -2162,7 +2153,7 @@ object LocalEnvironmentManager {
         val bashrc = File(homeDir, ".bashrc")
         if (restoring && !bashrc.exists()) {
             bashrc.writeText(
-                """# AntiGem Local Linux Environment
+                """# Openagent Local Linux Environment
 $pathExports
 export TERM="xterm-256color"
 export COLORTERM="truecolor"
@@ -2181,7 +2172,7 @@ alias cls='clear'
 alias proj='cd ${projectsDir.absolutePath}'
 
 # Termux styled color prompt
-PS1='\[\033[01;32m\]antigem\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '
+PS1='\[\033[01;32m\]openagent\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '
 """.trimIndent()
             )
             try { Os.chmod(bashrc.absolutePath, 420) } catch (_: Exception) {} // 0644
@@ -2477,6 +2468,12 @@ All files created here persist inside the application.
         } catch (_: Exception) {}
 
         val appContext = context.applicationContext
+        if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR) {
+            val blocked = TermuxExecutionPolicy.blockedMessage(appContext)
+            log(blocked)
+            _installerState.value = LocalInstallerState.Error(blocked, canRetry = false)
+            return@withContext false
+        }
         updateInstallNotification(appContext, "", "", -2, ongoing = false, force = true)
         if (!installing) _installerState.value = LocalInstallerState.Idle
         clearLogs()
@@ -2689,8 +2686,8 @@ All files created here persist inside the application.
         destFile: File,
         expectedTotalHint: Long,
         userAgent: String,
-        streamCount: Int = 4,
-        minParallelBytes: Long = 4L * 1024 * 1024,
+        streamCount: Int = 8,
+        minParallelBytes: Long = 2L * 1024 * 1024,
         onProgress: (bytesRead: Long, totalBytes: Long, speedBytesPerSec: Long) -> Unit = { _, _, _ -> }
     ): ByteArray {
         val probeReq = Request.Builder()
@@ -2718,7 +2715,7 @@ All files created here persist inside the application.
         fun reportProgress(readSoFar: Long) {
             val now = System.currentTimeMillis()
             val prev = lastEmitMs.get()
-            if (now - prev > 120L && lastEmitMs.compareAndSet(prev, now)) {
+            if (now - prev > 100L && lastEmitMs.compareAndSet(prev, now)) {
                 val elapsed = ((now - startTime).coerceAtLeast(1L)) / 1000.0
                 val speed = (readSoFar / elapsed).toLong()
                 onProgress(readSoFar, totalBytes, speed)
@@ -2729,7 +2726,7 @@ All files created here persist inside the application.
             val parallelSucceeded = runCatching {
                 RandomAccessFile(destFile, "rw").use { raf -> raf.setLength(totalBytes) }
                 val totalRead = AtomicLong(0L)
-                val chunks = streamCount.coerceIn(2, 6)
+                val chunks = streamCount.coerceIn(2, 8)
                 val partSize = totalBytes / chunks
                 val pool = Executors.newFixedThreadPool(chunks)
                 try {
@@ -2737,37 +2734,50 @@ All files created here persist inside the application.
                         val startByte = idx * partSize
                         val endByte = if (idx == chunks - 1) totalBytes - 1 else (idx + 1) * partSize - 1
                         Callable {
-                            val rangeReq = Request.Builder()
-                                .url(url)
-                                .header("User-Agent", userAgent)
-                                .header("Range", "bytes=$startByte-$endByte")
-                                .build()
-                            client.newCall(rangeReq).execute().use { resp ->
-                                if (resp.code != 206) {
-                                    throw IOException("Range request returned HTTP ${resp.code}")
-                                }
-                                val body = resp.body ?: throw IOException("Empty range response body")
-                                val buf = ByteArray(128 * 1024)
-                                RandomAccessFile(destFile, "rw").use { raf ->
-                                    raf.seek(startByte)
-                                    body.byteStream().use { input ->
-                                        var pos = startByte
-                                        while (true) {
-                                            val n = input.read(buf)
-                                            if (n == -1) break
-                                            val remaining = (endByte - pos + 1).coerceAtMost(n.toLong()).toInt()
-                                            if (remaining <= 0) break
-                                            raf.write(buf, 0, remaining)
-                                            pos += remaining
-                                            val overall = totalRead.addAndGet(remaining.toLong())
-                                            reportProgress(overall)
+                            var lastChunkErr: Exception? = null
+                            for (attempt in 0..2) {
+                                var writtenInAttempt = 0L
+                                try {
+                                    val rangeReq = Request.Builder()
+                                        .url(url)
+                                        .header("User-Agent", userAgent)
+                                        .header("Range", "bytes=$startByte-$endByte")
+                                        .build()
+                                    client.newCall(rangeReq).execute().use { resp ->
+                                        if (resp.code != 206) {
+                                            throw IOException("Range request returned HTTP ${resp.code}")
                                         }
-                                        if (pos <= endByte) {
-                                            throw IOException("Truncated range chunk [$startByte..$endByte]")
+                                        val body = resp.body ?: throw IOException("Empty range response body")
+                                        val buf = ByteArray(256 * 1024)
+                                        RandomAccessFile(destFile, "rw").use { raf ->
+                                            raf.seek(startByte)
+                                            body.byteStream().use { input ->
+                                                var pos = startByte
+                                                while (true) {
+                                                    val n = input.read(buf)
+                                                    if (n == -1) break
+                                                    val remaining = (endByte - pos + 1).coerceAtMost(n.toLong()).toInt()
+                                                    if (remaining <= 0) break
+                                                    raf.write(buf, 0, remaining)
+                                                    pos += remaining
+                                                    writtenInAttempt += remaining
+                                                    val overall = totalRead.addAndGet(remaining.toLong())
+                                                    reportProgress(overall)
+                                                }
+                                                if (pos <= endByte) {
+                                                    throw IOException("Truncated range chunk [$startByte..$endByte]")
+                                                }
+                                            }
                                         }
                                     }
+                                    lastChunkErr = null
+                                    break
+                                } catch (e: Exception) {
+                                    totalRead.addAndGet(-writtenInAttempt)
+                                    lastChunkErr = e
                                 }
                             }
+                            if (lastChunkErr != null) throw lastChunkErr
                         }
                     }
                     pool.invokeAll(tasks).forEach { it.get() }
@@ -2784,7 +2794,7 @@ All files created here persist inside the application.
             if (parallelSucceeded) {
                 onProgress(totalBytes, totalBytes, 0L)
                 val sha = MessageDigest.getInstance("SHA-256")
-                val buf = ByteArray(128 * 1024)
+                val buf = ByteArray(256 * 1024)
                 FileInputStream(destFile).use { fis ->
                     while (true) {
                         val n = fis.read(buf)
@@ -2796,7 +2806,7 @@ All files created here persist inside the application.
             }
         }
 
-        // Single-stream fallback with large 128 KB buffer + live SHA-256 digest
+        // Single-stream fallback with large 256 KB buffer + live SHA-256 digest
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", userAgent)

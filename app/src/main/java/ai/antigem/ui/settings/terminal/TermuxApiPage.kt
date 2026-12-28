@@ -118,23 +118,12 @@ internal fun TermuxApiPage(terminal: TerminalSettingsState, open: (SettingsSecti
     }
     ConnectionColumn {
         ConnectionCard {
-            Hint(L.settings.dialog.whoHandlesTheTermuxCommandsTermux)
-            Column(Modifier.selectableGroup()) {
-                SearchableSetting(SettingsSection.TERMUX_API, L.common.builtIn,
-                    hint = L.settings.dialog.antigemHandlesClipboardToastTorch, keywords = "handler commands clipboard torch") {
-                    ChrootRadioRow(L.common.builtIn, L.settings.dialog.antigemHandlesClipboardToastTorch,
-                        !external, !changing) { choose(Env.TERMUX_API_PROVIDER_BUILTIN) }
-                }
-                SettingsRule(0.dp)
-                SearchableSetting(SettingsSection.TERMUX_API, L.settings.dialog.antigemsTermuxApiApp, keywords = "companion handler external") {
-                    ChrootRadioRow(L.settings.dialog.antigemsTermuxApiApp, L.settings.shell.apiCommands(api),
-                        external, fresh && !changing && (available?.app == true || external)) { choose(Env.TERMUX_API_PROVIDER_EXTERNAL) }
-                }
+            SearchableSetting(SettingsSection.TERMUX_API, L.common.builtIn,
+                hint = L.settings.dialog.antigemHandlesClipboardToastTorch, keywords = "handler commands clipboard torch built in") {
+                Text("Built-in Openagent Termux:API", style = MaterialTheme.typography.titleMedium)
             }
-            if (changing) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (failed) Text(L.settings.terminal.writeFailed, color = MaterialTheme.colorScheme.error)
-            if (available?.app == false) Text(if (external) L.settings.dialog.theAppIsntInstalledTermuxCommands else L.settings.shell.installFirst,
-                color = if (external) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Ready inside Openagent — no separate Termux:API APK download needed.")
+            Hint("Handles Toast, Vibrate, Clipboard, Torch, TextToSpeech, Notifications, Volume, Battery, Brightness, Audio Info, Device Sensors, Wi-Fi Info, Location, Share & Downloads directly in-app.")
         }
         ConnectionCard {
             SearchableSetting(SettingsSection.TERMUX_API, L.settings.shell.apiPackage, keywords = "commands terminal pkg") {
@@ -153,16 +142,6 @@ internal fun TermuxApiPage(terminal: TerminalSettingsState, open: (SettingsSecti
         SetupOutput(L.settings.shell.apiPackage, output.run, output.running, L.settings.dialog.executingInTerminalEnvironment,
             output.lines, output.result, output.error, TermuxApiInstall::dismiss, output.stopping, TermuxApiInstall::stop,
             hidden = hidden, setHidden = { hidden = it })
-        ConnectionCard {
-            SearchableSetting(SettingsSection.TERMUX_API, L.settings.terminal.companion) {
-                Text(L.settings.terminal.companion, style = MaterialTheme.typography.titleMedium)
-            }
-            Text(installationStatus(available?.app))
-            Hint(L.settings.shell.apiPermissions(api))
-            if (available?.app == false) SearchableSetting(SettingsSection.TERMUX_API, L.settings.dialog.getTheApp) {
-                DownloadLink(L.settings.dialog.getTheApp, "https://github.com/antigem/termux-api/releases")
-            }
-        }
     }
 }
 

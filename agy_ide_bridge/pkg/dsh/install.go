@@ -104,7 +104,7 @@ func (m *Manager) install(ctx context.Context, j *installJob) error {
 		j.logf("DeepSeek Harness %s was installed with npm, which keeps a copy of a library under every package that "+
 			"pins another version of it (slower start, more storage): installing it again with pnpm.", cur)
 	} else if cur != "" {
-		j.logf("Installed: DeepSeek Harness %s. Installing %s, the version AntiGem supports.", cur, pinnedDshVersion)
+		j.logf("Installed: DeepSeek Harness %s. Installing %s, the version Openagent supports.", cur, pinnedDshVersion)
 	}
 	if err := m.checkSpace(); err != nil {
 		return err
@@ -212,7 +212,16 @@ func (m *Manager) ensureTermuxPackages(ctx context.Context, j *installJob) error
 		return m.runLogged(ctx, j, "", bin, args...)
 	}, need...)
 	if err != nil {
-		return fmt.Errorf("installing %s failed: %w", strings.Join(need, ", "), err)
+		// If apt failed on pnpm while nodejs/npm exist, install pnpm globally via npm as fallback.
+		npm := filepath.Join(m.termuxPrefix(), "bin", "npm")
+		if m.nodeBin() != "" && m.pnpmBin() == "" {
+			if _, statErr := os.Stat(npm); statErr == nil {
+				_ = m.runLogged(ctx, j, "", npm, "install", "-g", "pnpm")
+			}
+		}
+		if m.nodeBin() == "" || m.pnpmBin() == "" {
+			return fmt.Errorf("installing %s failed: %w", strings.Join(need, ", "), err)
+		}
 	}
 	return nil
 }

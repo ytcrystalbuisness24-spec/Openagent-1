@@ -226,9 +226,21 @@ func (m *Manager) runLoggedEnv(ctx context.Context, j *installJob, env []string,
 func (m *Manager) installTermuxPackage(ctx context.Context, j *installJob) error {
 	// Codex's unversioned openssl dependency can leave an older libssl installed
 	// when the binary needs a new major version. Request both in one transaction.
-	return cliutil.InstallTermuxPackages(m.termuxPrefix(), func(bin string, args ...string) error {
+	err := cliutil.InstallTermuxPackages(m.termuxPrefix(), func(bin string, args ...string) error {
 		return m.runLogged(ctx, j, bin, args...)
 	}, "openssl", "codex")
+	if err == nil {
+		return nil
+	}
+	// Fallback to official @openai/codex npm install if Termux repo failed to serve codex.
+	npm := filepath.Join(m.termuxPrefix(), "bin", "npm")
+	if _, statErr := os.Stat(npm); statErr == nil {
+		j.logf("Termux apt codex unavailable (%v); installing official @openai/codex via npm...", err)
+		if npmErr := m.runLogged(ctx, j, npm, "install", "-g", "@openai/codex"); npmErr == nil {
+			return nil
+		}
+	}
+	return err
 }
 
 // afterInstall forgets the cached version and restarts a running app-server on its next use.

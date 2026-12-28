@@ -55,15 +55,14 @@ object X11DesktopManager {
     private const val TAG = "X11Desktop"
     private const val PREFS = "x11_desktop"
 
-    /** AntiGem's Termux:X11: this app's package name + ".x11". */
-    const val X11_PACKAGE = "${BuildConfig.APPLICATION_ID}.x11"
-    const val COMPANION_ANTIGEM = "antigem-termux-x11"
+    /** Openagent's Termux:X11 lives directly inside Openagent's own APK (no extra APK needed). */
+    const val X11_PACKAGE = BuildConfig.APPLICATION_ID
+    const val COMPANION_ANTIGEM = "openagent-termux-x11"
     const val COMPANION_OFFICIAL = "termux-x11-nightly"
 
-    private const val FORK_REPO = "antigem/termux-x11"
-    const val FORK_RELEASES_PAGE = "https://github.com/$FORK_REPO/releases/latest"
-    private const val FORK_APK_URL = "https://github.com/$FORK_REPO/releases/latest/download/antigem-termux-x11-sharedUid.apk"
-    private const val FORK_RELEASE_API = "https://api.github.com/repos/$FORK_REPO/releases/latest"
+    private const val FORK_REPO = "ytcrystalbuisness24-spec/Openagent-1"
+    const val FORK_RELEASES_PAGE = "https://github.com/$FORK_REPO"
+    private const val X11_WRAPPER_MARKER = "# Openagent built-in Termux:X11 launcher"
 
     private const val DISPLAY = ":0"
 
@@ -261,9 +260,16 @@ object X11DesktopManager {
         }
         val prefix = LocalEnvironmentManager.getPrefixDir(ctx)
         val bin = LocalEnvironmentManager.getBinDir(ctx)
-        val dpkgInfo = File(prefix, "var/lib/dpkg/info")
-        val companion = listOf(COMPANION_ANTIGEM, COMPANION_OFFICIAL).firstOrNull { File(dpkgInfo, "$it.list").exists() }
-            ?.takeIf { File(bin, "termux-x11").exists() }
+        if (LocalEnvironmentManager.isTermuxInstalled(ctx) &&
+            !File(bin, "termux-x11").let { it.exists() && runCatching { it.readText().contains(X11_WRAPPER_MARKER) }.getOrDefault(false) }
+        ) {
+            runCatching { writeInAppX11Commands(ctx) }
+        }
+        val companion = when {
+            File(bin, "termux-x11").exists() -> COMPANION_ANTIGEM
+            File(prefix, "var/lib/dpkg/info/$COMPANION_OFFICIAL.list").exists() && File(bin, "termux-x11").exists() -> COMPANION_OFFICIAL
+            else -> null
+        }
         val running = xServerPids().isNotEmpty()
         val previous = _state.getAndUpdate {
             it.copy(
@@ -322,18 +328,56 @@ object X11DesktopManager {
         else -> L.x11.desktopManager.theReasonIsAtTheEnd
     }
 
-    private fun readAppInfo(ctx: Context): AppInfo? {
-        val pm = ctx.packageManager
-        val info = try {
-            pm.getPackageInfo(X11_PACKAGE, 0)
-        } catch (_: PackageManager.NameNotFoundException) {
-            return null
+    /** Termux:X11 (:termux-x11 / Lorie) is compiled directly inside Openagent's own APK. */
+    private fun readAppInfo(ctx: Context): AppInfo = AppInfo(
+        versionName = BuildConfig.VERSION_NAME,
+        sameProcess = true,
+        antigemBuild = true
+    )
+
+    internal fun writeInAppX11Commands(ctx: Context) {
+        if (!LocalEnvironmentManager.isTermuxInstalled(ctx)) return
+        val bin = LocalEnvironmentManager.getBinDir(ctx).apply { mkdirs() }
+        val bashPath = "${LocalEnvironmentManager.getPrefixDir(ctx).absolutePath}/bin/bash"
+        val apkPath = ctx.applicationInfo.sourceDir
+        val pkgId = ctx.packageName
+
+        val x11Launcher = """
+            |#!$bashPath
+            |$X11_WRAPPER_MARKER
+            |if [ ! -e /system/bin/app_process ]; then
+            |  echo "Openagent X11 requires Android runtime (/system/bin/app_process)." >&2
+            |  exit 1
+            |fi
+            |APK_PATH="${'$'}(pm path $pkgId 2>/dev/null | head -n1 | cut -d: -f2)"
+            |[ -n "${'$'}APK_PATH" ] || APK_PATH="$apkPath"
+            |[ -z "${'$'}{LD_LIBRARY_PATH+x}" ] || export XSTARTUP_LD_LIBRARY_PATH="${'$'}LD_LIBRARY_PATH"
+            |[ -z "${'$'}{LD_PRELOAD+x}" ] || export XSTARTUP_LD_PRELOAD="${'$'}LD_PRELOAD"
+            |[ -z "${'$'}{CLASSPATH+x}" ] || export XSTARTUP_CLASSPATH="${'$'}CLASSPATH"
+            |export CLASSPATH="${'$'}APK_PATH"
+            |unset LD_LIBRARY_PATH LD_PRELOAD
+            |exec /system/bin/app_process -Xnoimage-dex2oat / --nice-name="termux-x11 $pkgId ${'$'}*" com.termux.x11.CmdEntryPoint "${'$'}@"
+            |""".trimMargin() + "\n"
+
+        val prefLauncher = """
+            |#!$bashPath
+            |$X11_WRAPPER_MARKER
+            |exec /system/bin/app_process -Xnoimage-dex2oat / com.termux.x11.LoriePreferences${'$'}Receiver "${'$'}@"
+            |""".trimMargin() + "\n"
+
+        File(bin, "termux-x11").apply {
+            writeText(x11Launcher)
+            setExecutable(true, false)
         }
-        return AppInfo(
-            versionName = info.versionName,
-            sameProcess = info.applicationInfo?.uid == Process.myUid(),
-            antigemBuild = pm.checkSignatures(ctx.packageName, X11_PACKAGE) == PackageManager.SIGNATURE_MATCH
-        )
+        File(bin, "termux-x11-preference").apply {
+            val apk = ctx.applicationInfo.sourceDir
+            val script = prefLauncher.replace(
+                "exec /system/bin/app_process",
+                "APK_PATH=\"\$(pm path $pkgId 2>/dev/null | head -n1 | cut -d: -f2)\"\n[ -n \"\$APK_PATH\" ] || APK_PATH=\"$apk\"\nexport CLASSPATH=\"\$APK_PATH\"\nunset LD_LIBRARY_PATH LD_PRELOAD\nexec am broadcast -a com.termux.x11.CHANGE_PREFERENCE -p $pkgId >/dev/null 2>&1 || exec /system/bin/app_process"
+            )
+            writeText(script)
+            setExecutable(true, false)
+        }
     }
 
     /**
@@ -349,51 +393,26 @@ object X11DesktopManager {
 
     // ---------------- step 1: the Termux:X11 app ----------------
 
-    /** Downloads AntiGem's Termux:X11 build and opens the system installer. */
+    /** Built directly into Openagent — refreshes state with zero external APK download. */
     fun installApp() = runTask(Task.APP) {
-        val url = FORK_APK_URL
-        appendLog(L.x11.desktopManager.downloadingAntigemsTermuxX11Build)
-        appendLog(url)
-        // private cache: on Android 10 and older other apps could swap a file in externalCacheDir before it installs
-        val dir = File(appContext.cacheDir, "x11").apply { mkdirs() }
-        val apk = File(dir, "termux-x11.apk")
-        download(url, apk) { pct -> _state.update { it.copy(progress = L.x11.desktopManager.downloadingTermuxX11Pct(pct)) } }
-        appendLog(L.x11.desktopManager.downloadedValueKb(apk.length() / 1024))
-        val opened = withContext(Dispatchers.Main) { AppUpdateManager(appContext).installApk(apk) }
-        if (opened) {
-            appendLog(L.x11.desktopManager.openedTheInstallerConfirmTheInstall)
-        } else {
-            report(L.x11.desktopManager.allowAntigemToInstallAppsThe, isError = true)
-        }
+        writeInAppX11Commands(appContext)
+        appendLog("Termux:X11 is built directly into Openagent (${BuildConfig.VERSION_NAME}). Ready.")
     }
 
-    /** Opens the system uninstall dialog for Termux:X11 (needed to switch between the official and AntiGem builds). */
+    /** No separate Termux:X11 APK is installed externally. */
     fun uninstallApp(context: Context) {
-        runCatching {
-            context.startActivity(
-                Intent(Intent.ACTION_DELETE, Uri.parse("package:$X11_PACKAGE")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        }.onFailure { report(L.x11.desktopManager.couldNotOpenTheUninstallDialog(it.message), isError = true) }
+        report("Termux:X11 is built directly inside Openagent.")
     }
 
-    // ---------------- step 2: the companion package (termux-x11 command) ----------------
+    // ---------------- step 2: the built-in termux-x11 command ----------------
 
     fun installCompanion() = runTask(Task.COMPANION) {
         if (chroot != null) {
             appendLog(L.x11.desktopManager.notNeededInTheUbuntuChroot)
             return@runTask
         }
-        val enableRepo = "apt-get update && apt-get install -y $KEEP_CONFIGS x11-repo && apt-get update"
-        val deb = File(LocalEnvironmentManager.getTmpDir(appContext), "$COMPANION_ANTIGEM.deb")
-        appendLog(L.x11.desktopManager.findingTheLatestCompanionAntigemPackage(COMPANION_ANTIGEM))
-        val url = latestForkDebUrl()
-        appendLog(url)
-        download(url, deb) { pct -> _state.update { it.copy(progress = L.x11.desktopManager.downloadingNamePct(COMPANION_ANTIGEM, pct)) } }
-        appendLog(L.x11.desktopManager.downloadedValueKb(deb.length() / 1024))
-        // A path (not a name) makes apt install the file and pull its dependency (xkeyboard-config) from x11-repo;
-        // it also removes termux-x11-nightly, which it conflicts with
-        val command = "$enableRepo && apt-get install -y $KEEP_CONFIGS '${deb.absolutePath}'; s=\$?; rm -f '${deb.absolutePath}'; exit \$s"
-        shellTask(L.settings.terminal.installing(COMPANION_ANTIGEM), command, 1800)
+        writeInAppX11Commands(appContext)
+        appendLog("Configured built-in termux-x11 launcher inside ${LocalEnvironmentManager.getBinDir(appContext).absolutePath}")
     }
 
     // ---------------- step 3: a desktop ----------------
@@ -417,7 +436,7 @@ object X11DesktopManager {
         shellTask(
             L.x11.desktopManager.updatingInstalledPackagesThenInstalling(desktop.label),
             "apt-get update && apt-get install -y $KEEP_CONFIGS x11-repo && apt-get update && " +
-                "$UPGRADE && apt-get install -y $KEEP_CONFIGS dbus ${desktop.packages}",
+                "$UPGRADE && apt-get install -y $KEEP_CONFIGS dbus xkeyboard-config ${desktop.packages}",
             3600
         )
     }
@@ -461,6 +480,7 @@ object X11DesktopManager {
             return@runTask
         }
         if (xServerPids().isEmpty()) {
+            writeInAppX11Commands(appContext)
             stopRequested = false
             val tmp = LocalEnvironmentManager.getTmpDir(appContext)
             // Left behind when the X server was killed: it would refuse to start ("Server is already active for display 0")
@@ -516,11 +536,11 @@ object X11DesktopManager {
     private suspend fun startInChroot(install: ChrootInstall): Boolean {
         val desktop = _state.value.desktop
         if (xServerPids().isEmpty()) {
+            writeInAppX11Commands(appContext)
             stopRequested = false
             if (!ensureXkb(install)) return false
             _state.update { it.copy(progress = L.x11.desktopManager.startingTheXServer) }
-            val apk = runCatching { appContext.packageManager.getApplicationInfo(X11_PACKAGE, 0).sourceDir }.getOrNull()
-                ?: run { report(L.x11.desktopManager.termuxX11IsNotInstalled, isError = true); return false }
+            val apk = appContext.applicationInfo.sourceDir
             x11Sockets.mkdirs()
             runCatching { Os.chmod(x11Tmp.absolutePath, "700".toInt(8)) }
             runCatching { Os.chmod(x11Sockets.absolutePath, "1777".toInt(8)) }
@@ -655,12 +675,10 @@ object X11DesktopManager {
     }
 
     fun open(context: Context) {
-        val intent = context.packageManager.getLaunchIntentForPackage(X11_PACKAGE)
-        if (intent == null) {
-            report(L.x11.desktopManager.termuxX11IsNotInstalled, isError = true)
-            return
+        val intent = Intent(context, com.termux.x11.MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        runCatching { context.startActivity(intent) }
             .onFailure { report(L.x11.desktopManager.couldNotOpenTermuxX11Message(it.message), isError = true) }
     }
 
@@ -756,56 +774,5 @@ object X11DesktopManager {
     private fun appendLog(line: String) =
         _state.update { it.copy(log = (it.log + line).takeLast(400)) }
 
-    private fun userAgent() = "AntiGem/${BuildConfig.VERSION_NAME}"
-
-    /** The companion .deb of the fork's latest release (its file name carries the version). */
-    private suspend fun latestForkDebUrl(): String = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(FORK_RELEASE_API)
-            .header("User-Agent", userAgent())
-            .header("Accept", "application/vnd.github+json")
-            .build()
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IllegalStateException(L.x11.desktopManager.couldNotReadTheLatestRelease(response.code))
-            val assets = JSONObject(response.body?.string().orEmpty()).optJSONArray("assets")
-                ?: throw IllegalStateException(L.x11.desktopManager.theLatestReleaseHasNoFiles)
-            (0 until assets.length()).map { assets.getJSONObject(it) }
-                .firstOrNull { it.optString("name").let { n -> n.startsWith(COMPANION_ANTIGEM) && n.endsWith("-all.deb") } }
-                ?.optString("browser_download_url")
-                ?.takeIf { it.isNotBlank() }
-                ?: throw IllegalStateException(L.x11.desktopManager.theLatestReleaseHasNoName(COMPANION_ANTIGEM))
-        }
-    }
-
-    private suspend fun download(url: String, target: File, onProgress: (String) -> Unit) = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(url).header("User-Agent", userAgent()).build()
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IllegalStateException(L.x11.desktopManager.downloadFailedHttpCode(response.code))
-            val body = response.body ?: throw IllegalStateException(L.x11.desktopManager.downloadFailedEmptyResponse)
-            val total = body.contentLength()
-            target.parentFile?.mkdirs()
-            val partial = File(target.parentFile, target.name + ".part")
-            body.byteStream().use { input ->
-                partial.outputStream().use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    var done = 0L
-                    var lastPct = -1
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        output.write(buffer, 0, n)
-                        done += n
-                        val pct = if (total > 0) (done * 100 / total).toInt() else -1
-                        if (pct != lastPct) {
-                            lastPct = pct
-                            onProgress(if (pct >= 0) L.settings.terminal.percent(pct) else L.settings.terminal.kb(done / 1024))
-                        }
-                    }
-                }
-            }
-            if (!partial.renameTo(target)) {
-                partial.copyTo(target, overwrite = true)
-                partial.delete()
-            }
-        }
-    }
+    private fun userAgent() = "Openagent/${BuildConfig.VERSION_NAME}"
 }

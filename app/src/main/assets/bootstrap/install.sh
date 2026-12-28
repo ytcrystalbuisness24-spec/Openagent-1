@@ -34,16 +34,64 @@ run() {
 apt_opts=(
     -y
     -o Acquire::Retries=6
-    -o Acquire::http::Timeout=30
-    -o Acquire::https::Timeout=30
+    -o Acquire::http::Timeout=25
+    -o Acquire::https::Timeout=25
+    -o Acquire::http::Pipeline-Depth=10
+    -o Acquire::https::Pipeline-Depth=10
+    -o Acquire::Queue-Mode=access
     -o Acquire::ForceIPv4=true
     -o Dpkg::Options::=--force-confdef
     -o Dpkg::Options::=--force-confold
 )
 
+apt_select_fastest_mirror() {
+    command -v curl >/dev/null 2>&1 || return 0
+    local mirrors=(
+        "https://packages-cf.termux.dev/apt/termux-main"
+        "https://mirrors.ravidwivedi.in/termux/termux-main"
+        "https://mirrors.in.sahilister.net/termux/termux-main"
+        "https://grimler.se/termux/termux-main"
+        "https://mirror.accum.se/mirror/termux.dev/termux-main"
+        "https://packages.termux.dev/apt/termux-main"
+    )
+    local best="" best_ms=999999 m t ms
+    for m in "${mirrors[@]}"; do
+        t=$(curl -sIL --connect-timeout 2 --max-time 3 -o /dev/null -w '%{http_code} %{time_total}' "$m/dists/stable/Release" 2>/dev/null || true)
+        case "$t" in
+            200\ *|301\ *|302\ *)
+                ms=$(awk -v s="${t#* }" 'BEGIN{printf "%d", s*1000}' 2>/dev/null || echo 9999)
+                if [ "$ms" -lt "$best_ms" ]; then
+                    best_ms="$ms"
+                    best="$m"
+                fi
+                ;;
+        esac
+    done
+    if [ -n "$best" ]; then
+        printf 'Fastest Termux CDN mirror selected (%sms): %s\n' "$best_ms" "$best"
+        printf 'deb %s stable main\n' "$best" > "$PREFIX/etc/apt/sources.list"
+        rm -f "$PREFIX/etc/apt/sources.list.d/"*.list 2>/dev/null || true
+    fi
+}
+
+apt_parallel_prefetch() {
+    command -v curl >/dev/null 2>&1 || return 0
+    command -v xargs >/dev/null 2>&1 || return 0
+    local uris
+    uris=$(apt-get "${apt_opts[@]}" --print-uris install --fix-missing "$@" 2>/dev/null | sed -n "s/^'\([^']*\)' \([^ ]*\) .*$/\1 \2/p") || return 0
+    [ -n "$uris" ] || return 0
+    mkdir -p "$PREFIX/var/cache/apt/archives"
+    printf 'Fetching Linux packages at full speed (8 parallel mobile streams)...\n'
+    printf '%s\n' "$uris" | xargs -r -n 2 -P 8 sh -c '
+        url="$1"; file="$2"; dest="'"$PREFIX"'/var/cache/apt/archives/$file"
+        [ -f "$dest" ] || curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 -o "$dest.part" "$url" && mv -f "$dest.part" "$dest" || rm -f "$dest.part"
+    ' _ >/dev/null 2>&1 || true
+}
+
 apt_update_resilient() {
     rm -f "$PREFIX/var/lib/apt/lists/lock" "$PREFIX/var/cache/apt/archives/lock" "$PREFIX/var/lib/dpkg/lock"* 2>/dev/null || true
     dpkg --force-confdef --force-confold --configure -a >/dev/null 2>&1 || true
+    apt_select_fastest_mirror
     apt-get "${apt_opts[@]}" update 2>&1 | tee "$setup/last.log"
     if [ "${PIPESTATUS[0]}" = 0 ]; then
         return 0
@@ -69,6 +117,7 @@ apt_update_resilient() {
 }
 
 apt_install_resilient() {
+    apt_parallel_prefetch "$@"
     apt-get "${apt_opts[@]}" install --fix-missing "$@" 2>&1 | tee "$setup/last.log"
     if [ "${PIPESTATUS[0]}" = 0 ]; then
         return 0

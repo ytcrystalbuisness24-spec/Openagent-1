@@ -2,10 +2,6 @@
 // AgentModelPicker.kt, 2026-12-16, GPL-3.0.
 package ai.antigem.ui.models
 
-import ai.antigem.data.local.LocalQuotaRouter
-import ai.antigem.data.local.OpenagentFreeCliCatalog
-import ai.antigem.data.local.OpenagentFreeQuotaRouter
-import ai.antigem.data.local.OpenagentKeyVault
 import ai.antigem.domain.model.AgentKind
 import ai.antigem.i18n.L
 import ai.antigem.theme.ChatType
@@ -18,40 +14,32 @@ import ai.antigem.ui.components.LocalTalkBackOn
 import ai.antigem.ui.components.RefreshIconButton
 import ai.antigem.ui.components.accent
 import ai.antigem.ui.components.label
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
 
 // Leave room for search, provider filters and usage even for a single model.
 internal fun modelPickerHeightCap(count: Int) =
@@ -118,7 +106,6 @@ internal fun ModelPickerPanel(
     BoxWithConstraints(Modifier.fillMaxSize().semantics { paneTitle = title }) {
         val roomy = maxHeight >= with(LocalDensity.current) { 320.sp.toDp() }
         val tiny = maxHeight < 156.dp
-        val canShowQuotaFooter = !tiny && maxHeight >= 280.dp && agent != AgentKind.AGY && agent != AgentKind.LOCAL
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = if (tiny) 2.dp else 8.dp)) {
             if (roomy) {
                 Row(Modifier.fillMaxWidth().padding(start = 5.dp).heightIn(min = 38.dp),
@@ -142,284 +129,6 @@ internal fun ModelPickerPanel(
             }
             if (!tiny) Spacer(Modifier.height(4.dp))
             content()
-            if (canShowQuotaFooter) {
-                ModelPickerQuotaFooter(agent = agent, onRefresh = onRefresh)
-            }
-        }
-    }
-}
-
-private enum class QuotaQuickAction { OPENCODE, KILO, API_KEY }
-
-/**
- * In-picker quick quota & API key bar shown under the model list for non-Antigravity CLIs
- * (Codex, Claude Code, OpenCode, DeepSeek Harness). Allows one-tap OpenCode Zen / Kilo Code
- * sign-in + token save, dedicated per-CLI key entry, or a Universal API Key across all 4 CLIs.
- */
-@Composable
-private fun ModelPickerQuotaFooter(
-    agent: AgentKind,
-    onRefresh: (() -> Unit)?
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val vaultRev by OpenagentKeyVault.revision.collectAsState()
-    val routerRev by OpenagentFreeQuotaRouter.revision.collectAsState()
-
-    val (cliId, dedicatedEnv, dedicatedLabel) = remember(agent) {
-        when (agent) {
-            AgentKind.CODEX -> Triple("codex", "OPENAI_API_KEY", "OpenAI API Key")
-            AgentKind.CLAUDE -> Triple("claude", "ANTHROPIC_API_KEY", "Anthropic API Key")
-            AgentKind.OPENCODE -> Triple("opencode", "OPENROUTER_API_KEY", "OpenRouter / OpenCode Key")
-            AgentKind.DSH -> Triple("deepseek", "DEEPSEEK_API_KEY", "DeepSeek API Key")
-            else -> Triple("", "", "")
-        }
-    }
-    if (cliId.isEmpty()) return
-
-    val hasOpenCode = remember(vaultRev) {
-        OpenagentKeyVault.hasKey(context, "OPENCODE_ZEN_API_KEY") ||
-            OpenagentFreeCliCatalog.hasCookieSession(OpenagentFreeCliCatalog.OPENCODE_LOGIN_URL)
-    }
-    val hasKilo = remember(vaultRev, routerRev) {
-        OpenagentKeyVault.hasKey(context, "KILOCODE_API_KEY") ||
-            OpenagentFreeCliCatalog.hasCookieSession(OpenagentFreeCliCatalog.KILO_LOGIN_URL)
-    }
-    val hasCustomKey = remember(vaultRev, dedicatedEnv) {
-        OpenagentKeyVault.hasKey(context, dedicatedEnv) ||
-            OpenagentKeyVault.hasKey(context, "OPENAGENT_UNIVERSAL_API_KEY")
-    }
-
-    var activeDialog by remember { mutableStateOf<QuotaQuickAction?>(null) }
-
-    HorizontalDivider(
-        modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        QuotaQuickChip(
-            label = if (hasOpenCode) "OpenCode ✓" else "+ OpenCode Quota",
-            active = hasOpenCode,
-            onClick = { activeDialog = QuotaQuickAction.OPENCODE }
-        )
-        QuotaQuickChip(
-            label = if (hasKilo) "Kilo Code ✓" else "+ Kilo Code",
-            active = hasKilo,
-            onClick = { activeDialog = QuotaQuickAction.KILO }
-        )
-        QuotaQuickChip(
-            label = if (hasCustomKey) "API Key ✓" else "+ API / Universal Key",
-            active = hasCustomKey,
-            onClick = { activeDialog = QuotaQuickAction.API_KEY }
-        )
-    }
-
-    activeDialog?.let { action ->
-        when (action) {
-            QuotaQuickAction.OPENCODE -> {
-                var draft by remember {
-                    mutableStateOf(OpenagentKeyVault.getKey(context, "OPENCODE_ZEN_API_KEY").orEmpty())
-                }
-                AlertDialog(
-                    onDismissRequest = { activeDialog = null },
-                    title = { Text("Add OpenCode Quota", fontWeight = FontWeight.SemiBold) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                "Sign in with opencode.ai in the browser or save OPENCODE_ZEN_API_KEY to use OpenCode free quota with ${agent.label()}.",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            OutlinedButton(
-                                onClick = {
-                                    OpenagentFreeCliCatalog.openUrlInAppBrowser(
-                                        context,
-                                        OpenagentFreeCliCatalog.OPENCODE_LOGIN_URL,
-                                        null
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Outlined.OpenInBrowser, null, Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Continue with opencode.ai")
-                            }
-                            OutlinedTextField(
-                                value = draft,
-                                onValueChange = { draft = it },
-                                label = { Text("OPENCODE_ZEN_API_KEY (optional)") },
-                                visualTransformation = PasswordVisualTransformation(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        Button(onClick = {
-                            OpenagentKeyVault.setKey(context, "OPENCODE_ZEN_API_KEY", draft)
-                            OpenagentFreeQuotaRouter.syncQuotaConfigs(context)
-                            LocalQuotaRouter.refresh(context)
-                            onRefresh?.invoke()
-                            Toast.makeText(context, "OpenCode quota synced", Toast.LENGTH_SHORT).show()
-                            activeDialog = null
-                        }) { Text(L.common.save) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { activeDialog = null }) { Text(L.common.cancel) }
-                    }
-                )
-            }
-            QuotaQuickAction.KILO -> {
-                var draft by remember {
-                    mutableStateOf(OpenagentKeyVault.getKey(context, "KILOCODE_API_KEY").orEmpty())
-                }
-                AlertDialog(
-                    onDismissRequest = { activeDialog = null },
-                    title = { Text("Add Kilo Code Quota", fontWeight = FontWeight.SemiBold) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                "Sign in at kilo.ai or save KILOCODE_API_KEY to attach free Kilo Gateway models inside ${agent.label()}.",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            OutlinedButton(
-                                onClick = {
-                                    OpenagentFreeQuotaRouter.attachKiloToCli(context, cliId)
-                                    OpenagentFreeCliCatalog.openUrlInAppBrowser(
-                                        context,
-                                        OpenagentFreeCliCatalog.KILO_LOGIN_URL,
-                                        null
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Outlined.OpenInBrowser, null, Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Continue with kilo.ai")
-                            }
-                            OutlinedTextField(
-                                value = draft,
-                                onValueChange = { draft = it },
-                                label = { Text("KILOCODE_API_KEY (optional)") },
-                                visualTransformation = PasswordVisualTransformation(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        Button(onClick = {
-                            OpenagentKeyVault.setKey(context, "KILOCODE_API_KEY", draft)
-                            OpenagentFreeQuotaRouter.attachKiloToCli(context, cliId)
-                            OpenagentFreeQuotaRouter.syncQuotaConfigs(context)
-                            LocalQuotaRouter.refresh(context)
-                            scope.launch { OpenagentFreeCliCatalog.refreshKiloFreeModels() }
-                            onRefresh?.invoke()
-                            Toast.makeText(context, "Kilo Code quota synced", Toast.LENGTH_SHORT).show()
-                            activeDialog = null
-                        }) { Text(L.common.save) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { activeDialog = null }) { Text(L.common.cancel) }
-                    }
-                )
-            }
-            QuotaQuickAction.API_KEY -> {
-                var dedicatedDraft by remember {
-                    mutableStateOf(OpenagentKeyVault.getKey(context, dedicatedEnv).orEmpty())
-                }
-                var universalDraft by remember {
-                    mutableStateOf(OpenagentKeyVault.getKey(context, "OPENAGENT_UNIVERSAL_API_KEY").orEmpty())
-                }
-                AlertDialog(
-                    onDismissRequest = { activeDialog = null },
-                    title = { Text("API Keys (${agent.label()})", fontWeight = FontWeight.SemiBold) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                "Save one dedicated key for ${agent.label()} or a Universal API Key shared across Codex, Claude Code, OpenCode & DeepSeek Harness. Encrypted on-device in Android Keystore.",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            OutlinedTextField(
-                                value = dedicatedDraft,
-                                onValueChange = { dedicatedDraft = it },
-                                label = { Text("$dedicatedLabel ($dedicatedEnv)") },
-                                visualTransformation = PasswordVisualTransformation(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            OutlinedTextField(
-                                value = universalDraft,
-                                onValueChange = { universalDraft = it },
-                                label = { Text("Universal API Key (All Non-Antigravity CLIs)") },
-                                visualTransformation = PasswordVisualTransformation(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        Button(onClick = {
-                            OpenagentKeyVault.setKey(context, dedicatedEnv, dedicatedDraft)
-                            OpenagentKeyVault.setKey(context, "OPENAGENT_UNIVERSAL_API_KEY", universalDraft)
-                            OpenagentFreeQuotaRouter.syncQuotaConfigs(context)
-                            LocalQuotaRouter.refresh(context)
-                            onRefresh?.invoke()
-                            Toast.makeText(context, "API Key saved to Keystore", Toast.LENGTH_SHORT).show()
-                            activeDialog = null
-                        }) { Text(L.common.save) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { activeDialog = null }) { Text(L.common.cancel) }
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuotaQuickChip(
-    label: String,
-    active: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(999.dp),
-        color = if (active) Color(0xFF7C3AED).copy(alpha = 0.14f) else colors.surfaceVariant.copy(alpha = 0.55f),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (active) Color(0xFF7C3AED).copy(alpha = 0.5f) else colors.outlineVariant.copy(alpha = 0.5f)
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Key,
-                contentDescription = null,
-                modifier = Modifier.size(12.dp),
-                tint = if (active) Color(0xFFA855F7) else colors.onSurfaceVariant
-            )
-            Text(
-                text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (active) Color(0xFFA855F7) else colors.onSurface,
-                maxLines = 1
-            )
         }
     }
 }

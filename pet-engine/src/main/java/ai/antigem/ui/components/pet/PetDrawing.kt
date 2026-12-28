@@ -11,9 +11,9 @@ enum class PetKind(val id: String, val emoji: String, val treatEmoji: String, va
     PACK("pack", "🐾", "🍪", "✨");
 
     val displayName: String get() = when (this) {
-        TOM -> "Tom"
-        JERRY -> "Jerry"
-        POM -> "Pom"
+        TOM -> "Orbit"
+        JERRY -> "Spark"
+        POM -> "Nova"
         PACK -> L.pets.packs.kindName
     }
 
@@ -27,9 +27,9 @@ enum class PetKind(val id: String, val emoji: String, val treatEmoji: String, va
 
     /** What it is and does (the pet's own settings page). */
     val about: String get() = when (this) {
-        TOM -> "Tom is Openagent's smart blue coding companion with a keen eye for syntax, diffs, and debugging."
-        JERRY -> "Jerry is Openagent's high-speed amber assistant built for quick clicks, fast navigation, and brisk tasks."
-        POM -> "Pom is Openagent's mint-green helper companion that celebrates wins, cheers you on, and gently alerts when confirmation is needed."
+        TOM -> "Orbit is Openagent's smart blue coding companion with a keen eye for syntax, diffs, and debugging."
+        JERRY -> "Spark is Openagent's high-speed amber assistant built for quick clicks, fast navigation, and brisk tasks."
+        POM -> "Nova is Openagent's mint-green helper companion that celebrates wins, cheers you on, and gently alerts when confirmation is needed."
         PACK -> L.pets.packs.kindAbout
     }
 
@@ -41,7 +41,7 @@ enum class PetKind(val id: String, val emoji: String, val treatEmoji: String, va
         PACK -> emptyList()
     }
 
-    /** Optional choice per pet (none for Tom/Jerry/Pom). */
+    /** Optional choice per pet (none for Orbit/Spark/Nova). */
     val optionLabel: String? get() = null
 
     val optionValues: List<String> get() = emptyList()
@@ -60,8 +60,10 @@ enum class PetKind(val id: String, val emoji: String, val treatEmoji: String, va
         val DEFAULT: PetKind = TOM
 
         fun of(id: String?): PetKind = when (id?.lowercase()) {
-            "tom", "astra", "gemmy", "beep", "mochi", "kitsu", "frost", "cinder", "mist", "lotl" ->
-                entries.firstOrNull { it.id == id?.lowercase() } ?: TOM
+            "orbit", "tom", "astra", "gemmy", "beep", "mochi", "kitsu", "frost", "cinder", "mist", "lotl" ->
+                TOM
+            "spark", "jerry" -> JERRY
+            "nova", "pom" -> POM
             else -> entries.firstOrNull { it.id == id } ?: TOM
         }
         /** The code-drawn pets (the gallery's first part). */

@@ -265,6 +265,9 @@ object NetcapManager {
 
     /** Pin the executable itself. Package updates can replace files without changing our preferences. */
     private fun ensureBinary(context: Context): File {
+        if (BuildConfig.IS_PLAY_FLAVOR) {
+            throw DownloadException("Network Interceptor external binary downloads are disabled on Google Play builds.")
+        }
         val binary = NetcapBinary(LocalEnvironmentManager.getBinDir(context))
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val packed = bundled(context)

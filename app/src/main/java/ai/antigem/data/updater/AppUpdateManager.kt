@@ -126,7 +126,8 @@ class AppUpdateManager(private val context: Context) {
     )
 
     suspend fun checkForUpdates(): Result<AppUpdateInfo?> = withContext(Dispatchers.IO) {
-        // A release APK cannot install over a debug build.
+        // Google Play builds update solely via Google Play; debug builds cannot install release APKs.
+        if (BuildConfig.IS_PLAY_FLAVOR) return@withContext Result.success(null)
         if (BuildConfig.DEBUG) return@withContext Result.failure(Exception("Update checks are off in debug builds."))
         try {
             Result.success(updates().checkForUpdates(BuildConfig.APK_SUFFIX))

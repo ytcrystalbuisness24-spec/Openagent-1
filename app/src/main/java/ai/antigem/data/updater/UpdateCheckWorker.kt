@@ -71,6 +71,7 @@ object BackgroundUpdateCheck {
 class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        if (BuildConfig.IS_PLAY_FLAVOR) return Result.success()
         // turned off while this run was already queued
         if (!BackgroundUpdateCheck.get(applicationContext).enabled) return Result.success()
         // Failures (offline, rate limit) are ignored; the next 12h run tries again.
@@ -126,8 +127,8 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         fun schedule(context: Context) {
             val interval = BackgroundUpdateCheck.get(context)
             val workManager = WorkManager.getInstance(context)
-            // debug builds never check for updates (see AppUpdateManager.checkForUpdates)
-            if (!interval.enabled || BuildConfig.DEBUG) {
+            // debug and Google Play builds never run GitHub APK self-update checks
+            if (!interval.enabled || BuildConfig.DEBUG || BuildConfig.IS_PLAY_FLAVOR) {
                 workManager.cancelUniqueWork(WORK_NAME)
                 return
             }

@@ -370,9 +370,11 @@ class MainActivity : ComponentActivity() {
             val settingsResetNotice by ai.antigem.data.preferences.AuthPreferences.settingsResetNotice.collectAsState()
 
             LaunchedEffect(Unit) {
-                showBetaOffNotice = ai.antigem.data.updater.BetaUpdates.offNoticeDue(this@MainActivity)
-                updateManager.checkForUpdates().onSuccess { info ->
-                    pendingUpdateInfo = info
+                if (!BuildConfig.IS_PLAY_FLAVOR) {
+                    showBetaOffNotice = ai.antigem.data.updater.BetaUpdates.offNoticeDue(this@MainActivity)
+                    updateManager.checkForUpdates().onSuccess { info ->
+                        pendingUpdateInfo = info
+                    }
                 }
                 appUpdateCheckDone = true
             }

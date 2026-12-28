@@ -556,7 +556,6 @@ fun ChatScreen(
     var showTerminalInspector by remember { mutableStateOf(false) }
     var showLocalTerminalDialog by rememberSaveable { mutableStateOf(false) }
     var showLocalToolsInstallDialog by remember { mutableStateOf(false) }
-    var pendingTerminalCliLaunch by remember { mutableStateOf<String?>(null) }
     var showLocalServerOutputDialog by remember { mutableStateOf(false) }
     val serverStatus by ai.antigem.data.local.LocalServerManager.status.collectAsState()
     val isLocalRunning = serverStatus is ai.antigem.data.local.LocalServerStatus.Running
@@ -1565,7 +1564,6 @@ fun ChatScreen(
     }
     val showJarvisShortcut = jarvisEnabled && !isJarvisTextChat
     var showJarvisModeConfirmation by rememberSaveable { mutableStateOf(false) }
-    var showUnifiedAccountsHub by rememberSaveable { mutableStateOf(false) }
     val teamList by ai.antigem.data.teams.TeamCore.chatList.collectAsState(context = Dispatchers.Default)
     val newChatAgentPicker: @Composable () -> Unit = {
         val teamMembers by ai.antigem.data.teams.TeamCore.members.collectAsState()
@@ -1582,8 +1580,6 @@ fun ChatScreen(
             statusColors = agentEntries.associate { it.agent to it.color },
             statusLabels = agentEntries.associate { it.agent to it.label },
             onNewJarvisChat = if (showJarvisShortcut) { { showJarvisModeConfirmation = true } } else null,
-            onOpenKiloCli = null,
-            onOpenAccountsHub = { showUnifiedAccountsHub = true },
             teamsSelected = linkedTeamMember != null,
             onOpenTeams = if (teamsAvailable) { { ai.antigem.ui.teams.TeamsOverlayState.showNewChatPicker.value = true } } else null
         )
@@ -3981,27 +3977,9 @@ fun ChatScreen(
         LocalToolsInstallDialog(
             authPreferences = viewModel.authPreferences,
             onOpenTerminal = onNavigateToTerminal,
-            onSetupComplete = {
-                val pending = pendingTerminalCliLaunch
-                if (pending != null) {
-                    pendingTerminalCliLaunch = null
-                    showLocalToolsInstallDialog = false
-                    onNavigateToTerminal()
-                    ai.antigem.data.local.LocalTerminalManager.createPrimaryCliSession(context, pending)
-                }
-            },
             onDismiss = {
-                pendingTerminalCliLaunch = null
                 showLocalToolsInstallDialog = false
             }
-        )
-    }
-
-    if (windowVisible && showUnifiedAccountsHub) {
-        ai.antigem.ui.agents.UnifiedAccountsHubDialog(
-            onDismiss = { showUnifiedAccountsHub = false },
-            onNavigateToBrowser = onNavigateToBrowser,
-            onNavigateToTerminal = onNavigateToTerminal
         )
     }
 

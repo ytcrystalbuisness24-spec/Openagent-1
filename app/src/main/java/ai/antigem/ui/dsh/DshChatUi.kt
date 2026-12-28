@@ -453,8 +453,6 @@ fun DshBrowserDialog(backend: DshChatBackend, sessionId: String?, onDismiss: () 
 fun DshModelPicker(backend: DshChatBackend, onDismiss: () -> Unit) {
     val confirmChoice = ai.antigem.ui.components.rememberChatConfirmation()
     val models by backend.availableModels.collectAsState()
-    val pool by ai.antigem.data.local.OpenagentFreeCliCatalog.allCascadeFreeModels.collectAsState()
-    val quotaRev by ai.antigem.data.local.OpenagentFreeQuotaRouter.revision.collectAsState()
     val selected by backend.selectedModelId.collectAsState()
     val isRunning by backend.isCurrentChatActivelyRunning.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -464,28 +462,20 @@ fun DshModelPicker(backend: DshChatBackend, onDismiss: () -> Unit) {
     val search = rememberTextFieldState()
     val query = search.text.toString()
     LaunchedEffect(Unit) {
-        ai.antigem.data.local.OpenagentFreeCliCatalog.refreshKiloFreeModels()
         if (live.isEmpty()) backend.refreshModels()
     }
 
-    val freeModels = remember(pool, quotaRev) {
-        ai.antigem.data.local.OpenagentFreeCliCatalog.freeModelsForCli(context, "deepseek", pool)
-    }
-    val merged = remember(models, freeModels) {
-        ai.antigem.data.local.OpenagentFreeCliCatalog.mergeModelsForPicker(models, freeModels)
-    }
-    val freeIds = remember(freeModels) { freeModels.mapTo(HashSet()) { it.id } }
     val term = query.trim()
-    val shown = remember(merged, term) {
-        if (term.isEmpty()) merged
-        else merged.filter { it.displayName.contains(term, true) || it.id.contains(term, true) }
+    val shown = remember(models, term) {
+        if (term.isEmpty()) models
+        else models.filter { it.displayName.contains(term, true) || it.id.contains(term, true) }
     }
     val selectedRow = shown.indexOfFirst { it.id == selected }
     val notice = error != null || (live.isEmpty() && refreshing)
 
     ModelPickerPanel(
         agent = AgentKind.DSH, search = search,
-        detail = if (merged.isNotEmpty()) L.models.quotaGroupUi.countModels(shown.size) else null,
+        detail = if (models.isNotEmpty()) L.models.quotaGroupUi.countModels(shown.size) else null,
         refreshing = refreshing,
         onRefresh = { backend.refreshModels() }
     ) {
@@ -508,7 +498,6 @@ fun DshModelPicker(backend: DshChatBackend, onDismiss: () -> Unit) {
                     displayName = m.displayName.ifBlank { m.id },
                     isSelected = m.id == selected,
                     accent = DshAccent,
-                    isFreeTier = m.id in freeIds,
                     onClick = {
                         if (isRunning) {
                             android.widget.Toast.makeText(

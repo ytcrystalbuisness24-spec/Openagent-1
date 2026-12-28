@@ -775,12 +775,59 @@ internal fun ChatHistoryDrawer(
                 when {
                     warming -> DrawerEngineWarmingUpView()
                     loading -> SidebarChatListSkeleton()
-                    conversations.isEmpty() && !errorMessage.isNullOrBlank() -> Column(
-                        Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(L.drawer.chatHistoryDrawer.unableToLoadChats, style = MaterialTheme.typography.titleSmall)
-                        Text(errorMessage, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                        TextButton(onClick = onRetry) { Text(L.common.retry) }
+                    conversations.isEmpty() && !errorMessage.isNullOrBlank() -> {
+                        val agyCli by ai.antigem.data.remote.BridgeInfo.agyCli.collectAsState()
+                        val agyJob by ai.antigem.data.remote.BridgeInfo.job.collectAsState()
+                        val needAgyInstall = agyEnabled && !ai.antigem.data.preferences.AuthPreferences.currentRemoteMode &&
+                            (agyCli?.installed == false || errorMessage.contains("not installed", ignoreCase = true))
+                        val needSignIn = agyEnabled && systemConnectionState.status == ai.antigem.data.remote.SystemStatus.UNAUTHENTICATED
+                        Column(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            when {
+                                agyJob?.running == true -> {
+                                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                                    Text("Installing Antigravity CLI…", style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        "Antigravity Hub will start automatically once installation finishes.",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 12.sp,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                }
+                                needAgyInstall -> {
+                                    Text("Antigravity CLI needs setup", style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        "Install Antigravity CLI inside OpenTerm to start the Hub and sign in.",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 12.sp,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                    Button(onClick = { ai.antigem.data.remote.BridgeInfo.installAgy() }) {
+                                        Text("Install & Start Antigravity")
+                                    }
+                                    TextButton(onClick = onRetry) { Text(L.common.retry) }
+                                }
+                                needSignIn -> {
+                                    Text("Sign in to Antigravity", style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        "Antigravity Hub is online. Sign in with your Google account to sync chats.",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 12.sp,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                    Button(onClick = onLogin) { Text("Sign in with Google") }
+                                    TextButton(onClick = onRetry) { Text(L.common.retry) }
+                                }
+                                else -> {
+                                    Text(L.drawer.chatHistoryDrawer.unableToLoadChats, style = MaterialTheme.typography.titleSmall)
+                                    Text(errorMessage, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                    TextButton(onClick = onRetry) { Text(L.common.retry) }
+                                }
+                            }
+                        }
                     }
                     else -> Text(
                         when {

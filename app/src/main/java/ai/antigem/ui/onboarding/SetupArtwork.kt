@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The original launcher icon floats gently over a breathing glow. */
+/** Openagent's signature orbital rings & floating core emblem with smooth 60fps Canvas motion. */
 @Composable
 internal fun WelcomeLogo() {
     val motion = rememberInfiniteTransition(label = "logoFloat")
@@ -58,17 +58,43 @@ internal fun WelcomeLogo() {
         0f, 1f, infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "logoPhase"
     )
+    val spin by motion.animateFloat(
+        0f, 360f, infiniteRepeatable(tween(9000, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "logoSpin"
+    )
     val primary = MaterialTheme.colorScheme.primary
-    Box(Modifier.size(170.dp), contentAlignment = Alignment.Center) {
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    Box(Modifier.size(180.dp), contentAlignment = Alignment.Center) {
         Spacer(
             Modifier.matchParentSize()
-                .graphicsLayer { alpha = .22f + .16f * phase }
-                .background(Brush.radialGradient(listOf(primary, primary.copy(alpha = 0f))), CircleShape)
+                .graphicsLayer { alpha = .26f + .18f * phase }
+                .background(Brush.radialGradient(listOf(primary, tertiary.copy(alpha = 0.25f), Color.Transparent)), CircleShape)
         )
+        androidx.compose.foundation.Canvas(Modifier.size(156.dp)) {
+            val strokeOuter = 2.6.dp.toPx()
+            val strokeInner = 1.8.dp.toPx()
+            drawArc(
+                brush = Brush.sweepGradient(listOf(primary, tertiary, primary.copy(alpha = 0.15f), primary)),
+                startAngle = spin,
+                sweepAngle = 250f,
+                useCenter = false,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeOuter, cap = StrokeCap.Round)
+            )
+            val inset = 14.dp.toPx()
+            drawArc(
+                color = tertiary.copy(alpha = 0.72f),
+                startAngle = -spin * 1.4f,
+                sweepAngle = 140f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = Size(size.width - inset * 2, size.height - inset * 2),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeInner, cap = StrokeCap.Round)
+            )
+        }
         AppIconImage(
             contentDescription = null,
             modifier = Modifier.size(104.dp)
-                .graphicsLayer { translationY = -6.dp.toPx() * phase }
+                .graphicsLayer { translationY = -5.dp.toPx() * phase }
                 .clip(RoundedCornerShape(30.dp))
         )
     }

@@ -304,10 +304,6 @@ class LocalPtySession(
                 OpenagentKeyVault.exportEnvMap(context).forEach { (k, v) ->
                     if (envMap[k].isNullOrEmpty()) envMap[k] = v
                 }
-                OpenagentFreeQuotaRouter.buildTermuxEnvExtras(context).forEach { (k, v) ->
-                    if (envMap[k].isNullOrEmpty()) envMap[k] = v
-                }
-                OpenagentFreeQuotaRouter.syncQuotaConfigs(context)
 
                 val envList = envMap.map { "${it.key}=${it.value}" }.toTypedArray()
 
@@ -1693,94 +1689,6 @@ object LocalTerminalManager {
         managerScope.launch {
             opening.withLock {
                 openSession(context, destination(context), workingDir, forceShell, initialCommand, sessionTitle)
-            }
-        }
-    }
-
-    fun createKiloCliSession(context: Context) {
-        val app = context.applicationContext
-        managerScope.launch {
-            opening.withLock {
-                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
-                    android.widget.Toast.makeText(
-                        app,
-                        "Set up In-App Linux before launching Kilo Code CLI.",
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                    return@withLock
-                }
-                OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
-                openLocalSession(
-                    context = app,
-                    workingDir = null,
-                    forceShell = "bash",
-                    initialCommand = OpenagentFreeCliCatalog.buildKiloCliLaunchCommand(app),
-                    sessionTitle = "Kilo Code CLI (Termux PTY)",
-                    startup = null,
-                    preferredShell = TerminalShell.BASH,
-                    forceTermux = true
-                )
-            }
-        }
-    }
-
-    fun createPrimaryCliSession(context: Context, cliId: String) {
-        if (cliId == "kilo") {
-            createKiloCliSession(context)
-            return
-        }
-        val app = context.applicationContext
-        managerScope.launch {
-            opening.withLock {
-                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
-                    android.widget.Toast.makeText(
-                        app,
-                        "Set up In-App Linux before launching $cliId CLI.",
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                    return@withLock
-                }
-                OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
-                openLocalSession(
-                    context = app,
-                    workingDir = null,
-                    forceShell = "bash",
-                    initialCommand = OpenagentFreeCliCatalog.buildPrimaryCliSetupCommand(app, cliId),
-                    sessionTitle = "${cliId.uppercase()} CLI (Termux PTY)",
-                    startup = null,
-                    preferredShell = TerminalShell.BASH,
-                    forceTermux = true
-                )
-            }
-        }
-    }
-
-    fun createQuotaProvidersSetupSession(context: Context, cliId: String? = null) {
-        val app = context.applicationContext
-        managerScope.launch {
-            opening.withLock {
-                if (!LocalEnvironmentManager.isTermuxInstalled(app)) {
-                    android.widget.Toast.makeText(
-                        app,
-                        "Set up In-App Linux before syncing CLIs.",
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                    return@withLock
-                }
-                if (cliId != null && cliId in setOf("codex", "claude", "deepseek")) {
-                    OpenagentFreeQuotaRouter.attachKiloToCli(app, cliId)
-                }
-                OpenagentFreeQuotaRouter.syncQuotaConfigs(app)
-                openLocalSession(
-                    context = app,
-                    workingDir = null,
-                    forceShell = "bash",
-                    initialCommand = OpenagentFreeCliCatalog.buildQuotaProvidersSetupCommand(app, cliId),
-                    sessionTitle = "Free Quotas Setup",
-                    startup = null,
-                    preferredShell = TerminalShell.BASH,
-                    forceTermux = true
-                )
             }
         }
     }

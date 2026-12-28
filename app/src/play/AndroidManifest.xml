@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play flavor manifest hardening:
+     - Removes android:sharedUserId (deprecated and unnecessary because Termux:X11 and Termux:API run in-app).
+     - Removes restricted Play Console permissions and services (APK self-install, All Files Access, Query All Packages,
+       Exact Alarms, Accessibility Services, VPN Service, Device Admin) while keeping the direct GitHub APK build untouched. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:remove="android:sharedUserId">
+
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.REQUEST_DELETE_PACKAGES"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        tools:node="remove" />
+
+    <application>
+        <service
+            android:name="ai.antigem.data.automation.AutomationAccessibilityService"
+            tools:node="remove" />
+        <service
+            android:name="com.termux.x11.utils.KeyInterceptor"
+            tools:node="remove" />
+        <service
+            android:name="ai.antigem.data.netcap.NetcapVpnService"
+            tools:node="remove" />
+        <receiver
+            android:name="ai.antigem.data.admin.AntiGemDeviceAdminReceiver"
+            tools:node="remove" />
+    </application>
+</manifest>

@@ -18,7 +18,6 @@ import ai.antigem.data.local.CustomProviderSpec
 import ai.antigem.data.local.CustomProviderType
 import ai.antigem.data.local.LocalEnvironmentManager
 import ai.antigem.data.local.OpenagentCustomProviders
-import ai.antigem.data.local.OpenagentFreeQuotaRouter
 import ai.antigem.data.local.OpenagentKeyVault
 import ai.antigem.ui.ads.OpenagentBannerAd
 import ai.antigem.ui.ads.OpenagentWorkingLoopIndicator
@@ -94,10 +93,6 @@ class OpenagentSmokeTest {
 
             OpenagentCustomProviders.delete(ctx, "smokeprov1")
             assertFalse(codexCfg.readText().contains("[model_providers.custom_smokeprov1]"))
-
-            OpenagentFreeQuotaRouter.markWizardCompleted(ctx, "codex")
-            OpenagentFreeQuotaRouter.clearAllUserQuotaData(ctx)
-            assertFalse(OpenagentFreeQuotaRouter.isWizardCompleted(ctx, "codex"))
         } finally {
             OpenagentCustomProviders.clearAll(ctx)
             OpenagentCustomProviders.setActiveUserScope(null)

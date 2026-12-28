@@ -312,8 +312,9 @@ dependencies {
   // (commons-compress ZipFile needs StandardOpenOption, API 26+) down to minSdk 24 (issue #85)
   coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
 
-  // Termux Terminal Emulator with Native PTY Support (Terminal View is compiled from source)
+  // Termux Terminal Emulator & In-App Termux:X11 Display Host (compiled from source into Openagent)
   implementation(project(":termux-terminal-emulator"))
+  implementation(project(":termux-x11"))
   implementation("com.google.guava:listenablefuture:1.0")
 
   // Local tests: jUnit, coroutines, Android runner

@@ -3,9 +3,7 @@ package ai.antigem.ui.settings.home
 
 import ai.antigem.data.local.OpenagentFreeCliCatalog
 import ai.antigem.i18n.L
-import ai.antigem.theme.isAppInDarkTheme
 import ai.antigem.ui.ads.OpenagentBannerAd
-import ai.antigem.ui.agents.UnifiedAccountsHubDialog
 import ai.antigem.ui.settings.SettingsRowItem
 import ai.antigem.ui.settings.SettingsSection
 import ai.antigem.ui.settings.SettingsSection.*
@@ -13,31 +11,45 @@ import ai.antigem.ui.settings.components.SettingsGap
 import ai.antigem.ui.settings.components.SettingsList
 import ai.antigem.ui.settings.navigation.SettingsAvailability
 import ai.antigem.ui.settings.navigationGroup
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Api
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** No runtime, account or package reads in the drawer's preparation slot. */
 @Composable
 internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) -> Unit) {
     val context = LocalContext.current
-    var showUnifiedHub by remember { mutableStateOf(false) }
     val card = ai.antigem.ui.settings.components.settingsCardColor()
     val (blue, green, amber, orange, violet) = homeAccents()
     val icons = SettingsHomeIcons
@@ -54,7 +66,6 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
     val ai = listOf(
         row(AGENTS, icons.Agents, blue),
         row(CUSTOM_PROVIDERS, Icons.Outlined.Api, orange),
-        row(OPTIONAL_INTEGRATIONS, icons.Terminal, green),
         row(JARVIS, icons.Voice, violet),
         row(TEAMS, icons.Teams, green)
     )
@@ -67,7 +78,6 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
     )
     val app = buildList {
         add(row(ACCOUNT, Icons.Outlined.AccountCircle, blue))
-        add(SettingsRowItem(Icons.Outlined.Key, violet, "Official CLIs & Quota Router") { showUnifiedHub = true })
         add(SettingsRowItem(Icons.Outlined.Language, green, "Openagent Live Website") {
             OpenagentFreeCliCatalog.openUrlInAppBrowser(
                 context,
@@ -91,6 +101,10 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
         if (access.allows(DEVELOPER)) add(row(DEVELOPER, icons.Developer, violet))
     }
     SettingsList {
+        item("nav:brand:OPENAGENT", "hero") {
+            OpenagentSettingsHeroCard()
+            Spacer(Modifier.height(SettingsGap))
+        }
         item("nav:personal:THEMES", "theme") {
             ThemeCard(orange) { open(THEMES) }
             Spacer(Modifier.height(SettingsGap))
@@ -103,17 +117,47 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
             OpenagentBannerAd()
         }
     }
-    if (showUnifiedHub) {
-        UnifiedAccountsHubDialog(
-            onDismiss = { showUnifiedHub = false },
-            onNavigateToBrowser = {
-                OpenagentFreeCliCatalog.openUrlInAppBrowser(
-                    context,
-                    OpenagentFreeCliCatalog.PRIVACY_URL
+}
+
+@Composable
+private fun OpenagentSettingsHeroCard() {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = colors.primaryContainer.copy(alpha = 0.36f),
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.28f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(listOf(colors.primary, colors.tertiary))
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("O", color = colors.onPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Openagent Workspace",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface
                 )
-            },
-            onNavigateToTerminal = { open(TERMINAL) }
-        )
+                Text(
+                    "${OpenagentFreeCliCatalog.DISPLAY_VERSION} · ${OpenagentFreeCliCatalog.COMPANY_NAME}",
+                    fontSize = 12.sp,
+                    color = colors.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 

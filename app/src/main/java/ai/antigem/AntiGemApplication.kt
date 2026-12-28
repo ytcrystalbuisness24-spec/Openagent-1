@@ -9,7 +9,7 @@ import androidx.compose.ui.ComposeUiFlags
 import androidx.compose.ui.ExperimentalComposeUiApi
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work.Configuration.Provider {
+class AntiGemApplication : com.termux.x11.LorieApp(), coil.ImageLoaderFactory, androidx.work.Configuration.Provider {
     /**
      * WorkManager sets itself up from this on its first use (its startup provider entry is removed in the manifest).
      * Android sometimes creates the app without running the startup providers first (seen when it started the
@@ -100,8 +100,6 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         if (ai.antigem.crash.CrashHandler.isCrashProcess(this)) return
         // Restore Openagent Firebase auth coordinator before UI reads session state
         ai.antigem.data.auth.FirebaseAccountManager.init(this)
-        // Start local OpenAI/Anthropic failover router (127.0.0.1:8080) cleanly for configured CLI quotas
-        ai.antigem.data.local.LocalQuotaRouter.startAsync(this)
         // loads the saved server addresses, Remote mode and the SSH key into memory before anything connects
         ai.antigem.data.agent.agy.AgyProvider.init(this, ai.antigem.data.preferences.AuthPreferences(this))
         // Load the shared Compose state for Developer options before any screen takes a snapshot.
@@ -147,7 +145,9 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         ai.antigem.ui.components.pet.pack.PetPacks.init(this)
         ai.antigem.ui.components.pet.pack.PetStore.init(this)
         ai.antigem.ui.components.pet.pack.PackPower.start(this)
-        UpdateCheckWorker.schedule(this)
+        if (!BuildConfig.IS_PLAY_FLAVOR) {
+            UpdateCheckWorker.schedule(this)
+        }
         PluginUpdateCheckWorker.schedule(this)
         // mini app reminders and exact-time tasks: alarms again (Android may have dropped them), off the main thread
         ai.antigem.data.miniapps.MiniAppScheduler.rearmAsync(this)

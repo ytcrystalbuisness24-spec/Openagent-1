@@ -95,8 +95,6 @@ import androidx.compose.ui.unit.sp
 import ai.antigem.data.auth.FirebaseAccountManager
 import ai.antigem.data.local.LocalEnvironmentManager
 import ai.antigem.data.local.OpenagentFreeCliCatalog
-import ai.antigem.data.local.OpenagentFreeQuotaRouter
-import ai.antigem.data.local.OpenagentKeyVault
 import ai.antigem.ui.settings.findAccountActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

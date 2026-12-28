@@ -192,6 +192,45 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 server.autoStartOnAppLaunch(getApplication())
             }
+            if (!ai.antigem.data.preferences.AuthPreferences.currentRemoteMode) {
+                viewModelScope.launch {
+                    withTimeoutOrNull(25_000L) {
+                        ai.antigem.data.local.LocalServerManager.status.first {
+                            it is ai.antigem.data.local.LocalServerStatus.Running
+                        }
+                    }
+                    kotlinx.coroutines.delay(1_200L)
+                    if (AgentKind.AGY in agents) {
+                        ai.antigem.data.remote.BridgeInfo.refreshAgyCli()
+                        kotlinx.coroutines.delay(900L)
+                        val cli = ai.antigem.data.remote.BridgeInfo.agyCli.value
+                        val running = ai.antigem.data.remote.BridgeInfo.job.value?.running == true
+                        if (cli?.installed == false && !running) {
+                            ai.antigem.data.remote.BridgeInfo.installAgy()
+                        }
+                    }
+                    if (AgentKind.OPENCODE in agents) {
+                        if (openCodeBackend.state.value == ai.antigem.data.agent.opencode.OpenCodeState.NOT_INSTALLED) {
+                            runCatching { openCodeBackend.startCliJob("install").join() }
+                        }
+                    }
+                    if (AgentKind.CLAUDE in agents) {
+                        if (claudeAccount.state.value == ai.antigem.data.agent.claude.ClaudeStatus.NOT_INSTALLED) {
+                            runCatching { claudeConfig.startCliJob("install").join() }
+                        }
+                    }
+                    if (AgentKind.CODEX in agents) {
+                        if (codexBackend.state.value == ai.antigem.data.agent.codex.CodexState.NOT_INSTALLED) {
+                            runCatching { codexBackend.startCliJob("install").join() }
+                        }
+                    }
+                    if (AgentKind.DSH in agents) {
+                        if (dshBackend.state.value == ai.antigem.data.agent.dsh.DshState.NOT_INSTALLED) {
+                            runCatching { dshBackend.startCliJob("install").join() }
+                        }
+                    }
+                }
+            }
         } else if (before - AgentKind.LOCAL != agents - AgentKind.LOCAL) {
             // (the Local agent runs in the app, not on the server: turning it on or off needs no restart)
             // stop the server completely, then restart the app: it starts the server again with the new agents
@@ -380,6 +419,22 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     fun terminateInstance(conversationId: String) = agyBackend.terminateInstance(conversationId)
     fun syncAgyConversations(force: Boolean = false) = agyBackend.syncAgyConversations(force)
     fun retryConnections() {
+        val app = getApplication<Application>()
+        if (!ai.antigem.data.preferences.AuthPreferences.currentRemoteMode &&
+            ai.antigem.data.local.LocalEnvironmentManager.isInstalled(app)
+        ) {
+            val st = ai.antigem.data.local.LocalServerManager.status.value
+            if (st !is ai.antigem.data.local.LocalServerStatus.Running &&
+                st !is ai.antigem.data.local.LocalServerStatus.Starting
+            ) {
+                ai.antigem.data.local.LocalServerManager.startServer(app, forceRestart = false)
+            } else if (AgentKind.AGY in enabledAgents.value &&
+                ai.antigem.data.remote.BridgeInfo.agyCli.value?.installed == false &&
+                ai.antigem.data.remote.BridgeInfo.job.value?.running != true
+            ) {
+                ai.antigem.data.remote.BridgeInfo.installAgy()
+            }
+        }
         agyBackend.retryConnections()
         if (isClaudeActive) claudeBackend.retryConnections()
         if (isOpenCodeEnabled) openCodeBackend.retryConnections()

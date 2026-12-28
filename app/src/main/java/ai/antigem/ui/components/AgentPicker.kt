@@ -81,18 +81,14 @@ fun AgentPicker(
     statusColors: Map<AgentKind, Color> = emptyMap(),
     statusLabels: Map<AgentKind, String> = emptyMap(),
     onNewJarvisChat: (() -> Unit)? = null,
-    onOpenKiloCli: (() -> Unit)? = null,
-    onOpenAccountsHub: (() -> Unit)? = null,
     teamsSelected: Boolean = false,
     onOpenTeams: (() -> Unit)? = null
 ) {
-    // 5 Starting Primary Coding CLIs (Antigravity, Codex, Claude Code, OpenCode, DeepSeek Harness)
     val visibleAgents = AgentKind.entries.filter { it in agents && it != AgentKind.LOCAL }
     if (ModernUi.compact) {
         CompactAgentPicker(
             selected, visibleAgents, statusColors, statusLabels, teamsSelected, onSelect, onNewJarvisChat,
-            onOpenKiloCli, onOpenTeams, modifier,
-            onOpenAccountsHub = onOpenAccountsHub
+            onOpenTeams, modifier
         )
         return
     }

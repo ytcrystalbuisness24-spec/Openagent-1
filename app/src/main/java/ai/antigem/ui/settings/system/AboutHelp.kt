@@ -222,14 +222,14 @@ internal fun AppInformation() {
             ) {
                 Icon(Icons.Outlined.Gavel, null, Modifier.size(22.dp), tint = colors[0])
                 Text(
-                    "OpenAgent · Open Source License",
+                    "Openagent · Open Source Licenses",
                     fontSize = 14.sp,
                     lineHeight = 19.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
             Text(
-                "OpenAgent is free, open-source software released under the GNU General Public License v3.0 (GPL-3.0). Built by Hypron Technologies.",
+                "Openagent is free, open-source software by Hypron Technologies (GNU GPL-3.0), bundling MIT and Apache-2.0 licensed open-source libraries. Compatible third-party AI workspace & BYOK client.",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -239,7 +239,7 @@ internal fun AppInformation() {
                 color = colors[0].copy(alpha = 0.14f)
             ) {
                 Text(
-                    "Licensed under GNU GPL-3.0 · OpenAgent",
+                    "GPL-3.0 · Apache-2.0 · MIT",
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = colors[0],
@@ -262,7 +262,7 @@ internal fun AppInformation() {
                     modifier = Modifier.weight(1f),
                     onClick = { showGplDialog = true }
                 ) {
-                    Text("GNU GPL-3.0 License", fontSize = 11.5.sp)
+                    Text("Open Source Licenses", fontSize = 11.5.sp)
                 }
             }
         }
@@ -287,28 +287,35 @@ internal fun AppInformation() {
     if (showGplDialog) {
         AlertDialog(
             onDismissRequest = { showGplDialog = false },
-            title = { Text("GNU General Public License v3.0", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+            title = { Text("Open Source Licenses", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "OpenAgent — GNU General Public License v3.0 (Hypron Technologies)",
+                        "Openagent — Hypron Technologies (GNU GPL-3.0, Apache-2.0, MIT)",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         """
-                        GNU GENERAL PUBLIC LICENSE
-                        Version 3, 29 June 2007
-
-                        Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
-                        Everyone is permitted to copy and distribute verbatim copies of this license document, but changing it is not allowed.
-
+                        1. GNU GENERAL PUBLIC LICENSE Version 3 (GPL-3.0)
+                        - Openagent Android Workspace, Termux Environment & Termux:X11 Integration
                         This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
-                        This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+                        2. Apache License 2.0 (Apache-2.0)
+                        - Kotlin & Kotlinx Coroutines / Serialization
+                        - AndroidX Core, Compose, Credential Manager, WorkManager & Material 3
+                        - OkHttp, Coil Image Loader, Firebase Android SDK, Sora Editor
+                        Licensed under the Apache License, Version 2.0. You may obtain a copy at https://www.apache.org/licenses/LICENSE-2.0.
 
-                        Complete verbatim GPL-3.0 text & full source code are available at:
-                        https://github.com/ytcrystalbuisness24-spec/Openagent-1/blob/main/LICENSE
+                        3. MIT License (MIT)
+                        - Jsoup, Diff-Utils, OpenCode CLI / Bubblewrap adapters
+                        Permission is hereby granted, free of charge, to use, copy, modify, and distribute subject to standard MIT copyright notices.
+
+                        4. Third-Party Compatibility Notice
+                        Openagent is an independent AI developer workspace and BYOK client. Third-party service accounts and API keys belong to their respective owners and providers.
+
+                        Complete license texts & source code:
+                        https://github.com/ytcrystalbuisness24-spec/Openagent-1
                         """.trimIndent(),
                         fontSize = 11.5.sp,
                         lineHeight = 16.sp

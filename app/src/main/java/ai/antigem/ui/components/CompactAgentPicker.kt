@@ -60,10 +60,8 @@ internal fun CompactAgentPicker(
     teamsSelected: Boolean,
     onSelect: (AgentKind) -> Unit,
     onNewJarvisChat: (() -> Unit)?,
-    onOpenKiloCli: (() -> Unit)? = null,
     onOpenTeams: (() -> Unit)?,
-    modifier: Modifier,
-    onOpenAccountsHub: (() -> Unit)? = null
+    modifier: Modifier
 ) {
     val choices = buildList {
         agents.filter { it != AgentKind.LOCAL }.forEach { agent ->
@@ -72,20 +70,6 @@ internal fun CompactAgentPicker(
                 { AgentLogo(agent, Modifier.size(it.dp)) },
                 statusLabels[agent], statusColors[agent]
             ) { onSelect(agent) })
-        }
-        if (onOpenKiloCli != null) {
-            add(AgentChoice(
-                "kilo-cli", "Kilo Code", false,
-                { Icon(Icons.Outlined.Terminal, null, Modifier.size(it.dp), tint = MaterialTheme.colorScheme.primary) },
-                pick = onOpenKiloCli
-            ))
-        }
-        if (onOpenAccountsHub != null) {
-            add(AgentChoice(
-                "accounts-hub", "Connected CLIs & Quotas", false,
-                { Icon(Icons.Outlined.Key, null, Modifier.size(it.dp), tint = Color(0xFF818CF8)) },
-                pick = onOpenAccountsHub
-            ))
         }
         if (onNewJarvisChat != null) {
             add(AgentChoice("jarvis", L.common.jarvis, false, { JarvisBotIcon(it.dp, Cyan) }, pick = onNewJarvisChat))

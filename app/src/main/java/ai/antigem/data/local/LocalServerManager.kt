@@ -308,6 +308,7 @@ object LocalServerManager {
      * Copies agy_ide_bridge executable to the device's public Download folder.
      */
     fun saveBridgeToDownloads(context: Context): File? {
+        if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR) return null
         return try {
             val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             if (!downloadDir.exists()) downloadDir.mkdirs()
@@ -549,6 +550,10 @@ object LocalServerManager {
     }
 
     private suspend fun startServerInternal(appContext: Context, forceRestart: Boolean) {
+        if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR && TermuxExecutionPolicy.isAppDataExecutionBlocked(appContext)) {
+            _status.value = LocalServerStatus.Error(TermuxExecutionPolicy.blockedMessage(appContext))
+            return
+        }
         val existingSession = _serverSession.value
         if (!forceRestart && existingSession != null && !existingSession.isExited.value &&
             _status.value is LocalServerStatus.Running && bridgeStillUp(healthUrl())
@@ -587,8 +592,9 @@ object LocalServerManager {
         ai.antigem.data.adb.DeviceAccess.ensureTerminalCommands(appContext)
         // after an app update the package hooks and the dpkg wrapper are refreshed here too, not only in a new terminal
         TermuxRelocation.ensurePackageHooks(appContext)
-        // termux-* commands: AntiGem's dispatcher; then the default packages (termux-api, which provides the commands, and ripgrep)
+        // termux-* and x11 commands: built-in in-app dispatchers; then the default packages (ripgrep)
         LocalEnvironmentManager.ensureTermuxApiDispatcher(appContext)
+        ai.antigem.data.x11.X11DesktopManager.writeInAppX11Commands(appContext)
         LocalEnvironmentManager.ensureDefaultPackages(appContext)
 
         val command = resolveServerCommand(appContext)?.let { base ->

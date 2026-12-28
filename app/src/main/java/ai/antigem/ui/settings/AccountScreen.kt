@@ -364,7 +364,7 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
                             Spacer(Modifier.width(6.dp))
                             Text(L.account.signOut)
                         }
-                        if (signedInNonAnon) {
+                        if (signedInNonAnon || authState.isGuest) {
                             OutlinedButton(
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
@@ -384,7 +384,7 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
             ConnectionCard {
                 Text(L.account.cliStatusTitle, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(
-                    "Sequential status of your 5 core coding CLIs on this device:",
+                    "Compatible third-party AI workspace & BYOK status on this device (connect your own official accounts, custom API keys, Connect to PC, or Remote SSH):",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -407,9 +407,9 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
                             Text("${spec.displayName} (${spec.commandName})", fontSize = 13.sp, fontWeight = FontWeight.Medium)
                             Text(
                                 buildString {
-                                    append(if (installed) "CLI Ready" else "CLI Not Installed")
+                                    append(if (installed) "CLI Ready" else "Remote / BYOK Ready")
                                     append(" · ")
-                                    append(if (hasKey) "Keystore Saved" else "OAuth / No Key")
+                                    append(if (hasKey) "Keystore Saved" else "Official OAuth / BYOK")
                                 },
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -421,8 +421,17 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
                     }
                 }
                 HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    onClick = { showDeleteConfirm = true }
+                ) {
+                    Icon(Icons.Outlined.DeleteOutline, null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Delete Account & Local Data", fontSize = 12.5.sp)
+                }
                 Text(
-                    "All AI services are accessed directly via users' own official third-party free accounts & quotas (BYOK / OAuth), with zero unauthorized reverse-proxying.",
+                    "Openagent is an independent client by Hypron Technologies. All AI services are accessed via users' own official accounts, custom API keys (BYOK stored in Android Keystore), Connect to PC, or Remote SSH.",
                     fontSize = 11.sp,
                     lineHeight = 16.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -452,15 +461,24 @@ fun AccountScreen(onOpenBrowser: (String) -> Unit = {}) {
                         val act = activity ?: return@Button
                         scope.launch {
                             busy = true
-                            runCatching { FirebaseAccountManager.deleteAccount(act, null) }
-                                .onSuccess { Toast.makeText(context, L.account.deleted, Toast.LENGTH_LONG).show() }
-                                .onFailure { err ->
-                                    if (err is FirebaseAccountManager.RecentLoginRequired && err.requiresPassword) {
-                                        deletePasswordPrompt = true
-                                    } else {
-                                        statusMessage = err.message ?: L.account.deletionNeedsLogin
+                            val targetUser = FirebaseAccountManager.state.value.user
+                            if (targetUser != null && !targetUser.isAnonymous) {
+                                runCatching { FirebaseAccountManager.deleteAccount(act, null) }
+                                    .onSuccess { Toast.makeText(context, L.account.deleted, Toast.LENGTH_LONG).show() }
+                                    .onFailure { err ->
+                                        if (err is FirebaseAccountManager.RecentLoginRequired && err.requiresPassword) {
+                                            deletePasswordPrompt = true
+                                        } else {
+                                            statusMessage = err.message ?: L.account.deletionNeedsLogin
+                                        }
                                     }
-                                }
+                            } else {
+                                ai.antigem.data.local.OpenagentKeyVault.clearAll(context.applicationContext)
+                                ai.antigem.data.local.OpenagentCustomProviders.clearAll(context.applicationContext)
+                                FirebaseAccountManager.signOut()
+                                statusMessage = L.account.deleted
+                                Toast.makeText(context, L.account.deleted, Toast.LENGTH_LONG).show()
+                            }
                             busy = false
                         }
                     }
