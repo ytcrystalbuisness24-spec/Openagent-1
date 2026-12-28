@@ -193,10 +193,13 @@ func main() {
 	args := os.Args[1:]
 	if len(args) > 0 && args[0] == "env-shell" {
 		if phoneenv.Shell(args[1:]) != nil {
-			fmt.Fprintln(os.Stderr, "Could not start shell with AntiGem environment variables")
+			fmt.Fprintln(os.Stderr, "Could not start shell with Openagent environment variables")
 			os.Exit(1)
 		}
 		return
+	}
+	if len(args) > 0 && args[0] == "shell" {
+		os.Exit(phoneenv.RunInAppShell(args[1:]))
 	}
 	switch earlyMode(args) {
 	case "relocate-debs":

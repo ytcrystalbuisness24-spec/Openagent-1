@@ -486,8 +486,14 @@ class LocalChatBackend(
         val s = _status.value
         val model = selectedModel()
         if (s == null || model == null || s.runtime.path == null || !s.runtime.installed) {
+            val cloudRoute = PlayDirectCloudClient.resolveRoute(application)
+            if (cloudRoute != null) {
+                answerViaCloudByok(c, cloudRoute, settings)
+                return
+            }
             fail(c, when {
-                !LocalLlm.availableHere(application) -> L.agent.localChatBackend.onDeviceModelsNeedTheServer
+                ai.antigem.BuildConfig.IS_PLAY_FLAVOR || !LocalLlm.availableHere(application) ->
+                    "Add any free/paid API key in Settings -> Custom API Providers (Gemini, OpenRouter, Groq, OpenAI, Anthropic, DeepSeek, or Universal Key) to chat directly on your phone, or connect to a PC / Remote SSH server."
                 s == null -> L.agent.localChatBackend.theServerDidNotAnswerStart
                 !s.runtime.installed -> L.agent.localChatBackend.downloadTheRuntimeFirstSettingsOn
                 else -> L.agent.localChatBackend.downloadAModelFirstSettingsOn
@@ -519,6 +525,46 @@ class LocalChatBackend(
             }
             if (outcome is Outcome.Overflow) fail(c, outcome.message)
             return
+        }
+    }
+
+    private suspend fun answerViaCloudByok(
+        c: LocalChat,
+        route: PlayDirectCloudClient.ResolvedRoute,
+        settings: LocalChatSettings
+    ) {
+        val (summary, visible) = c.visible()
+        val history = visible.map { it.role to it.content }
+        val text = StringBuilder()
+        val started = System.currentTimeMillis()
+        try {
+            val reply = PlayDirectCloudClient.streamReply(route, systemPrompt(settings, summary), history) { delta ->
+                text.append(delta)
+                live = live?.copy(content = text.toString())
+                if (openId == c.id) emit()
+            }
+            val finalContent = reply.ifBlank { text.toString() }.trim()
+            val msg = LocalMessage(
+                id = live?.id ?: UUID.randomUUID().toString(),
+                role = "assistant",
+                content = finalContent,
+                durationMs = System.currentTimeMillis() - started,
+                modelId = "${route.displayName}/${route.modelId}"
+            )
+            val withAnswer = c.copy(messages = c.messages + msg, updatedAt = now())
+            val total = estimate(withAnswer)
+            live = null
+            save(withAnswer.copy(lastTokens = total))
+            store.onTurnEnded(kind, c.id, false, false)
+            _contextUsed.value = total
+        } catch (e: java.util.concurrent.CancellationException) {
+            live = null
+            if (text.isNotEmpty()) {
+                save(c.copy(messages = c.messages + LocalMessage(id = UUID.randomUUID().toString(), role = "assistant", content = text.toString().trim(), modelId = route.modelId), updatedAt = now()))
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Cloud BYOK reply failed", e)
+            fail(c, e.message ?: "Request to ${route.displayName} failed", partial = text.toString())
         }
     }
 

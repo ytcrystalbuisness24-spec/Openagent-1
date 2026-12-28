@@ -99,6 +99,7 @@ object LocalServerManager {
     fun hasServerScript(context: Context): Boolean {
         // the chroot gets this app's Linux bridge at every start (ChrootManager.start)
         if (ChrootManager.isActive(context)) return true
+        if (AndroidRuntimeCompat.nativeBridgeFile(context) != null) return true
         val binBridge = File(LocalEnvironmentManager.getBinDir(context), "agy_ide_bridge")
         if (binBridge.exists()) return true
         return try {
@@ -462,7 +463,7 @@ object LocalServerManager {
         }
         localContext = context.applicationContext
         if (hasInitialAutoStarted || manuallyStopped(context)) return
-        if (!LocalEnvironmentManager.isInstalled(context)) {
+        if (!LocalEnvironmentManager.isInstalled(context) && AndroidRuntimeCompat.nativeBridgeFile(context) == null) {
             Log.d(TAG, "[ServerManager] Bootstrap not installed yet, deferring auto-start until installation completes")
             return
         }
@@ -562,7 +563,9 @@ object LocalServerManager {
         if (!forceRestart && existingSession != null && !existingSession.isExited.value &&
             _status.value is LocalServerStatus.Running && bridgeStillUp(healthUrl())
         ) return
-        if (!LocalEnvironmentManager.isInstalled(appContext)) return
+        val termuxInstalled = LocalEnvironmentManager.isInstalled(appContext)
+        val hasNativeBridge = AndroidRuntimeCompat.nativeBridgeFile(appContext) != null
+        if (!termuxInstalled && !hasNativeBridge) return
         recoveryEnabled = false
         exitObserverJob?.cancelAndJoin()
         exitObserverJob = null
@@ -586,20 +589,26 @@ object LocalServerManager {
             return
         }
 
-        ensureBridgeBinary(appContext)
-        // the bridge starts Claude Code through the app's launcher (--claude-bin)
-        LocalEnvironmentManager.ensureGlibcEnvironment(appContext)
-        LocalEnvironmentManager.ensureClaudeWrapper(appContext)
-        // `opencode` in the terminal (only while the in-app install exists)
-        LocalEnvironmentManager.ensureOpenCodeWrapper(appContext)
-        // `rish` (Shizuku) in the terminal, and the local server's port/key it reads
-        ai.antigem.data.adb.DeviceAccess.ensureTerminalCommands(appContext)
-        // after an app update the package hooks and the dpkg wrapper are refreshed here too, not only in a new terminal
-        TermuxRelocation.ensurePackageHooks(appContext)
-        // termux-* and x11 commands: built-in in-app dispatchers; then the default packages (ripgrep)
-        LocalEnvironmentManager.ensureTermuxApiDispatcher(appContext)
-        ai.antigem.data.x11.X11DesktopManager.writeInAppX11Commands(appContext)
-        LocalEnvironmentManager.ensureDefaultPackages(appContext)
+        LocalEnvironmentManager.getTmpDir(appContext).mkdirs()
+        LocalEnvironmentManager.getHomeDir(appContext).mkdirs()
+        LocalEnvironmentManager.getProjectsDir(appContext).mkdirs()
+        LocalEnvironmentManager.getBinDir(appContext).mkdirs()
+        if (LocalEnvironmentManager.isInstalled(appContext)) {
+            ensureBridgeBinary(appContext)
+            // the bridge starts OpenCode through the app's launcher (--claude-bin)
+            LocalEnvironmentManager.ensureGlibcEnvironment(appContext)
+            LocalEnvironmentManager.ensureClaudeWrapper(appContext)
+            // `opencode` in the terminal (only while the in-app install exists)
+            LocalEnvironmentManager.ensureOpenCodeWrapper(appContext)
+            // `rish` (Shizuku) in the terminal, and the local server's port/key it reads
+            ai.antigem.data.adb.DeviceAccess.ensureTerminalCommands(appContext)
+            // after an app update the package hooks and the dpkg wrapper are refreshed here too, not only in a new terminal
+            TermuxRelocation.ensurePackageHooks(appContext)
+            // termux-* and x11 commands: built-in in-app dispatchers; then the default packages (ripgrep)
+            LocalEnvironmentManager.ensureTermuxApiDispatcher(appContext)
+            ai.antigem.data.x11.X11DesktopManager.writeInAppX11Commands(appContext)
+            LocalEnvironmentManager.ensureDefaultPackages(appContext)
+        }
 
         val command = resolveServerCommand(appContext)?.let { base ->
             if (AgentKind.AGY in AgentPreferences.enabledSync(appContext) &&

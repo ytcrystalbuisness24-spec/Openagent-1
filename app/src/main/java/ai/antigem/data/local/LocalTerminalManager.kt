@@ -309,36 +309,48 @@ class LocalPtySession(
 
                 val isLoginShell = shellBinary != "/system/bin/sh"
                 val processName = (if (isLoginShell) "-" else "") + File(shellBinary).name
+                val nativeBridge = AndroidRuntimeCompat.nativeBridgeFile(context)
+                val wxBlocked = TermuxExecutionPolicy.isAppDataExecutionBlocked(context)
+                val launcher = AndroidRuntimeCompat.resolveBridgeBinary(context)
                 val requestedCwd = LocalEnvironmentManager.normalizeTermuxPath(context, workingDirectory)
-                val cwd = if (File(requestedCwd).exists()) requestedCwd else home
-                val shellArgs = if (!initialCommand.isNullOrBlank()) {
-                    if (forceTermux && forceShell == "bash") {
-                        // Setup owns its PATH and traps, even when a previous home contains a login script.
-                        arrayOf("bash", "--noprofile", "--norc", "-c", initialCommand)
-                    } else if (execShellAfterCommand) {
-                        arrayOf(processName, "-c", "$initialCommand; exec $shellBinary")
-                    } else {
-                        arrayOf(processName, "-c", initialCommand)
+                val safeHome = File(home).apply { mkdirs() }
+                LocalEnvironmentManager.getProjectsDir(context).mkdirs()
+                val cwd = if (File(requestedCwd).exists()) requestedCwd else safeHome.absolutePath
+                val effectiveBinary: String
+                val effectiveArgs: Array<String>
+                when {
+                    wxBlocked && !initialCommand.isNullOrBlank() && nativeBridge != null && initialCommand.contains("libagy_bridge.so") -> {
+                        effectiveBinary = "/system/bin/sh"
+                        effectiveArgs = arrayOf("sh", "-c", initialCommand)
                     }
-                } else {
-                    arrayOf(processName)
+                    wxBlocked && initialCommand.isNullOrBlank() && nativeBridge != null -> {
+                        effectiveBinary = nativeBridge.absolutePath
+                        effectiveArgs = arrayOf(nativeBridge.name, "shell")
+                    }
+                    wxBlocked -> {
+                        val notice = TermuxExecutionPolicy.blockedMessage(context).replace("'", "'\"'\"'")
+                        effectiveBinary = "/system/bin/sh"
+                        effectiveArgs = if (initialCommand.isNullOrBlank()) {
+                            arrayOf("sh", "-c", "printf '%s\\n\\n' '$notice'; exec /system/bin/sh")
+                        } else {
+                            arrayOf("sh", "-c", "printf '%s\\n' '$notice'; exit 126")
+                        }
+                    }
+                    useGlobals -> {
+                        effectiveBinary = launcher.absolutePath
+                        effectiveArgs = arrayOf(launcher.name, "env-shell", shellBinary, *shellArgs)
+                    }
+                    else -> {
+                        effectiveBinary = shellBinary
+                        effectiveArgs = shellArgs
+                    }
                 }
 
-                val wxBlocked = TermuxExecutionPolicy.isAppDataExecutionBlocked(context)
-                val effectiveShell = if (wxBlocked) "/system/bin/sh" else shellBinary
-                val effectiveUseGlobals = !wxBlocked && useGlobals
-                val effectiveArgs = if (wxBlocked) {
-                    val notice = TermuxExecutionPolicy.blockedMessage(context).replace("'", "'\"'\"'")
-                    if (initialCommand.isNullOrBlank()) arrayOf("sh", "-c", "printf '%s\\n\\n' '$notice'; exec /system/bin/sh")
-                    else arrayOf("sh", "-c", "printf '%s\\n' '$notice'; exit 126")
-                } else shellArgs
-
                 // Resolve values in the child, off the UI thread. Keep login argv and the PTY intact.
-                val launcher = AndroidRuntimeCompat.resolveBridgeBinary(context)
                 terminalSession = TerminalSession(
-                    if (effectiveUseGlobals) launcher.absolutePath else effectiveShell,
+                    effectiveBinary,
                     cwd,
-                    if (effectiveUseGlobals) arrayOf(launcher.name, "env-shell", effectiveShell, *effectiveArgs) else effectiveArgs,
+                    effectiveArgs,
                     envList,
                     LocalTerminalManager.currentBufferSize,
                     this

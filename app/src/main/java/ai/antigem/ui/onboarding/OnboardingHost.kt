@@ -210,12 +210,12 @@ fun OnboardingHost(
                             SetupStep.PERMISSIONS -> PermissionsStep {
                                 // as when the old permissions screen closed: the background service may run now
                                 ai.antigem.data.service.AntiGemService.start(context, fromForeground = true)
+                                ai.antigem.data.local.LocalServerManager.autoStartOnAppLaunch(context)
                                 if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR) {
-                                    // Google Play flavor uses Connect to PC, Remote SSH/Codespaces, or BYOK/official accounts
-                                    // instead of downloading executable local Linux binaries.
+                                    // Google Play flavor runs in-app bridge + Connect to PC, Remote SSH/Codespaces, or BYOK/official accounts
+                                    // instead of downloading external Termux binaries.
                                     go(SetupStep.SERVER)
                                 } else {
-                                    ai.antigem.data.local.LocalServerManager.autoStartOnAppLaunch(context)
                                     go(SetupStep.LINUX)
                                 }
                             }

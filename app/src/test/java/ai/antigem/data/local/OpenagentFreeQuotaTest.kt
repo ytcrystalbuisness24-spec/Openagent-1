@@ -48,5 +48,23 @@ class OpenagentFreeQuotaTest {
             "owner/repo",
             AndroidRuntimeCompat.normalizeGitHubSlug("owner/repo")
         )
+        assertEquals(
+            "gemini-2.5-flash",
+            ai.antigem.data.agent.local.PlayDirectCloudClient.defaultModelForType(CustomProviderType.GOOGLE_COMPAT)
+        )
+        assertEquals(
+            "Hello",
+            ai.antigem.data.agent.local.PlayDirectCloudClient.extractSseDelta(
+                """{"choices":[{"delta":{"content":"Hello"}}]}""",
+                isAnthropic = false
+            )
+        )
+        assertEquals(
+            "Hi",
+            ai.antigem.data.agent.local.PlayDirectCloudClient.extractSseDelta(
+                """{"type":"content_block_delta","delta":{"text":"Hi"}}""",
+                isAnthropic = true
+            )
+        )
     }
 }

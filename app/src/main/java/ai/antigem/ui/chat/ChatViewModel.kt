@@ -192,7 +192,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 server.autoStartOnAppLaunch(getApplication())
             }
-            if (!ai.antigem.data.preferences.AuthPreferences.currentRemoteMode) {
+            if (!ai.antigem.BuildConfig.IS_PLAY_FLAVOR && !ai.antigem.data.preferences.AuthPreferences.currentRemoteMode) {
                 viewModelScope.launch {
                     withTimeoutOrNull(25_000L) {
                         ai.antigem.data.local.LocalServerManager.status.first {
