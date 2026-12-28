@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108" fill="none">
+  <defs>
+    <radialGradient id="oa-halo" cx="50%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#00B4D8" stop-opacity="0.18" />
+      <stop offset="55%" stop-color="#6D28D9" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="oa-ribbon" x1="20" y1="34" x2="88" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00B4D8" />
+      <stop offset="34%" stop-color="#2563EB" />
+      <stop offset="68%" stop-color="#7C3AED" />
+      <stop offset="100%" stop-color="#F43F5E" />
+    </linearGradient>
+    <linearGradient id="oa-spec" x1="24" y1="38" x2="84" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#67E8F9" stop-opacity="0.7" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.6" />
+      <stop offset="100%" stop-color="#FDA4AF" stop-opacity="0.7" />
+    </linearGradient>
+    <linearGradient id="oa-core" x1="50" y1="50" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+  </defs>
+  <circle cx="54" cy="54" r="36" fill="url(#oa-halo)" />
+  <path
+    class="oa-loop-stroke"
+    d="M54,54 C42,35 22,33 22,54 C22,75 42,73 54,54 C66,35 86,33 86,54 C86,75 66,73 54,54 Z"
+    stroke="url(#oa-ribbon)"
+    stroke-width="8.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M54,54 C42,35 22,33 22,54 C22,75 42,73 54,54 C66,35 86,33 86,54 C86,75 66,73 54,54 Z"
+    stroke="url(#oa-spec)"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="54" cy="54" r="6" fill="#FFFFFF" />
+  <circle cx="54" cy="54" r="3.5" fill="url(#oa-core)" />
+</svg>

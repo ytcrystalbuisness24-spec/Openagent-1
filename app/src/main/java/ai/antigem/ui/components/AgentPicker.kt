@@ -92,13 +92,11 @@ fun AgentPicker(
         )
         return
     }
-    if (visibleAgents.size < 2 && onNewJarvisChat == null && onOpenKiloCli == null &&
-        onOpenAccountsHub == null && onOpenTeams == null) return
+    if (visibleAgents.size < 2 && onNewJarvisChat == null && onOpenTeams == null) return
     AgentIconRow(
         visibleAgents = visibleAgents, selected = selected, monochrome = ModernUi.monochromePicker,
         modifier = modifier, onSelect = onSelect, statusColors = statusColors, statusLabels = statusLabels,
-        onNewJarvisChat = onNewJarvisChat, onOpenKiloCli = onOpenKiloCli,
-        onOpenAccountsHub = onOpenAccountsHub,
+        onNewJarvisChat = onNewJarvisChat,
         teamsSelected = teamsSelected, onOpenTeams = onOpenTeams
     )
 }
@@ -114,15 +112,12 @@ internal fun AgentIconRow(
     statusColors: Map<AgentKind, Color> = emptyMap(),
     statusLabels: Map<AgentKind, String> = emptyMap(),
     onNewJarvisChat: (() -> Unit)? = null,
-    onOpenKiloCli: (() -> Unit)? = null,
     teamsSelected: Boolean = false,
-    onOpenTeams: (() -> Unit)? = null,
-    onOpenAccountsHub: (() -> Unit)? = null
+    onOpenTeams: (() -> Unit)? = null
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     val itemCount = visibleAgents.size + (if (onNewJarvisChat != null) 1 else 0) +
-        (if (onOpenKiloCli != null) 1 else 0) +
-        (if (onOpenAccountsHub != null) 1 else 0) + (if (onOpenTeams != null) 1 else 0)
+        (if (onOpenTeams != null) 1 else 0)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -141,30 +136,6 @@ internal fun AgentIconRow(
                 statusLabel = statusLabels[agent],
                 onClick = onSelect?.let { select -> { select(agent) } }
             )
-        }
-        if (onOpenKiloCli != null) {
-            val accent = if (monochrome) ink else MaterialTheme.colorScheme.primary
-            ChatPickerBadge(
-                label = "Kilo Code",
-                background = pickerFill(accent, monochrome, selected = false),
-                modifier = Modifier
-                    .clickable(role = Role.Button, onClick = onOpenKiloCli)
-                    .semantics { contentDescription = "Open Kilo Code CLI in the in-app terminal" }
-            ) {
-                Icon(Icons.Outlined.Terminal, null, tint = accent, modifier = Modifier.size(24.dp))
-            }
-        }
-        if (onOpenAccountsHub != null) {
-            val accent = if (monochrome) ink else Color(0xFF818CF8)
-            ChatPickerBadge(
-                label = "Free Quotas",
-                background = pickerFill(accent, monochrome, selected = false),
-                modifier = Modifier
-                    .clickable(role = Role.Button, onClick = onOpenAccountsHub)
-                    .semantics { contentDescription = "Connected Free Quotas and Unified Sign-In" }
-            ) {
-                Icon(Icons.Outlined.Key, null, tint = accent, modifier = Modifier.size(22.dp))
-            }
         }
         if (onNewJarvisChat != null) {
             val description = L.drawer.chatHistoryDrawer.newJarvisChat

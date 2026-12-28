@@ -30,7 +30,7 @@ class OpenagentFreeQuotaTest {
 
     @Test
     fun catalogMetadataAndLinuxBootstrapMatchSpec() {
-        assertEquals("V1.0.0 Hv-beta", OpenagentFreeCliCatalog.DISPLAY_VERSION)
+        assertEquals("v1.0.0", OpenagentFreeCliCatalog.DISPLAY_VERSION)
         assertEquals("hyprontech.pvt.ltd@gmail.com", OpenagentFreeCliCatalog.SUPPORT_EMAIL)
         assertEquals("https://website-eight-lilac-65.vercel.app/", OpenagentFreeCliCatalog.WEBSITE_URL)
         assertEquals("https://website-eight-lilac-65.vercel.app/privacy", OpenagentFreeCliCatalog.PRIVACY_URL)

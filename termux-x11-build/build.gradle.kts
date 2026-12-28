@@ -1,7 +1,6 @@
 import ai.antigem.build.ReleaseConfig
-import groovy.xml.DOMBuilder
 import org.w3c.dom.Element
-import java.io.StringReader
+import javax.xml.parsers.DocumentBuilderFactory
 
 plugins {
     alias(libs.plugins.android.library)
@@ -14,15 +13,18 @@ check(cmakeFile.isFile) {
     "Termux:X11 sources are missing. Run git submodule update --init --recursive termux-x11."
 }
 
-private val generatedJavaDir = layout.buildDirectory.dir("generated/lorieJava")
-private val generatedResDir = layout.buildDirectory.dir("generated/lorieRes")
+private val generatedJavaDirFile = layout.buildDirectory.dir("generated/lorieJava").get().asFile
+private val generatedResDirFile = layout.buildDirectory.dir("generated/lorieRes").get().asFile
 
 val generateX11Prefs by tasks.registering {
-    val prefsXml = lorieMain.resolve("res/xml/preferences.xml")
-    inputs.file(prefsXml)
-    outputs.dir(generatedJavaDir)
+    val prefsXmlFile = lorieMain.resolve("res/xml/preferences.xml")
+    val outDirFile = generatedJavaDirFile
+    val outFileTarget = outDirFile.resolve("com/termux/x11/Prefs.java")
+    inputs.file(prefsXmlFile)
+    outputs.dir(outDirFile)
     doLast {
-        val doc = DOMBuilder.parse(StringReader(prefsXml.readText()))
+        val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = false }
+        val doc = factory.newDocumentBuilder().parse(prefsXmlFile)
         val nodes = doc.documentElement.getElementsByTagName("*")
         data class PrefDef(val type: String, val key: String, val defVal: String, val entries: String = "", val values: String = "")
         val prefs = mutableListOf<PrefDef>()
@@ -48,8 +50,7 @@ val generateX11Prefs by tasks.registering {
             }
         }
 
-        val outFile = generatedJavaDir.get().asFile.resolve("com/termux/x11/Prefs.java")
-        outFile.parentFile.mkdirs()
+        outFileTarget.parentFile.mkdirs()
         val sb = StringBuilder()
         sb.appendLine("package com.termux.x11;")
         sb.appendLine("import java.util.HashMap;")
@@ -81,18 +82,20 @@ val generateX11Prefs by tasks.registering {
         sb.appendLine("      preferences.edit().putString(\"screenIdleTimeout\", (Boolean) legacyKeepScreenOn ? \"never\" : \"system\").commit();")
         sb.appendLine("  }")
         sb.appendLine("}")
-        outFile.writeText(sb.toString())
+        outFileTarget.writeText(sb.toString())
     }
 }
 
 val generateX11Shortcuts by tasks.registering {
-    val tpl = lorieMain.resolve("templates/xml/shortcuts.xml")
-    inputs.file(tpl)
-    outputs.dir(generatedResDir)
+    val tplFile = lorieMain.resolve("templates/xml/shortcuts.xml")
+    val outDirFile = generatedResDirFile
+    val outFileTarget = outDirFile.resolve("xml/lorie_shortcuts.xml")
+    val releaseAppId = releaseConfig.appId("release")
+    inputs.file(tplFile)
+    outputs.dir(outDirFile)
     doLast {
-        val outFile = generatedResDir.get().asFile.resolve("xml/lorie_shortcuts.xml")
-        outFile.parentFile.mkdirs()
-        outFile.writeText(tpl.readText().replace("@@APPLICATION_ID@@", releaseConfig.appId("release")))
+        outFileTarget.parentFile.mkdirs()
+        outFileTarget.writeText(tplFile.readText().replace("@@APPLICATION_ID@@", releaseAppId))
     }
 }
 
@@ -145,8 +148,8 @@ android {
     sourceSets {
         named("main") {
             manifest.srcFile(layout.projectDirectory.file("src/main/AndroidManifest.xml"))
-            java.srcDirs(lorieMain.resolve("java"), generatedJavaDir.get().asFile)
-            res.srcDirs(lorieMain.resolve("res"), generatedResDir.get().asFile)
+            java.srcDirs(lorieMain.resolve("java"), generatedJavaDirFile)
+            res.srcDirs(lorieMain.resolve("res"), generatedResDirFile)
             aidl.srcDir(lorieMain.resolve("aidl"))
         }
     }

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Openagent v1.0.0 — Complete Commands &amp; CLI Reference</title>
+  <link rel="icon" type="image/svg+xml" href="./openagent-logo.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="aurora-bg" aria-hidden="true"></div>
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="./index.html">
+        <img class="brand-mark" src="./openagent-logo.svg" alt="Openagent logo" />
+        <span>Openagent</span>
+      </a>
+      <div class="nav-links">
+        <a class="keep-mobile" href="./index.html">Home</a>
+        <a class="keep-mobile" href="./privacy.html">Privacy</a>
+        <a class="keep-mobile" href="./terms.html">Terms</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container" style="padding: 48px 22px 64px; max-width: 920px;">
+    <h1>Openagent v1.0.0 Commands Reference</h1>
+    <p class="lead">Every in-app CLI, OpenTerm, built-in Termux:X11, native Termux:API, chat slash command, and Keystore environment variable supported by Openagent.</p>
+
+    <article class="card" style="margin-bottom: 18px;">
+      <h3>1. Five Core AI CLI Workspaces</h3>
+      <pre><code>opengravity / agy       # Launch Opengravity workspace CLI &amp; local hub bridge
+openx / codex           # Launch OpenX interactive coding CLI (ChatGPT OAuth or OPENAI_API_KEY)
+opencode / claude       # Launch OpenCode CLI (official OAuth or ANTHROPIC_API_KEY)
+openforge / opencode    # Launch OpenForge multi-provider workspace (Zen, Kilo, OpenRouter, Ollama, BYOK)
+openseek / dsh          # Launch OpenSeek reasoning harness CLI (DEEPSEEK_API_KEY or Custom Provider)
+agy_ide_bridge          # Local HTTP/WebSocket bridge pairing Android UI with CLI processes</code></pre>
+    </article>
+
+    <article class="card" style="margin-bottom: 18px;">
+      <h3>2. Built-In Termux:X11 Desktop Commands (In-App)</h3>
+      <pre><code>termux-x11 :0                         # Start in-app X11 display server on display :0 (no external APK)
+termux-x11-preference list            # Show X11 display preferences
+termux-x11-preference showCursor:true # Configure X11 server flags from OpenTerm
+DISPLAY=:0 xfce4-session &amp;            # Launch Linux GUI desktop into Openagent X11 Activity</code></pre>
+    </article>
+
+    <article class="card" style="margin-bottom: 18px;">
+      <h3>3. Native In-App Termux:API Commands (Zero Companion APK Required)</h3>
+      <pre><code>termux-battery-status                 # Read Android battery percentage, health, temperature &amp; charging state
+termux-clipboard-get / set [text]     # Read or copy text to Android system clipboard
+termux-notification -t "Title" -c "Msg" # Post local Android notification
+termux-toast "Message"                # Show Android toast message
+termux-vibrate -d 300                 # Trigger haptic vibration
+termux-brightness 128                 # Adjust screen brightness (0-255 or auto)
+termux-wifi-connectioninfo            # Inspect active Wi-Fi SSID/link speed/IP
+termux-location                       # Request current device location (with runtime permission)
+termux-share -a send file.txt         # Share file/text via Android share sheet
+termux-download -t "Title" &lt;url&gt;      # Enqueue download via Android DownloadManager
+termux-audio-info                     # Inspect audio output capabilities
+termux-sensor -l                      # Query device sensors
+termux-telephony-deviceinfo           # Inspect carrier/telephony metadata
+termux-wallpaper -f img.jpg           # Set home/lock wallpaper
+termux-open / termux-open-url &lt;url&gt;   # Open file or URL on Android
+termux-dialog                         # Show native input/confirm prompt from shell scripts</code></pre>
+    </article>
+
+    <article class="card" style="margin-bottom: 18px;">
+      <h3>4. In-App Chat Slash Commands &amp; Keyboard Shortcuts</h3>
+      <pre><code>/antigem &lt;question&gt;    # Ask the built-in Openagent Settings &amp; Documentation Guide
+/compact               # Compact conversation context when threads grow long
+/clear                 # Reset current prompt draft or thread state
+/plan                  # Request structured step-by-step plan before editing
+Ctrl+D / Ctrl+C        # Standard PTY EOF / SIGINT in OpenTerm
+ESC / Tab / Arrow Keys # Full extra-keys hardware/on-screen terminal toolbar</code></pre>
+    </article>
+
+    <article class="card">
+      <h3>5. Hardware Keystore BYOK Environment Variables &amp; Remote Hosts</h3>
+      <pre><code>OPENAGENT_UNIVERSAL_API_KEY   # Shared custom BYOK key injected across compatible CLIs
+OPENAI_API_KEY                # Keystore credential for OpenX &amp; OpenAI-compatible endpoints
+ANTHROPIC_API_KEY             # Keystore credential for OpenCode
+DEEPSEEK_API_KEY              # Keystore credential for OpenSeek
+CUSTOM_PROVIDER_&lt;ID&gt;          # Per-provider custom URL/model/key pairs (OpenRouter, Groq, Kilo, etc.)
+ssh user@host -L ...          # Remote SSH &amp; Connect to PC mode (Play Store &amp; Direct supported)</code></pre>
+    </article>
+  </main>
+</body>
+</html>

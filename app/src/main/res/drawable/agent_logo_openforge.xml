@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- OpenForge: original hexagonal isometric anvil & crystal emblem -->
+    <path
+        android:pathData="M24,4 L41,14 L41,34 L24,44 L7,34 L7,14 Z"
+        android:fillColor="#1A10B981"
+        android:strokeWidth="2.8">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="7"
+                android:startY="4"
+                android:endX="41"
+                android:endY="44"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF10B981" />
+                <item android:offset="1" android:color="#FF34D399" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M24,13 L33,19 L24,25 L15,19 Z"
+        android:fillColor="#FF34D399" />
+    <path
+        android:pathData="M15,23 L24,29 L33,23 L33,31 L24,37 L15,31 Z"
+        android:fillColor="#FF059669" />
+</vector>

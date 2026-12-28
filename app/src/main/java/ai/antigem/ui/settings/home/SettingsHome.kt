@@ -3,6 +3,7 @@ package ai.antigem.ui.settings.home
 
 import ai.antigem.data.local.OpenagentFreeCliCatalog
 import ai.antigem.i18n.L
+import ai.antigem.theme.isAppInDarkTheme
 import ai.antigem.ui.ads.OpenagentBannerAd
 import ai.antigem.ui.settings.SettingsRowItem
 import ai.antigem.ui.settings.SettingsSection

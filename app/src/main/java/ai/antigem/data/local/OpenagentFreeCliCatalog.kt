@@ -3,7 +3,6 @@ package ai.antigem.data.local
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import ai.antigem.ui.browser.BrowserSessionManager
 import java.io.File
 
 /**
@@ -23,19 +22,20 @@ data class PrimaryCliSpec(
 object OpenagentFreeCliCatalog {
 
     const val COMPANY_NAME = "Hypron Technologies"
-    const val DISPLAY_VERSION = "V1.0.0 Hv-beta"
+    const val DISPLAY_VERSION = "v1.0.0"
     const val WEBSITE_URL = "https://website-eight-lilac-65.vercel.app/"
+    const val COMMANDS_URL = "https://website-eight-lilac-65.vercel.app/commands"
     const val PRIVACY_URL = "https://website-eight-lilac-65.vercel.app/privacy"
     const val TERMS_URL = "https://website-eight-lilac-65.vercel.app/terms"
     const val SUPPORT_EMAIL = "hyprontech.pvt.ltd@gmail.com"
     const val REPO_URL = "https://github.com/ytcrystalbuisness24-spec/Openagent-1"
 
     val PRIMARY_CLIS: List<PrimaryCliSpec> = listOf(
-        PrimaryCliSpec("agy", "Antigravity Workspace", "agy", "OPENAGENT_UNIVERSAL_API_KEY", "https://accounts.google.com"),
-        PrimaryCliSpec("codex", "Codex Compatible CLI", "codex", "OPENAI_API_KEY", "https://chatgpt.com"),
-        PrimaryCliSpec("claude", "Claude Code Compatible CLI", "claude", "ANTHROPIC_API_KEY", "https://claude.ai"),
-        PrimaryCliSpec("opencode", "OpenCode CLI", "opencode", "OPENCODE_API_KEY", "https://opencode.ai"),
-        PrimaryCliSpec("dsh", "DeepSeek Harness CLI", "dsh", "DEEPSEEK_API_KEY", "https://platform.deepseek.com")
+        PrimaryCliSpec("agy", "Opengravity Workspace", "agy", "OPENAGENT_UNIVERSAL_API_KEY", "https://accounts.google.com"),
+        PrimaryCliSpec("codex", "OpenX Compatible CLI", "codex", "OPENAI_API_KEY", "https://chatgpt.com"),
+        PrimaryCliSpec("claude", "OpenCode Compatible CLI", "claude", "ANTHROPIC_API_KEY", "https://claude.ai"),
+        PrimaryCliSpec("opencode", "OpenForge CLI", "opencode", "OPENCODE_API_KEY", "https://opencode.ai"),
+        PrimaryCliSpec("dsh", "OpenSeek Harness CLI", "dsh", "DEEPSEEK_API_KEY", "https://platform.deepseek.com")
     )
 
     fun isBinaryInstalledInTermux(context: Context, commandName: String): Boolean {
@@ -56,15 +56,11 @@ object OpenagentFreeCliCatalog {
     fun openUrlInAppBrowser(context: Context, url: String, onNavigateToBrowser: (() -> Unit)? = null) {
         val trimmed = url.trim()
         if (trimmed.isEmpty()) return
-        runCatching {
-            BrowserSessionManager.openUrlFromExternal(trimmed)
-        }
         if (onNavigateToBrowser != null) {
             onNavigateToBrowser()
-        } else {
-            runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(trimmed)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
+        }
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(trimmed)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
 }

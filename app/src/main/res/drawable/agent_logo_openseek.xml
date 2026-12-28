@@ -1,0 +1,41 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- OpenSeek: original compass beacon & deep cobalt prism -->
+    <path
+        android:pathData="M24,5 A19,19 0 1,1 23.99,5 Z"
+        android:fillColor="#1A4D6BFE"
+        android:strokeWidth="2.6">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="5"
+                android:startY="5"
+                android:endX="43"
+                android:endY="43"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF4D6BFE" />
+                <item android:offset="1" android:color="#FF38BDF8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M24,10 L29,21 L40,24 L29,27 L24,38 L19,27 L8,24 L19,21 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="12"
+                android:startY="12"
+                android:endX="36"
+                android:endY="36"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF60A5FA" />
+                <item android:offset="1" android:color="#FF4D6BFE" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M24,20 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0"
+        android:fillColor="#FFE0F2FE" />
+</vector>

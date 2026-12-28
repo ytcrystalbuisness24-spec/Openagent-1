@@ -1,27 +1,12 @@
 {
-  "version_code": 179,
-  "version_name": "1.0.0-Hv-beta",
+  "version_code": 180,
+  "version_name": "1.0.0",
   "min_supported_version_code": 2,
   "changelog": [
-    "Openagent V1.0.0 Hv-beta by Hypron Technologies",
-    "7 sequential primary CLIs: Codex, Kilo Code, Freebuff, Antigravity, OpenCode, Claude Code & DeepSeek Harness",
-    "Full Firebase Authentication (Google, Email + Verification, Phone OTP, Password Reset, Guest, Sign Out, Delete Account)",
-    "Unified Custom API Providers (Keystore AES-256-GCM) & optional Settings integrations (OmniRoute & Hermes Agent)",
-    "Original Astra companion art, Jarvis Live + MIT audio cues & FinancialAppBlocklist safety"
+    "Openagent v1.0.0 by Hypron Technologies — Google Play & Direct Editions",
+    "5 branded AI CLI workspaces with custom Openagent icons: Opengravity, OpenX, OpenCode, OpenForge, OpenSeek + Jarvis Live",
+    "Full in-app OpenTerm PTY, built-in Termux:X11 desktop & built-in Termux:API (zero external companion APKs)",
+    "Google Play compliance hardening: official account OAuth/BYOK Keystore AES-256-GCM, Remote SSH, Connect to PC, Account & Data Deletion, and Open Source Licenses"
   ],
-  "is_critical": false,
-  "beta": {
-    "version_code": 178,
-    "version_name": "1.0.0-beta.1",
-    "changelog": [
-      "Openagent V1.0.0 Hv-beta preview base with Jarvis Live + FinancialAppBlocklist"
-    ]
-  },
-  "alpha": {
-    "version_code": 171,
-    "version_name": "1.0.0-alpha.2",
-    "changelog": [
-      "Early workspace preview"
-    ]
-  }
+  "is_critical": false
 }

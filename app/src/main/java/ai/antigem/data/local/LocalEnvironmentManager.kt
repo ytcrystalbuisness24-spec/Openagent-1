@@ -608,12 +608,6 @@ object LocalEnvironmentManager {
         if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR) return
         if (TermuxPackages.pending(context).exists() || TermuxSystemUpdate.state.value.running) return
         val appContext = context.applicationContext
-        if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR) {
-            val blocked = TermuxExecutionPolicy.blockedMessage(appContext)
-            log(blocked)
-            _installerState.value = LocalInstallerState.Error(blocked, canRetry = false)
-            return@withContext false
-        }
         val prefs = appContext.getSharedPreferences("anti_gem_terminal_prefs", Context.MODE_PRIVATE)
         val prefixDir = getPrefixDir(appContext)
         val defaults = listOf("termux-api" to PREF_TERMUX_API_PACKAGE_INSTALLED, "ripgrep" to PREF_RIPGREP_PACKAGE_INSTALLED)

@@ -36,7 +36,7 @@ val DshAccent = Color(0xFF4D6BFE)
 fun AgentKind.label(): String = when (this) {
     AgentKind.AGY -> L.common.antigravity
     AgentKind.CLAUDE -> L.common.claudeCode
-    AgentKind.OPENCODE -> "OpenCode"
+    AgentKind.OPENCODE -> L.drawer.chatHistoryDrawer.opencode
     AgentKind.CODEX -> L.common.codex
     AgentKind.LOCAL -> L.common.onDevice
     AgentKind.DSH -> L.common.deepseekHarness
@@ -60,13 +60,8 @@ internal fun interface AgentLogoPainter {
 internal val LocalAgentLogoPainter = staticCompositionLocalOf<AgentLogoPainter?> { null }
 
 /**
- * Artwork that identifies an agent.
- *
- * - [Antigravity press icon](https://antigravity.google/press/)
- * - [Claude Code site icon](https://claude.com/icon.svg)
- * - [OpenCode transparent logos](https://opencode.ai/brand#logo)
- * - `codex-app-ga-logo` from [OpenAI's VS Code extension](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)
- * - [DeepSeek Harness site icon](https://www.deepseek.com/harness/favicon.svg)
+ * Original Openagent vector artwork that identifies each workspace engine:
+ * Opengravity, OpenCode, OpenForge, OpenX, and OpenSeek.
  */
 @Composable
 internal fun AgentLogo(

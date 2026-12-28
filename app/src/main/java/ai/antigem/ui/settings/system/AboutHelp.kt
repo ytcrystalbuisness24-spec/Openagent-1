@@ -271,6 +271,7 @@ internal fun AppInformation() {
                 SettingsGroupLabel(details.resourcesRepository)
                 SettingsRowGroup(listOf(
                     link("Official Website", ai.antigem.data.local.OpenagentFreeCliCatalog.WEBSITE_URL, Icons.Outlined.Language),
+                    link("Commands Reference", ai.antigem.data.local.OpenagentFreeCliCatalog.COMMANDS_URL, Icons.Outlined.Code),
                     link("Privacy Policy", ai.antigem.data.local.OpenagentFreeCliCatalog.PRIVACY_URL, Icons.Outlined.PrivacyTip),
                     link("Terms of Service", ai.antigem.data.local.OpenagentFreeCliCatalog.TERMS_URL, Icons.Outlined.Description),
                     link("Support (${ai.antigem.data.local.OpenagentFreeCliCatalog.SUPPORT_EMAIL})", "mailto:${ai.antigem.data.local.OpenagentFreeCliCatalog.SUPPORT_EMAIL}", Icons.Outlined.Email),
