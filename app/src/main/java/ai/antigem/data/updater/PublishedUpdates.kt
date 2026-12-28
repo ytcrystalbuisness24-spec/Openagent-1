@@ -124,8 +124,9 @@ internal class PublishedUpdates(
         if (latest != null) return latest
         require(versionPattern.matches(installedName))
         val tag = "v$installedName"
-        val release = json.decodeFromJsonElement<Tag>(read("https://api.github.com/repos/antigem/antigem/releases/tags/$tag"))
-        val asset = release.assets.singleOrNull { it.name == "AntiGem-$tag-chroot.apk" }
+        val release = json.decodeFromJsonElement<Tag>(read("https://api.github.com/repos/ytcrystalbuisness24-spec/Openagent-1/releases/tags/$tag"))
+        val asset = release.assets.singleOrNull { it.name == "Openagent-$tag-chroot.apk" }
+            ?: release.assets.singleOrNull { it.name == "AntiGem-$tag-chroot.apk" }
         if (release.draft || release.tag != tag || asset == null || asset.state != "uploaded" ||
             !asset.digest.orEmpty().startsWith("sha256:")) {
             throw IOException("No published chroot APK for $tag")

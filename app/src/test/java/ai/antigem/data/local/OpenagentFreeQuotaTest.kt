@@ -40,5 +40,13 @@ class OpenagentFreeQuotaTest {
         assertTrue(TermuxTool.recommended.containsAll(
             listOf(TermuxTool.GIT, TermuxTool.PYTHON, TermuxTool.NODE, TermuxTool.ZSH, TermuxTool.CLANG, TermuxTool.SSH)
         ))
+        assertEquals(
+            "ytcrystalbuisness24-spec/Openagent-1",
+            AndroidRuntimeCompat.normalizeGitHubSlug("https://github.com/ytcrystalbuisness24-spec/Openagent-1.git")
+        )
+        assertEquals(
+            "owner/repo",
+            AndroidRuntimeCompat.normalizeGitHubSlug("owner/repo")
+        )
     }
 }

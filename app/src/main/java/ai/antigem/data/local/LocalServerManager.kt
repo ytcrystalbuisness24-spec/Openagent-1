@@ -344,7 +344,8 @@ object LocalServerManager {
         val bridgeCmd = if (isChroot) {
             authPrefs.getChrootBridgeBinSync().trim().ifBlank { ChrootManager.BRIDGE_IN_CHROOT }
         } else {
-            authPrefs.getAgyBridgeBinaryPathSync().trim().ifBlank { AuthPreferences.DEFAULT_BRIDGE_BINARY_PATH }
+            AndroidRuntimeCompat.nativeBridgeFile(context)?.absolutePath
+                ?: authPrefs.getAgyBridgeBinaryPathSync().trim().ifBlank { AuthPreferences.DEFAULT_BRIDGE_BINARY_PATH }
         }
         val agyCmd = if (isChroot) authPrefs.getChrootAgyBinSync().trim().ifBlank { ai.antigem.data.remote.RemoteServerManager.DEFAULT_AGY_BIN }
             else authPrefs.getAgyBinaryPathSync().trim().ifBlank { AuthPreferences.DEFAULT_AGY_BINARY_PATH }
@@ -550,7 +551,10 @@ object LocalServerManager {
     }
 
     private suspend fun startServerInternal(appContext: Context, forceRestart: Boolean) {
-        if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR && TermuxExecutionPolicy.isAppDataExecutionBlocked(appContext)) {
+        if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR &&
+            TermuxExecutionPolicy.isAppDataExecutionBlocked(appContext) &&
+            AndroidRuntimeCompat.nativeBridgeFile(appContext) == null
+        ) {
             _status.value = LocalServerStatus.Error(TermuxExecutionPolicy.blockedMessage(appContext))
             return
         }

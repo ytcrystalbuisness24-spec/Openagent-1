@@ -222,6 +222,7 @@ android {
         excludes += "tables/Transcoder_*"
       }
       jniLibs {
+        useLegacyPackaging = true
         // On-device models: LiteRT-LM's native library (22 MB) is not in the APK. The bridge downloads it from Google's
         // Maven when the user turns the feature on, and LocalLlmEngine loads it with System.load (pkg/localllm)
         excludes += "**/liblitertlm_jni.so"
@@ -386,10 +387,11 @@ val buildAgyIdeBridge = tasks.register<Exec>("buildAgyIdeBridge") {
       ?: throw GradleException("The x86_64 build needs the Android NDK (Go links the bridge with its clang): install one in $sdkDir/ndk or set ANDROID_NDK_HOME")
     environment("CGO_ENABLED", "1")
     environment("CC", clang.absolutePath)
+    commandLine("go", "build", "-ldflags=-s -w -checklinkname=0 -extldflags=-Wl,-z,max-page-size=16384", "-o", rawFile.absolutePath, "main.go")
   } else {
     environment("CGO_ENABLED", "0")
+    commandLine("go", "build", "-ldflags=-s -w -checklinkname=0", "-o", rawFile.absolutePath, "main.go")
   }
-  commandLine("go", "build", "-ldflags=-s -w -checklinkname=0", "-o", rawFile.absolutePath, "main.go")
 }
 
 // The rooted Ubuntu chroot runs a plain Linux build of the bridge: the Android one asks for Android's linker
@@ -510,8 +512,18 @@ val copyScriptsToAssets = tasks.register<Copy>("copyScriptsToAssets") {
   into(layout.projectDirectory.dir("src/main/assets/bin"))
 }
 
+val bridgeJniAbi = if (isX86) "x86_64" else "arm64-v8a"
+val bundleBridgeJniLib by tasks.registering(Sync::class) {
+  dependsOn(buildAgyIdeBridge)
+  from(agyIdeBridgeRaw) {
+    rename { "libagy_bridge.so" }
+  }
+  into(layout.buildDirectory.dir("generated/bridgeJniLibs/$bridgeJniAbi"))
+}
+android.sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/bridgeJniLibs").get().asFile)
+
 tasks.named("preBuild") {
-  dependsOn(compressAgyIdeBridge, deleteLegacyNetcapAsset, deleteLegacyLinuxBridgeAsset, copyScriptsToAssets)
+  dependsOn(compressAgyIdeBridge, bundleBridgeJniLib, deleteLegacyNetcapAsset, deleteLegacyLinuxBridgeAsset, copyScriptsToAssets)
 }
 
 

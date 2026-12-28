@@ -334,7 +334,7 @@ class LocalPtySession(
                 } else shellArgs
 
                 // Resolve values in the child, off the UI thread. Keep login argv and the PTY intact.
-                val launcher = File(bin, "agy_ide_bridge")
+                val launcher = AndroidRuntimeCompat.resolveBridgeBinary(context)
                 terminalSession = TerminalSession(
                     if (effectiveUseGlobals) launcher.absolutePath else effectiveShell,
                     cwd,

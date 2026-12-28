@@ -180,6 +180,7 @@ object OpenagentCustomProviders {
         if (apiKey != null) {
             OpenagentKeyVault.setKey(app, clean.vaultKeyName, apiKey)
         }
+        syncAllToCliConfigs(app)
         _revision.value++
     }
 
@@ -192,6 +193,7 @@ object OpenagentCustomProviders {
         if (target != null) {
             OpenagentKeyVault.setKey(app, target.vaultKeyName, "")
         }
+        syncAllToCliConfigs(app)
         _revision.value++
     }
 
@@ -200,6 +202,7 @@ object OpenagentCustomProviders {
         val app = context.applicationContext
         list(app).forEach { OpenagentKeyVault.setKey(app, it.vaultKeyName, "") }
         app.getSharedPreferences(currentPrefsName(), Context.MODE_PRIVATE).edit().clear().apply()
+        syncAllToCliConfigs(app)
         _revision.value++
     }
 
