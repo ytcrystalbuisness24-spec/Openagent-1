@@ -140,8 +140,8 @@ android {
         }
     }
 
-    // the glibc runtime of this build's CPU (assets/glibc-min-<abi>.tar.xz)
-    sourceSets.getByName("main").assets.srcDir("src/abi/$targetAbi/assets")
+    // the glibc runtime of the direct build's CPU (assets/glibc-min-<abi>.tar.xz)
+    sourceSets.getByName("direct").assets.srcDir("src/abi/$targetAbi/assets")
 
     signingConfigs {
         create("release") {
@@ -169,6 +169,7 @@ android {
             buildConfigField("boolean", "HAS_CHROOT", "${hasChroot("release")}")
             isMinifyEnabled = true
             isShrinkResources = true
+            ndk { debugSymbolLevel = "NONE" }
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -420,22 +421,31 @@ val deleteLegacyLinuxBridgeAsset = tasks.register<Delete>("deleteLegacyLinuxBrid
   delete(layout.projectDirectory.file("src/main/assets/bin/agy_ide_bridge_linux.xz"))
 }
 
-val compressAgyIdeBridge = tasks.register<Exec>("compressAgyIdeBridge") {
-  dependsOn(buildAgyIdeBridge)
-  val binDir = layout.projectDirectory.dir("src/main/assets/bin").asFile
-  val rawFile = agyIdeBridgeRaw.get().asFile
-  // declared, so Gradle knows the asset changed: without it mergeDebugAssets could package the bridge of an earlier
-  // build (seen when switching -Pabi); unchanged bridge bytes skip the compression
-  inputs.file(rawFile)
-  outputs.file(File(binDir, "agy_ide_bridge.xz"))
+// Packed only into direct variants via BridgeAssetTask so Play bundles ship libagy_bridge.so in jniLibs without a duplicate compressed asset.
+val deleteLegacyBridgeAsset = tasks.register<Delete>("deleteLegacyBridgeAsset") {
+  delete(layout.projectDirectory.file("src/main/assets/bin/agy_ide_bridge.xz"))
+}
 
-  doFirst {
-    binDir.mkdirs()
-    // an uncompressed copy left by older builds would be packaged too
-    File(binDir, "agy_ide_bridge").delete()
-  }
+abstract class BridgeAssetTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val rawBridge: RegularFileProperty
 
-  commandLine("sh", "-c", "xz -6 -T1 -c \"$1\" > \"$2\"", "sh", rawFile.absolutePath, File(binDir, "agy_ide_bridge.xz").absolutePath)
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun compress() {
+        val bin = outputDir.get().asFile.resolve("bin")
+        bin.deleteRecursively()
+        bin.mkdirs()
+        val out = File(bin, "agy_ide_bridge.xz")
+        val xz = ProcessBuilder("xz", "-6", "-T1", "-c", rawBridge.get().asFile.absolutePath)
+            .redirectOutput(out)
+            .redirectError(ProcessBuilder.Redirect.INHERIT)
+            .start()
+        if (xz.waitFor() != 0) throw GradleException("xz failed to compress ${rawBridge.get().asFile}")
+    }
 }
 
 // The Network Interceptor engine built from ../netcap for the builds that pack it (bundlesNetcap: debug ones by
@@ -523,7 +533,7 @@ val bundleBridgeJniLib by tasks.registering(Sync::class) {
 android.sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/bridgeJniLibs").get().asFile)
 
 tasks.named("preBuild") {
-  dependsOn(compressAgyIdeBridge, bundleBridgeJniLib, deleteLegacyNetcapAsset, deleteLegacyLinuxBridgeAsset, copyScriptsToAssets)
+  dependsOn(bundleBridgeJniLib, deleteLegacyBridgeAsset, deleteLegacyNetcapAsset, deleteLegacyLinuxBridgeAsset, copyScriptsToAssets)
 }
 
 
@@ -1044,6 +1054,14 @@ androidComponents {
             apkDir.set(project(":termux-am").layout.buildDirectory.dir("outputs/apk/$buildType"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(termuxAm, TermuxAmAssetTask::outputDir)
+
+        if (variant.flavorName != "play") {
+            val androidBridge = tasks.register<BridgeAssetTask>("androidBridgeAsset${variant.name.replaceFirstChar { it.uppercase() }}") {
+                dependsOn(buildAgyIdeBridge)
+                rawBridge.set(agyIdeBridgeRaw)
+            }
+            variant.sources.assets?.addGeneratedSourceDirectory(androidBridge, BridgeAssetTask::outputDir)
+        }
 
         // the Ubuntu chroot's Linux bridge: only in the builds with the chroot (the -chroot and x86_64 APKs, debug)
         if (hasChroot(buildType)) {

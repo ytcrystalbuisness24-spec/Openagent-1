@@ -200,6 +200,7 @@ object LocalServerManager {
     }
 
     private fun extractLinkBridge(app: Context, window: Job): File {
+        AndroidRuntimeCompat.nativeBridgeFile(app)?.let { return it }
         val dir = File(app.codeCacheDir, "device-link")
         if (!dir.isDirectory && !dir.mkdirs()) throw LinkFailure(LinkFault.UNAVAILABLE)
         val binary = File(dir, "agy_ide_bridge")
@@ -234,6 +235,7 @@ object LocalServerManager {
         val backupProjectsFile = File(binDir, "backup_projects")
         val restoreProjectsFile = File(binDir, "restore_projects")
         val gitCloneFile = File(binDir, "git_clone")
+        val hasBridgeAsset = runCatching { context.assets.list("bin")?.contains(BRIDGE_ASSET) == true }.getOrDefault(false)
 
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val lastSavedUpdate = prefs.getLong(KEY_BRIDGE_LAST_UPDATE_TIME, 0L)
@@ -253,14 +255,16 @@ object LocalServerManager {
         val currentAppUpdateTime = packageInfo?.lastUpdateTime ?: 0L
 
         val needsCopy =
-            !bridgeFile.exists() || !backupFile.exists() || !backupChatsFile.exists() || !restoreChatsFile.exists() || !backupProjectsFile.exists() || !restoreProjectsFile.exists() || !gitCloneFile.exists() || (currentAppUpdateTime > 0L && currentAppUpdateTime != lastSavedUpdate)
+            (hasBridgeAsset && !bridgeFile.exists()) || !backupFile.exists() || !backupChatsFile.exists() || !restoreChatsFile.exists() || !backupProjectsFile.exists() || !restoreProjectsFile.exists() || !gitCloneFile.exists() || (currentAppUpdateTime > 0L && currentAppUpdateTime != lastSavedUpdate)
 
         if (needsCopy) {
             try {
                 if (!binDir.exists()) {
                     binDir.mkdirs()
                 }
-                extractAssetToBin(context, binDir, BRIDGE_ASSET, "agy_ide_bridge")
+                if (hasBridgeAsset) {
+                    extractAssetToBin(context, binDir, BRIDGE_ASSET, "agy_ide_bridge")
+                }
                 try {
                     extractAssetToBin(context, binDir, "backup_bootstrap")
                 } catch (e: Exception) {

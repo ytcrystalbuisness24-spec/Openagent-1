@@ -761,7 +761,7 @@ object AndroidDevManager {
     }
 
     private suspend fun httpGet(url: String): String = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(url).header("User-Agent", "AntiGem/${BuildConfig.VERSION_NAME}").build()
+        val request = Request.Builder().url(url).header("User-Agent", "Openagent/${BuildConfig.VERSION_NAME}").build()
         http.newCall(request).execute().use { response ->
             if (response.code == 404) throw IllegalStateException(L.androiddev.manager.notFoundUrlIsTheRepository(url))
             if (!response.isSuccessful) throw IllegalStateException(L.androiddev.manager.downloadFailedHttpCodeUrl(response.code, url))

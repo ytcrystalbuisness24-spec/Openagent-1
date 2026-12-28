@@ -316,6 +316,17 @@ class LocalPtySession(
                 val safeHome = File(home).apply { mkdirs() }
                 LocalEnvironmentManager.getProjectsDir(context).mkdirs()
                 val cwd = if (File(requestedCwd).exists()) requestedCwd else safeHome.absolutePath
+                val shellArgs = if (!initialCommand.isNullOrBlank()) {
+                    if (forceTermux && forceShell == "bash") {
+                        arrayOf("bash", "--noprofile", "--norc", "-c", initialCommand)
+                    } else if (execShellAfterCommand) {
+                        arrayOf(processName, "-c", "$initialCommand; exec $shellBinary")
+                    } else {
+                        arrayOf(processName, "-c", initialCommand)
+                    }
+                } else {
+                    arrayOf(processName)
+                }
                 val effectiveBinary: String
                 val effectiveArgs: Array<String>
                 when {

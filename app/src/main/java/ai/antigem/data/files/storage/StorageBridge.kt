@@ -29,7 +29,7 @@ internal class StorageEndpoint(ctx: Context) {
         ubuntu -> "Ubuntu · chroot"
         pcId != null -> AuthPreferences.pcOverride?.pcName ?: L.common.server
         remote -> L.common.server
-        else -> "AntiGem · Termux"
+        else -> "Openagent · Termux"
     }
 
     fun current() = base == AuthPreferences.currentBridgeHttpUrl.trimEnd('/') &&

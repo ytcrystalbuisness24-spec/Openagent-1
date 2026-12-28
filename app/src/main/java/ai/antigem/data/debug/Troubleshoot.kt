@@ -1026,7 +1026,7 @@ object Troubleshoot {
             // text/plain: every chat and mail app takes it; the .md name lets viewers show it as Markdown
             type = "text/plain"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "AntiGem troubleshoot report")
+            putExtra(Intent.EXTRA_SUBJECT, "Openagent troubleshoot report")
             putExtra(Intent.EXTRA_TEXT, scrubForShare(context, summary).take(3000))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

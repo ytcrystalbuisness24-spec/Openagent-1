@@ -115,7 +115,7 @@ object PetStore {
         val p = path.trim('/').let { if (it.isEmpty()) "" else "$it/" }
         val key = "$owner/$r" + (if (ref != "HEAD" || p.isNotEmpty()) "@$ref/$p".trimEnd('/') else "")
         return Source(
-            key = key, name = if (builtIn) "AntiGem Pets" else "$owner/$r",
+            key = key, name = if (builtIn) "Openagent Pets" else "$owner/$r",
             rawRepo = "https://raw.githubusercontent.com/$owner/$r", ref = ref, path = p, baseUrl = null,
             page = "https://github.com/$owner/$r" + if (ref != "HEAD" || p.isNotEmpty()) "/tree/$ref/$p".trimEnd('/') else "",
             builtIn = builtIn

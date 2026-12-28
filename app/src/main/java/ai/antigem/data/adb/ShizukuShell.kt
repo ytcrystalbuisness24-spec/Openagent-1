@@ -205,7 +205,7 @@ object ShizukuShell {
     private suspend fun helper(): IBinder = bindLock.withLock {
         notReadyMessage()?.let { throw IllegalStateException(it) }
         service?.takeIf { it.pingBinder() }?.let { return it }
-        bindUserService(serviceArgs(), "AntiGem's helper", { connection = it }, { service = it }, onTimeout = { stopHelper() })
+        bindUserService(serviceArgs(), "Openagent's helper", { connection = it }, { service = it }, onTimeout = { stopHelper() })
     }
 
     /**
@@ -424,7 +424,7 @@ object ShizukuShell {
             try {
                 bindUserService(
                     serviceArgs(),
-                    "AntiGem's helper",
+                    "Openagent's helper",
                     { connection = it },
                     { service = it },
                     timeoutMs,

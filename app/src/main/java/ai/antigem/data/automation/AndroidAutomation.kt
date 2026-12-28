@@ -93,8 +93,8 @@ object AndroidAutomation {
     fun notReadyMessage(context: Context): String? = when {
         isServiceRunning() -> null
         isServiceEnabledInSettings(context) -> "Android Automation's accessibility service is turned on but not running. " +
-            "Ask the user to turn \"AntiGem Android Automation\" off and on again in Android Settings → Accessibility, then reconnect this MCP server."
-        else -> "Android Automation is not set up. Ask the user to open AntiGem → Settings → Android Automation and grant the permissions there " +
+            "Ask the user to turn \"Openagent Android Automation\" off and on again in Android Settings → Accessibility, then reconnect this MCP server."
+        else -> "Android Automation is not set up. Ask the user to open Openagent → Settings → Android Automation and grant the permissions there " +
             "(the Accessibility service; on Android 13+ they may first need App info → ⋮ → Allow restricted settings). Then reconnect this MCP server."
     }
 
@@ -280,11 +280,11 @@ object AndroidAutomation {
         }
         // AntiGem's Private Space on screen (on its own or beside another app): tools may not read, picture or work the screen
         if (name !in allowedWhilePrivateSpace && ai.antigem.data.privatespace.PrivateSpace.pageOpen) {
-            return error("AntiGem's Private Space is open on screen (maybe beside another app). While it is visible, phone-control tools can't read, capture or control the screen or run shell commands. Ask the user to leave the Private Space page first.")
+            return error("Openagent's Private Space is open on screen (maybe beside another app). While it is visible, phone-control tools can't read, capture or control the screen or run shell commands. Ask the user to leave the Private Space page first.")
         }
         val virtualOn = VScreen.isEnabled(context)
         if (name == "android_virtual_screen" && !virtualOn) {
-            return error("The virtual screen is turned off. The user can turn it on in AntiGem → Settings → Android Automation → Virtual screen.")
+            return error("The virtual screen is turned off. The user can turn it on in Openagent → Settings → Android Automation → Virtual screen.")
         }
         // screen tools work on the virtual screen while it is turned on, unless screen = main
         val t = if (virtualOn && name in screenTools && !args.optString("screen").equals("main", true)) {
@@ -478,7 +478,7 @@ object AndroidAutomation {
                     "virtual" -> false
                     else -> return error("Give to: virtual or main.")
                 }
-                if (!toMain && VScreen.isOwnPackage(pkg)) return error("AntiGem itself can't go onto the virtual screen.")
+                if (!toMain && VScreen.isOwnPackage(pkg)) return error("Openagent itself can't go onto the virtual screen.")
                 val s = VScreen.ensureRunning(context).getOrElse { return error(it.message ?: "The virtual screen couldn't start.") }
                 VScreen.markUsed()
                 val target = if (toMain) Display.DEFAULT_DISPLAY else s.displayId
@@ -499,7 +499,7 @@ object AndroidAutomation {
      * screen it is moved over first, so nothing flashes up in front of the user.
      */
     private suspend fun launchVirtual(svc: AutomationAccessibilityService, t: Target, intent: Intent, pkg: String?): JSONObject {
-        if (VScreen.isOwnPackage(pkg)) return error("AntiGem itself can't be opened on the virtual screen.")
+        if (VScreen.isOwnPackage(pkg)) return error("Openagent itself can't be opened on the virtual screen.")
         val note = if (pkg != null && VScreen.pullOver(pkg)) " It was open on the user's screen and is now on the virtual screen." else ""
         val code = VScreen.launch(intent)
         if (code < 0) return error("Android refused to start it on the virtual screen (result $code).")

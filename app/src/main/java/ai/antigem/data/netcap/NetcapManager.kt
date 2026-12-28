@@ -476,11 +476,11 @@ object NetcapManager {
     /** Starts the VPN for [apps]; null when it runs, else why not (sent back to the agent). */
     private suspend fun startCaptureError(apps: List<String>, byAgent: Boolean): String? {
         if (byAgent && !Prefs.agentsMayStart(appContext)) {
-            return "The user has not allowed agents to start captures. Ask them to start the capture in AntiGem " +
+            return "The user has not allowed agents to start captures. Ask them to start the capture in Openagent " +
                 "(Settings → Network Interceptor) or to turn on \"Agents may start a capture\" there; you can read what they capture."
         }
         if (apps.isEmpty()) return "name the apps to capture (package names)"
-        if (apps.contains(appContext.packageName)) return "AntiGem can't capture its own traffic (agents and the engine run as AntiGem); use the proxy port 127.0.0.1:$proxyPort for terminal tools"
+        if (apps.contains(appContext.packageName)) return "Openagent can't capture its own traffic (agents and the engine run as Openagent); use the proxy port 127.0.0.1:$proxyPort for terminal tools"
         val missing = apps.filter { runCatching { appContext.packageManager.getPackageInfo(it, 0) }.isFailure }
         if (missing.isNotEmpty()) return "not installed: ${missing.joinToString()}"
         return NetcapVpnService.startCapture(appContext, apps).exceptionOrNull()?.message

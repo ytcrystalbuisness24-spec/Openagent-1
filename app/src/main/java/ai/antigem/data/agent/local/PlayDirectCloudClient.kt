@@ -93,8 +93,8 @@ object PlayDirectCloudClient {
         CustomProviderType.OPENAI_COMPAT -> "gpt-4o-mini"
         CustomProviderType.ANTHROPIC_COMPAT -> "claude-sonnet-4-20250514"
         CustomProviderType.GOOGLE_COMPAT -> "gemini-2.5-flash"
-        CustomProviderType.DEEPSEEK_COMPAT -> "deepseek-chat"
-        CustomProviderType.OPENROUTER_COMPAT -> "openrouter/auto"
+        CustomProviderType.DEEPSEEK -> "deepseek-chat"
+        CustomProviderType.OPENROUTER -> "openrouter/auto"
         CustomProviderType.CUSTOM -> "gpt-4o-mini"
     }
 
