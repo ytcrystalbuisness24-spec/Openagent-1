@@ -252,21 +252,52 @@ object LocalEnvironmentManager {
 
     private fun updateGeneratedTermuxProfiles(legacy: String, owner: String) {
         val profiles = listOf(
-            File(owner, "home/.bashrc") to "# AntiGem Local Linux Environment\n",
+            File(owner, "home/.bashrc") to "# Openagent Local Linux Environment\n",
             File(owner, "usr/etc/profile") to ""
         )
+        val legacyPrefixes = listOf("# Openagent Local Linux Environment\n", "# AntiGem Local Linux Environment\n", "")
         for ((file, header) in profiles) {
             try {
                 if (!file.isFile || isSymlink(file)) continue
-                val oldBlock = header + termuxPathExports(legacy) + "\n"
                 val content = file.readText()
-                if (!content.startsWith(oldBlock)) continue
+                val matchedHeader = legacyPrefixes.firstOrNull { h -> content.startsWith(h + termuxPathExports(legacy) + "\n") } ?: continue
+                val oldBlock = matchedHeader + termuxPathExports(legacy) + "\n"
                 val newBlock = header + termuxPathExports(owner) + "\n"
                 TermuxRelocation.writeIfChanged(
                     file, newBlock + content.removePrefix(oldBlock), executable = false, preservePermissions = true
                 )
             } catch (e: Exception) {
                 Log.w(TAG, "Could not update the paths in ${file.name}", e)
+            }
+        }
+    }
+
+    /**
+     * Initializes the Play-compliant Openagent Termux/Linux workspace directories and non-executable
+     * profile files (`~/projects`, `~/.shortcuts`, `~/.termux`, `$PREFIX/etc`, `~/.bashrc`, `~/.zshrc`).
+     * Does not write or download any executable binaries into app-writable storage (`W^X` safe).
+     */
+    fun ensurePlayWorkspaceInitialized(context: Context) {
+        runCatching {
+            val app = context.applicationContext
+            val home = getHomeDir(app).apply { mkdirs() }
+            getProjectsDir(app).mkdirs()
+            File(home, ".shortcuts").mkdirs()
+            File(home, ".termux").mkdirs()
+            getEtcDir(app).mkdirs()
+            getTmpDir(app).mkdirs()
+            val filesRoot = termuxFilesDir(app).path
+            val bashrc = File(home, ".bashrc")
+            if (!bashrc.exists()) {
+                bashrc.writeText("# Openagent Local Linux Environment\n" + termuxPathExports(filesRoot) + "\n")
+            }
+            val zshrc = File(home, ".zshrc")
+            if (!zshrc.exists()) {
+                runCatching {
+                    app.assets.open("bootstrap/zshrc").use { inp ->
+                        zshrc.writeBytes(inp.readBytes())
+                    }
+                }
             }
         }
     }
@@ -279,13 +310,25 @@ object LocalEnvironmentManager {
         return isTermuxInstalled(context)
     }
 
-    /** The Termux environment (bootstrap / rootfs in the app's files) is installed, whichever runtime is chosen. */
+    /** The Termux environment (bootstrap / rootfs in the app's files, or Play built-in OpenTerm) is installed. */
     fun isTermuxInstalled(context: Context): Boolean {
         if (TermuxPackages.pending(context).exists()) return false
         val binDir = getBinDir(context)
         val homeDir = getHomeDir(context)
-        return (binDir.exists() && binDir.isDirectory && (File(binDir, "sh").exists() || File(binDir, "dash").exists() || File(binDir, "bash").exists() || File(binDir, "busybox").exists())) &&
-                homeDir.exists()
+        val hasLocalShell = binDir.exists() && binDir.isDirectory && (
+            File(binDir, "sh").exists() ||
+                File(binDir, "dash").exists() ||
+                File(binDir, "bash").exists() ||
+                File(binDir, "busybox").exists()
+            )
+        if (hasLocalShell && homeDir.exists()) return true
+        if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR &&
+            AndroidRuntimeCompat.nativeBridgeFile(context) != null &&
+            homeDir.exists()
+        ) {
+            return true
+        }
+        return false
     }
 
     fun getInstallPath(context: Context): String = getPrefixDir(context).absolutePath

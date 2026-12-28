@@ -32,11 +32,43 @@ func TestInAppShellBasicCommands(t *testing.T) {
 	}
 
 	out.Reset()
-	if code := execShellLine("wc -l ~/projects/hello.txt", home, &out, &errBuf); code != 0 {
-		t.Fatalf("wc failed: %d", code)
+	if code := execShellLine("cat ~/projects/hello.txt | tr a-z A-Z | grep LINE2 | wc -l", home, &out, &errBuf); code != 0 {
+		t.Fatalf("pipe chain failed: %d %s", code, errBuf.String())
 	}
-	if !strings.HasPrefix(strings.TrimSpace(out.String()), "2 ") {
-		t.Fatalf("expected 2 lines in wc output, got: %q", out.String())
+	if strings.TrimSpace(out.String()) != "1" {
+		t.Fatalf("expected 1 from pipe chain, got %q", out.String())
+	}
+
+	out.Reset()
+	if code := execShellLine("export OPENAGENT_TAG=v100 && echo $OPENAGENT_TAG", home, &out, &errBuf); code != 0 {
+		t.Fatalf("env var expansion failed: %d", code)
+	}
+	if strings.TrimSpace(out.String()) != "v100" {
+		t.Fatalf("expected v100, got %q", out.String())
+	}
+
+	out.Reset()
+	if code := execShellLine("tar -czf bundle.tar.gz hello.txt && tar -tf bundle.tar.gz", home, &out, &errBuf); code != 0 {
+		t.Fatalf("tar roundtrip failed: %d %s", code, errBuf.String())
+	}
+	if !strings.Contains(out.String(), "hello.txt") {
+		t.Fatalf("expected hello.txt in tar listing, got %q", out.String())
+	}
+
+	out.Reset()
+	if code := execShellLine("echo hello | base64 | base64 -d", home, &out, &errBuf); code != 0 {
+		t.Fatalf("base64 roundtrip failed: %d %s", code, errBuf.String())
+	}
+	if strings.TrimSpace(out.String()) != "hello" {
+		t.Fatalf("expected hello, got %q", out.String())
+	}
+
+	out.Reset()
+	if code := execShellLine("sha256sum ~/projects/hello.txt", home, &out, &errBuf); code != 0 {
+		t.Fatalf("sha256sum failed: %d %s", code, errBuf.String())
+	}
+	if len(strings.Fields(out.String())) < 2 {
+		t.Fatalf("unexpected sha256sum output: %q", out.String())
 	}
 
 	out.Reset()
@@ -45,12 +77,5 @@ func TestInAppShellBasicCommands(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "Openagent v1.0.0") {
 		t.Fatalf("unexpected openagent output: %q", out.String())
-	}
-	out.Reset()
-	if code := execShellLine("openforge && basename /data/local/tmp/test.txt", home, &out, &errBuf); code != 0 {
-		t.Fatalf("chained commands failed: %d", code)
-	}
-	if !strings.Contains(out.String(), "test.txt") {
-		t.Fatalf("expected basename output in %q", out.String())
 	}
 }

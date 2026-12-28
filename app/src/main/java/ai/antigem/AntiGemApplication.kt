@@ -137,6 +137,9 @@ class AntiGemApplication : com.termux.x11.LorieApp(), coil.ImageLoaderFactory, a
 
     private fun startBackgroundFeatures() {
         ai.antigem.data.local.LaunchEnvironment.init(this)
+        if (BuildConfig.IS_PLAY_FLAVOR) {
+            Thread { ai.antigem.data.local.LocalEnvironmentManager.ensurePlayWorkspaceInitialized(this) }.start()
+        }
         // how the app talks to the Antigravity hub: gRPC, or its WebSocket once gRPC is gone (saved mode, default AUTO)
         ai.antigem.data.remote.core.hubws.HubTransport.init(this)
         // where chat pictures that arrive as data are kept as files (its trim runs in the background)
