@@ -26,8 +26,13 @@ object TermuxExecutionPolicy {
     fun blockedMessage(context: Context): String {
         val target = context.applicationInfo.targetSdkVersion
         val api = Build.VERSION.SDK_INT
-        return "Local Termux binaries in app data are restricted by Android W^X security " +
-            "(Play targetSdk=$target on Android API $api). Use Connect to PC, Remote SSH/Server, " +
-            "Shizuku/ADB, or install the Openagent Direct release APK for full on-device CLI execution."
+        return if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR) {
+            "External package downloads are disabled on Google Play by Android W^X security (targetSdk=$target, Android API $api). " +
+                "Use the built-in OpenTerm workspace shell, Direct AI APIs (Opengravity, OpenX, OpenCode, OpenForge, OpenSeek), " +
+                "Connect to PC, or Remote SSH."
+        } else {
+            "Local Termux binaries in app data are restricted by Android W^X security " +
+                "(targetSdk=$target on Android API $api). Use Connect to PC, Remote SSH/Server, or Shizuku/ADB."
+        }
     }
 }

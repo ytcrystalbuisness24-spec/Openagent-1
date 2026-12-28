@@ -141,6 +141,7 @@ internal fun AppInformation() {
     val context = LocalContext.current
     val bridge by BridgeInfo.version.collectAsState()
     var showGplDialog by remember { mutableStateOf(false) }
+    var showReportDialog by remember { mutableStateOf(false) }
     val details = L.settings.dialog
     val colors = homeAccents()
     fun link(title: String, url: String, icon: androidx.compose.ui.graphics.vector.ImageVector) =
@@ -163,7 +164,7 @@ internal fun AppInformation() {
                 }
             }
             Text(
-                "All AI services are accessed directly via users' own official third-party free accounts & quotas (BYOK / OAuth), with zero unauthorized reverse-proxying. Antigravity & OpenCode stay native; Codex, Claude Code & DeepSeek Harness support on-device Keystore failover routing.",
+                "All AI services are accessed directly via users' own official third-party accounts & quotas (BYOK / OAuth), with zero shared keys or proxies. Usage depends on your API key or provider account quota. Opengravity & OpenCode stay native; OpenX, OpenForge & OpenSeek support on-device Keystore failover routing.",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -274,15 +275,18 @@ internal fun AppInformation() {
                     link("Commands Reference", ai.antigem.data.local.OpenagentFreeCliCatalog.COMMANDS_URL, Icons.Outlined.Code),
                     link("Privacy Policy", ai.antigem.data.local.OpenagentFreeCliCatalog.PRIVACY_URL, Icons.Outlined.PrivacyTip),
                     link("Terms of Service", ai.antigem.data.local.OpenagentFreeCliCatalog.TERMS_URL, Icons.Outlined.Description),
+                    SettingsRowItem(Icons.Outlined.Flag, colors[0], "Report Offensive / Unsafe AI Output") { showReportDialog = true },
                     link("Support (${ai.antigem.data.local.OpenagentFreeCliCatalog.SUPPORT_EMAIL})", "mailto:${ai.antigem.data.local.OpenagentFreeCliCatalog.SUPPORT_EMAIL}", Icons.Outlined.Email),
                     link("Open Source Repository (GPL-3.0)", ai.antigem.data.local.OpenagentFreeCliCatalog.REPO_URL, Icons.Outlined.Code),
                     link("Full GPL-3.0 License Text", "${ai.antigem.data.local.OpenagentFreeCliCatalog.REPO_URL}/blob/main/LICENSE", Icons.Outlined.Gavel),
                     link(details.releaseChangelogs, "${ai.antigem.data.local.OpenagentFreeCliCatalog.REPO_URL}/releases", Icons.Outlined.History)
                 ))
-                Spacer(Modifier.height(10.dp))
-                ai.antigem.ui.ads.OpenagentBannerAd()
             }
         }
+    }
+
+    if (showReportDialog) {
+        ai.antigem.ui.components.OpenagentAiSafetyDialog(onDismiss = { showReportDialog = false })
     }
 
     if (showGplDialog) {

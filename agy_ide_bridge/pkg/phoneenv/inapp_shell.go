@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -75,21 +76,146 @@ func RunInAppShell(args []string) int {
 }
 
 func execShellLine(line, home string, stdout, stderr io.Writer) int {
+	statements := splitShellStatements(line)
+	lastCode := 0
+	for _, stmt := range statements {
+		cmdLine := strings.TrimSpace(stmt.text)
+		if cmdLine == "" {
+			continue
+		}
+		if stmt.requirePrevSuccess && lastCode != 0 {
+			continue
+		}
+		lastCode = execSingleCommand(cmdLine, home, stdout, stderr)
+	}
+	return lastCode
+}
+
+type shellStatement struct {
+	text               string
+	requirePrevSuccess bool
+}
+
+func splitShellStatements(line string) []shellStatement {
+	var out []shellStatement
+	var cur strings.Builder
+	var quote rune
+	nextRequiresSuccess := false
+	runes := []rune(line)
+	for i := 0; i < len(runes); i++ {
+		r := runes[i]
+		if quote != 0 {
+			if r == quote {
+				quote = 0
+			}
+			cur.WriteRune(r)
+			continue
+		}
+		if r == '\'' || r == '"' {
+			quote = r
+			cur.WriteRune(r)
+			continue
+		}
+		if r == ';' {
+			out = append(out, shellStatement{text: cur.String(), requirePrevSuccess: nextRequiresSuccess})
+			cur.Reset()
+			nextRequiresSuccess = false
+			continue
+		}
+		if r == '&' && i+1 < len(runes) && runes[i+1] == '&' {
+			out = append(out, shellStatement{text: cur.String(), requirePrevSuccess: nextRequiresSuccess})
+			cur.Reset()
+			nextRequiresSuccess = true
+			i++
+			continue
+		}
+		cur.WriteRune(r)
+	}
+	if strings.TrimSpace(cur.String()) != "" {
+		out = append(out, shellStatement{text: cur.String(), requirePrevSuccess: nextRequiresSuccess})
+	}
+	return out
+}
+
+func execSingleCommand(line, home string, stdout, stderr io.Writer) int {
 	tokens := splitShellTokens(line)
 	if len(tokens) == 0 {
 		return 0
 	}
-	cmd := tokens[0]
-	args := tokens[1:]
 
+	var redirectPath string
+	var redirectAppend bool
+	var cleaned []string
+	for i := 0; i < len(tokens); i++ {
+		if (tokens[i] == ">" || tokens[i] == ">>") && i+1 < len(tokens) {
+			redirectAppend = tokens[i] == ">>"
+			redirectPath = expandShellPath(tokens[i+1], home)
+			i++
+			continue
+		}
+		cleaned = append(cleaned, tokens[i])
+	}
+	if len(cleaned) == 0 {
+		return 0
+	}
+
+	var redirectBuf bytes.Buffer
+	outWriter := stdout
+	if redirectPath != "" {
+		outWriter = &redirectBuf
+	}
+
+	cmd := cleaned[0]
+	args := cleaned[1:]
+	code := runBuiltinCommand(cmd, args, home, outWriter, stderr)
+
+	if redirectPath != "" {
+		if mkErr := os.MkdirAll(filepath.Dir(redirectPath), 0o755); mkErr != nil {
+			fmt.Fprintf(stderr, "redirect: %v\n", mkErr)
+			return 1
+		}
+		flags := os.O_CREATE | os.O_WRONLY
+		if redirectAppend {
+			flags |= os.O_APPEND
+		} else {
+			flags |= os.O_TRUNC
+		}
+		f, err := os.OpenFile(redirectPath, flags, 0o644)
+		if err != nil {
+			fmt.Fprintf(stderr, "redirect: %v\n", err)
+			return 1
+		}
+		_, writeErr := f.Write(redirectBuf.Bytes())
+		_ = f.Close()
+		if writeErr != nil {
+			fmt.Fprintf(stderr, "redirect: %v\n", writeErr)
+			return 1
+		}
+	}
+	return code
+}
+
+func runBuiltinCommand(cmd string, args []string, home string, stdout, stderr io.Writer) int {
 	switch cmd {
+	case "sh", "bash":
+		if len(args) >= 2 && args[0] == "-c" {
+			return execShellLine(strings.Join(args[1:], " "), home, stdout, stderr)
+		}
+		for i, a := range args {
+			if a == "-c" && i+1 < len(args) {
+				return execShellLine(strings.Join(args[i+1:], " "), home, stdout, stderr)
+			}
+		}
+		fmt.Fprintln(stdout, "Openagent sandbox shell (sh/bash built-in). Pass '-c <command>' or type built-in commands.")
+		return 0
 	case "help":
 		fmt.Fprintln(stdout, "Built-in Openagent commands:")
-		fmt.Fprintln(stdout, "  Navigation : pwd, cd <dir>, ls [dir], ll [dir], find [dir]")
-		fmt.Fprintln(stdout, "  Files      : mkdir [-p] <dir>, touch <file>, cat <file>, head [-n] <file>, cp <src> <dst>, mv <src> <dst>, rm [-rf] <path>, grep <pat> <file>")
-		fmt.Fprintln(stdout, "  Workspaces : openagent, opengravity, openx, opencode, openforge, openseek, termux-info")
-		fmt.Fprintln(stdout, "  GitHub     : git clone <owner/repo | https://github.com/owner/repo> [dest]")
-		fmt.Fprintln(stdout, "  System     : echo, env, uname, whoami, which <cmd>, clear, exit")
+		fmt.Fprintln(stdout, "  Navigation : pwd, cd <dir>, ls [dir], ll [dir], tree [dir], find [dir]")
+		fmt.Fprintln(stdout, "  Files      : mkdir [-p] <dir>, touch <file>, cat <file>, head [-n] <file>, tail [-n] <file>, wc [-l] <file>, sort <file>, uniq <file>, stat <path>, cp, mv, rm, grep <pat> <file>")
+		fmt.Fprintln(stdout, "  Network    : curl <url>, wget <url>")
+		fmt.Fprintln(stdout, "  Workspaces : openagent, opengravity, openx, opencode, openforge, openseek, claude, codex, agy, dsh, termux-info")
+		fmt.Fprintln(stdout, "  GitHub     : git clone <owner/repo|url> [dir], git pull [owner/repo], git status")
+		fmt.Fprintln(stdout, "  System     : echo, env, date, id, hostname, uname, whoami, basename, dirname, which <cmd>, true, false, clear, exit")
 		return 0
 	case "pwd":
 		cwd, _ := os.Getwd()
@@ -185,24 +311,191 @@ func execShellLine(line, home string, stdout, stderr io.Writer) int {
 			}
 		}
 		return 0
-	case "head":
+	case "head", "tail":
 		if len(args) == 0 {
 			return 1
 		}
-		file := expandShellPath(args[len(args)-1], home)
+		limit := 15
+		fileArg := args[len(args)-1]
+		for i := 0; i < len(args)-1; i++ {
+			if args[i] == "-n" && i+1 < len(args)-1 {
+				if n, err := strconv.Atoi(args[i+1]); err == nil && n > 0 {
+					limit = n
+				}
+			} else if strings.HasPrefix(args[i], "-") && len(args[i]) > 1 {
+				if n, err := strconv.Atoi(args[i][1:]); err == nil && n > 0 {
+					limit = n
+				}
+			}
+		}
+		file := expandShellPath(fileArg, home)
 		b, err := os.ReadFile(file)
 		if err != nil {
-			fmt.Fprintf(stderr, "head: %v\n", err)
+			fmt.Fprintf(stderr, "%s: %v\n", cmd, err)
 			return 1
 		}
-		lines := strings.Split(string(b), "\n")
-		limit := 15
-		if len(lines) < limit {
-			limit = len(lines)
+		lines := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
+		if cmd == "head" {
+			if len(lines) < limit {
+				limit = len(lines)
+			}
+			for _, l := range lines[:limit] {
+				fmt.Fprintln(stdout, l)
+			}
+		} else {
+			start := len(lines) - limit
+			if start < 0 {
+				start = 0
+			}
+			for _, l := range lines[start:] {
+				fmt.Fprintln(stdout, l)
+			}
 		}
-		for _, l := range lines[:limit] {
-			fmt.Fprintln(stdout, l)
+		return 0
+	case "wc":
+		if len(args) == 0 {
+			return 1
 		}
+		linesOnly := false
+		var target string
+		for _, a := range args {
+			if a == "-l" {
+				linesOnly = true
+			} else if !strings.HasPrefix(a, "-") {
+				target = expandShellPath(a, home)
+			}
+		}
+		b, err := os.ReadFile(target)
+		if err != nil {
+			fmt.Fprintf(stderr, "wc: %v\n", err)
+			return 1
+		}
+		lineCount := strings.Count(string(b), "\n")
+		wordCount := len(strings.Fields(string(b)))
+		if linesOnly {
+			fmt.Fprintf(stdout, "%d %s\n", lineCount, target)
+		} else {
+			fmt.Fprintf(stdout, "%d %d %d %s\n", lineCount, wordCount, len(b), target)
+		}
+		return 0
+	case "sort", "uniq":
+		if len(args) == 0 {
+			return 1
+		}
+		b, err := os.ReadFile(expandShellPath(args[len(args)-1], home))
+		if err != nil {
+			fmt.Fprintf(stderr, "%s: %v\n", cmd, err)
+			return 1
+		}
+		lines := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
+		if cmd == "sort" {
+			sort.Strings(lines)
+			for _, l := range lines {
+				fmt.Fprintln(stdout, l)
+			}
+		} else {
+			prev := ""
+			for i, l := range lines {
+				if i == 0 || l != prev {
+					fmt.Fprintln(stdout, l)
+				}
+				prev = l
+			}
+		}
+		return 0
+	case "tree":
+		root := "."
+		if len(args) > 0 {
+			root = expandShellPath(args[0], home)
+		}
+		count := 0
+		_ = filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+			if err != nil || count > 200 {
+				return nil
+			}
+			rel, _ := filepath.Rel(root, p)
+			if rel == "." {
+				fmt.Fprintln(stdout, root)
+				return nil
+			}
+			depth := strings.Count(rel, string(os.PathSeparator))
+			indent := strings.Repeat("  ", depth)
+			name := d.Name()
+			if d.IsDir() {
+				name += "/"
+			}
+			fmt.Fprintf(stdout, "%s├── %s\n", indent, name)
+			count++
+			return nil
+		})
+		return 0
+	case "stat":
+		if len(args) == 0 {
+			return 1
+		}
+		p := expandShellPath(args[0], home)
+		info, err := os.Stat(p)
+		if err != nil {
+			fmt.Fprintf(stderr, "stat: %v\n", err)
+			return 1
+		}
+		fmt.Fprintf(stdout, "File: %s\nSize: %d\nMode: %s\nModified: %s\n",
+			p, info.Size(), info.Mode().String(), info.ModTime().Format(time.RFC3339))
+		return 0
+	case "basename":
+		if len(args) == 0 {
+			return 1
+		}
+		fmt.Fprintln(stdout, filepath.Base(args[0]))
+		return 0
+	case "dirname":
+		if len(args) == 0 {
+			return 1
+		}
+		fmt.Fprintln(stdout, filepath.Dir(args[0]))
+		return 0
+	case "date":
+		fmt.Fprintln(stdout, time.Now().Format(time.RFC1123))
+		return 0
+	case "id":
+		fmt.Fprintf(stdout, "uid=%d(openagent) gid=%d(openagent)\n", os.Getuid(), os.Getgid())
+		return 0
+	case "hostname":
+		fmt.Fprintln(stdout, "openagent-android")
+		return 0
+	case "true":
+		return 0
+	case "false":
+		return 1
+	case "curl", "wget":
+		if len(args) == 0 {
+			fmt.Fprintf(stderr, "usage: %s <url>\n", cmd)
+			return 1
+		}
+		targetUrl := ""
+		for _, a := range args {
+			if strings.HasPrefix(a, "http://") || strings.HasPrefix(a, "https://") {
+				targetUrl = a
+				break
+			}
+		}
+		if targetUrl == "" {
+			fmt.Fprintf(stderr, "%s: provide http:// or https:// URL\n", cmd)
+			return 1
+		}
+		client := &http.Client{Timeout: 30 * time.Second}
+		resp, err := client.Get(targetUrl)
+		if err != nil {
+			fmt.Fprintf(stderr, "%s: %v\n", cmd, err)
+			return 1
+		}
+		defer resp.Body.Close()
+		body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+		if err != nil {
+			fmt.Fprintf(stderr, "%s: %v\n", cmd, err)
+			return 1
+		}
+		_, _ = stdout.Write(body)
 		return 0
 	case "grep":
 		if len(args) < 2 {
@@ -321,24 +614,32 @@ func execShellLine(line, home string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "Openagent v1.0.0 Workspace (%s/%s)\nHome: %s\nCWD: %s\nWorkspaces: Opengravity, OpenX, OpenCode, OpenForge, OpenSeek\n",
 			runtime.GOOS, runtime.GOARCH, home, cwd)
 		return 0
-	case "opengravity", "openx", "opencode", "openforge", "openseek":
-		fmt.Fprintf(stdout, "[%s] Use the main Openagent Chat tab, Settings -> Account, or Custom API Providers to chat with %s.\n", cmd, cmd)
+	case "opengravity", "openx", "opencode", "openforge", "openseek", "claude", "codex", "agy", "dsh":
+		fmt.Fprintf(stdout, "[%s] Active in Openagent Workspace. Open Chat or Settings -> Account / Custom API Keys to use %s with your own provider account or API key.\n", cmd, cmd)
+		return 0
+	case "python", "python3", "node", "npm", "pnpm", "pkg", "apt":
+		fmt.Fprintf(stdout, "[%s] External unverified native package downloads are disabled on Android targetSdk 36 W^X sandbox. Use Built-in OpenTerm commands, WebView JS DevTools, Remote SSH, or Connect to PC for full %s runtimes.\n", cmd, cmd)
 		return 0
 	case "git":
-		if len(args) >= 2 && args[0] == "clone" {
+		if len(args) >= 2 && (args[0] == "clone" || args[0] == "pull") {
 			dest := ""
 			if len(args) >= 3 {
 				dest = expandShellPath(args[2], home)
 			}
 			out, err := cloneGitHubZip(args[1], dest, home)
 			if err != nil {
-				fmt.Fprintf(stderr, "git clone: %v\n", err)
+				fmt.Fprintf(stderr, "git %s: %v\n", args[0], err)
 				return 1
 			}
-			fmt.Fprintf(stdout, "Cloned repository archive into %s\n", out)
+			fmt.Fprintf(stdout, "Synced repository archive into %s\n", out)
 			return 0
 		}
-		fmt.Fprintln(stdout, "Openagent sandbox git: supported subcommand 'git clone <owner/repo|https://github.com/owner/repo> [dir]'")
+		if len(args) >= 1 && args[0] == "status" {
+			cwd, _ := os.Getwd()
+			fmt.Fprintf(stdout, "On workspace %s (Openagent Git Archive Sync)\n", cwd)
+			return 0
+		}
+		fmt.Fprintln(stdout, "Openagent sandbox git: supported subcommands 'git clone <owner/repo|url> [dir]', 'git pull <owner/repo|url>', 'git status'")
 		return 0
 	default:
 		fmt.Fprintf(stderr, "%s: not available in sandbox shell (type 'help' for built-in commands or use Direct APK / Connect to PC / SSH for apt tools)\n", cmd)

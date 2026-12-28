@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DataObject
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Refresh
@@ -390,6 +391,26 @@ fun MessageBubble(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
+                            }
+
+                            var showReportDialog by remember { mutableStateOf(false) }
+                            Spacer(modifier = Modifier.width(4.dp))
+                            IconButton(
+                                onClick = { showReportDialog = true },
+                                modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Flag,
+                                    contentDescription = "Report offensive AI output",
+                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                            if (showReportDialog) {
+                                OpenagentAiSafetyDialog(
+                                    modelId = message.modelId,
+                                    onDismiss = { showReportDialog = false }
+                                )
                             }
                         }
                     }

@@ -3,6 +3,7 @@ package ai.antigem.data.local
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.browser.customtabs.CustomTabsIntent
 import java.io.File
 
 /**
@@ -59,8 +60,17 @@ object OpenagentFreeCliCatalog {
         if (onNavigateToBrowser != null) {
             onNavigateToBrowser()
         }
+        val uri = runCatching { Uri.parse(trimmed) }.getOrNull() ?: return
         runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(trimmed)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val customTabs = CustomTabsIntent.Builder().setShowTitle(true).build()
+            if (context !is android.app.Activity) {
+                customTabs.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            customTabs.launchUrl(context, uri)
+        }.onFailure {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
         }
     }
 }
