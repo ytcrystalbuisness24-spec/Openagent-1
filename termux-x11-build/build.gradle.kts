@@ -107,12 +107,8 @@ android {
 
     defaultConfig {
         minSdk = 24
-        val commit = runCatching {
-            ProcessBuilder("git", "-C", lorieMain.parentFile.parentFile.absolutePath, "rev-parse", "--short=7", "HEAD")
-                .start().inputStream.bufferedReader().readText().trim()
-        }.getOrDefault("openagent")
         buildConfigField("String", "VERSION_NAME", "\"1.03.01-inapp\"")
-        buildConfigField("String", "COMMIT", "\"${commit.ifEmpty { "openagent" }}\"")
+        buildConfigField("String", "COMMIT", "\"openagent\"")
 
         ndk {
             abiFilters += if (releaseConfig.isX86) listOf("x86_64") else listOf("arm64-v8a", "armeabi-v7a")
@@ -149,8 +145,8 @@ android {
     sourceSets {
         named("main") {
             manifest.srcFile(layout.projectDirectory.file("src/main/AndroidManifest.xml"))
-            java.srcDirs(lorieMain.resolve("java"), generatedJavaDir)
-            res.srcDirs(lorieMain.resolve("res"), generatedResDir)
+            java.srcDirs(lorieMain.resolve("java"), generatedJavaDir.get().asFile)
+            res.srcDirs(lorieMain.resolve("res"), generatedResDir.get().asFile)
             aidl.srcDir(lorieMain.resolve("aidl"))
         }
     }
