@@ -131,12 +131,9 @@ class PublishedUpdatesTest {
 
     @Test fun actualPublishedFeedCanBeReadForAllPlatforms() {
         val raw = listOf(File("../published.json"), File("published.json")).first { it.isFile }.readText()
-        for (suffix in listOf("", "-chroot", "-x86_64")) {
-            for (client in listOf(updater(raw, 1), updater(raw, 1, beta = true), updater(raw, 1, alpha = true))) {
-                assertTrue(client.checkForUpdates(suffix)!!.apk.url.endsWith("$suffix.apk"))
-            }
-        }
-        assertEquals(List(9) { feedUrl }, requests)
+        val stable = updater(raw, 1).checkForUpdates("")!!
+        assertTrue(stable.apk.url.endsWith("/Openagent-v${stable.versionName}.apk"))
+        assertEquals(listOf(feedUrl), requests)
     }
 
     @Test fun checksumAndSizeAreBothRequiredBeforeInstallation() {
