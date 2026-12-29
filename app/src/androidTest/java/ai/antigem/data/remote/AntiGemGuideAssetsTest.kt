@@ -19,11 +19,11 @@ class AntiGemGuideAssetsTest {
         assertTrue(app.contains("/playground"))
         val settings = asset("references/settings.md")
         assertTrue(settings.contains("## Settings → Chat & navigation → Header shortcuts"))
-        assertTrue(settings.contains("## Settings → Agents → OpenCode → MCP servers"))
-        val permissions = settings.substringAfter("## Settings → Agents → OpenX → Permissions\n", "").substringBefore("\n## ")
+        assertTrue(settings.contains("## Settings → Agents → Claude Code → MCP servers"))
+        val permissions = settings.substringAfter("## Settings → Agents → Codex → Permissions\n", "").substringBefore("\n## ")
         assertTrue(permissions.contains("permission mode sandbox ask auto"))
-        val cloud = AntiGemGuide.prepare(context, "OpenX sandbox permissions", cloud = true)
-        assertTrue(cloud.contains("Settings → Agents → OpenX → Permissions"))
+        val cloud = AntiGemGuide.prepare(context, "Codex sandbox permissions", cloud = true)
+        assertTrue(cloud.contains("Settings → Agents → Codex → Permissions"))
         assertFalse(cloud.contains("~/.antigem/"))
     }
 }

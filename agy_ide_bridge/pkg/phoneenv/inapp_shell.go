@@ -51,7 +51,7 @@ func RunInAppShell(args []string) int {
 	}
 
 	fmt.Fprintln(os.Stdout, "Openagent In-App Termux/Linux Workspace Shell (v1.0.0)")
-	fmt.Fprintln(os.Stdout, "Type 'help' for built-in Linux tools (pipes |, tar, gzip, zip, grep, sed-style cut/tr, sha256sum, curl, git clone, Opengravity/OpenX/OpenCode/OpenForge/OpenSeek).")
+	fmt.Fprintln(os.Stdout, "Type 'help' for built-in Linux tools (pipes |, tar, gzip, zip, grep, cut/tr, sha256sum, curl, git clone, Antigravity/Codex/Claude Code/OpenCode/DeepSeek Harness).")
 
 	reader := bufio.NewReader(os.Stdin)
 	for {
@@ -308,7 +308,7 @@ func runBuiltinCommand(cmd string, args []string, home string, stdin io.Reader, 
 		fmt.Fprintln(stdout, "  Files/Text : mkdir, touch, cat, head, tail, wc, grep [-ivnc], sort [-r], uniq, cut, tr, diff, tee, cp, mv, rm, ln, chmod")
 		fmt.Fprintln(stdout, "  Archives   : tar [-czf|-xzf|-tf], gzip, gunzip, zip, unzip, base64 [-d], sha256sum, sha1sum, md5sum")
 		fmt.Fprintln(stdout, "  Network    : curl <url>, wget <url>, nc -z <host> <port>")
-		fmt.Fprintln(stdout, "  Termux     : termux-info, termux-setup-storage, openagent, opengravity, openx, opencode, openforge, openseek, git clone/pull/status")
+		fmt.Fprintln(stdout, "  Termux     : termux-info, termux-setup-storage, openagent, agy, codex, claude, opencode, dsh, git clone/pull/status")
 		fmt.Fprintln(stdout, "  System     : ps, free, uptime, date, id, hostname, uname, whoami, basename, dirname, which, sleep, true, false, clear, exit")
 		return 0
 	case "export":
@@ -1218,7 +1218,7 @@ func runBuiltinCommand(cmd string, args []string, home string, stdin io.Reader, 
 		return 0
 	case "termux-info", "openagent":
 		cwd, _ := os.Getwd()
-		fmt.Fprintf(stdout, "Openagent v1.0.0 Termux/Linux Workspace (%s/%s)\nHome: %s\nCWD: %s\nWorkspaces: Opengravity, OpenX, OpenCode, OpenForge, OpenSeek\n",
+		fmt.Fprintf(stdout, "Openagent v1.0.0 Termux/Linux Workspace (%s/%s)\nHome: %s\nCWD: %s\nWorkspaces: Antigravity, Codex, Claude Code, OpenCode, DeepSeek Harness\n",
 			runtime.GOOS, runtime.GOARCH, home, cwd)
 		return 0
 	case "opengravity", "openx", "opencode", "openforge", "openseek", "claude", "codex", "agy", "dsh":

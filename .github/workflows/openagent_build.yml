@@ -81,7 +81,7 @@ jobs:
           cp version.json agy_ide_bridge/pkg/buildinfo/version.json
           trap 'rm -f agy_ide_bridge/pkg/buildinfo/version.json' EXIT
           cd agy_ide_bridge
-          go test -v ./pkg/attention/... ./pkg/devicelink/...
+          go test -v ./pkg/attention/... ./pkg/devicelink/... ./pkg/phoneenv/...
 
       - name: Run Direct unit tests
         env:

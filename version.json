@@ -4,7 +4,7 @@
   "min_supported_version_code": 2,
   "changelog": [
     "Openagent v1.0.0 by Hypron Technologies — Google Play & Direct Editions",
-    "5 branded AI CLI workspaces with custom Openagent icons: Opengravity, OpenX, OpenCode, OpenForge, OpenSeek + Jarvis Live",
+    "5 AI CLI workspaces with custom Openagent icons: Antigravity, Codex, Claude Code, OpenCode, DeepSeek Harness + Jarvis Live",
     "Full in-app OpenTerm PTY, built-in Termux:X11 desktop & built-in Termux:API (zero external companion APKs)",
     "Google Play compliance hardening: official account OAuth/BYOK Keystore AES-256-GCM, Remote SSH, Connect to PC, Account & Data Deletion, and Open Source Licenses"
   ],

@@ -28,7 +28,7 @@ object TermuxExecutionPolicy {
         val api = Build.VERSION.SDK_INT
         return if (ai.antigem.BuildConfig.IS_PLAY_FLAVOR) {
             "External package downloads are disabled on Google Play by Android W^X security (targetSdk=$target, Android API $api). " +
-                "Use the built-in OpenTerm workspace shell, Direct AI APIs (Opengravity, OpenX, OpenCode, OpenForge, OpenSeek), " +
+                "Use the built-in OpenTerm workspace shell, Direct AI APIs (Antigravity, Codex, Claude Code, OpenCode, DeepSeek Harness), " +
                 "Connect to PC, or Remote SSH."
         } else {
             "Local Termux binaries in app data are restricted by Android W^X security " +

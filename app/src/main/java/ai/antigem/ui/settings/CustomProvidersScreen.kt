@@ -59,12 +59,12 @@ import ai.antigem.ui.settings.search.SearchableSetting
 import kotlinx.coroutines.launch
 
 private val CLI_TARGETS = listOf(
-    "opencode" to "OpenForge",
-    "codex" to "OpenX",
-    "claude" to "OpenCode",
-    "deepseek" to "OpenSeek",
+    "opencode" to "OpenCode",
+    "codex" to "Codex",
+    "claude" to "Claude Code",
+    "deepseek" to "DeepSeek",
     "kilo" to "Kilo Code",
-    "antigravity" to "Opengravity"
+    "antigravity" to "Antigravity"
 )
 
 @Composable

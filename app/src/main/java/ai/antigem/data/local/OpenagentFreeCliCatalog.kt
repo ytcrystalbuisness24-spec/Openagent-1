@@ -32,11 +32,11 @@ object OpenagentFreeCliCatalog {
     const val REPO_URL = "https://github.com/ytcrystalbuisness24-spec/Openagent-1"
 
     val PRIMARY_CLIS: List<PrimaryCliSpec> = listOf(
-        PrimaryCliSpec("agy", "Opengravity Workspace", "agy", "OPENAGENT_UNIVERSAL_API_KEY", "https://accounts.google.com"),
-        PrimaryCliSpec("codex", "OpenX Compatible CLI", "codex", "OPENAI_API_KEY", "https://chatgpt.com"),
-        PrimaryCliSpec("claude", "OpenCode Compatible CLI", "claude", "ANTHROPIC_API_KEY", "https://claude.ai"),
-        PrimaryCliSpec("opencode", "OpenForge CLI", "opencode", "OPENCODE_API_KEY", "https://opencode.ai"),
-        PrimaryCliSpec("dsh", "OpenSeek Harness CLI", "dsh", "DEEPSEEK_API_KEY", "https://platform.deepseek.com")
+        PrimaryCliSpec("agy", "Antigravity", "agy", "OPENAGENT_UNIVERSAL_API_KEY", "https://accounts.google.com"),
+        PrimaryCliSpec("codex", "Codex CLI", "codex", "OPENAI_API_KEY", "https://chatgpt.com"),
+        PrimaryCliSpec("claude", "Claude Code", "claude", "ANTHROPIC_API_KEY", "https://claude.ai"),
+        PrimaryCliSpec("opencode", "OpenCode CLI", "opencode", "OPENCODE_API_KEY", "https://opencode.ai"),
+        PrimaryCliSpec("dsh", "DeepSeek Harness CLI", "dsh", "DEEPSEEK_API_KEY", "https://platform.deepseek.com")
     )
 
     fun isBinaryInstalledInTermux(context: Context, commandName: String): Boolean {

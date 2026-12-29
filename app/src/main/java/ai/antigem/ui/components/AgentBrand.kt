@@ -61,7 +61,7 @@ internal val LocalAgentLogoPainter = staticCompositionLocalOf<AgentLogoPainter?>
 
 /**
  * Original Openagent vector artwork that identifies each workspace engine:
- * Opengravity, OpenCode, OpenForge, OpenX, and OpenSeek.
+ * Antigravity, Claude Code, OpenCode, Codex, and DeepSeek Harness.
  */
 @Composable
 internal fun AgentLogo(

@@ -164,7 +164,7 @@ internal fun AppInformation() {
                 }
             }
             Text(
-                "All AI services are accessed directly via users' own official third-party accounts & quotas (BYOK / OAuth), with zero shared keys or proxies. Usage depends on your API key or provider account quota. Opengravity & OpenCode stay native; OpenX, OpenForge & OpenSeek support on-device Keystore failover routing.",
+                "All AI services are accessed directly via users' own official third-party accounts & quotas (BYOK / OAuth), with zero shared keys or proxies. Usage depends on your API key or provider account quota. Antigravity & Claude Code stay native; Codex, OpenCode & DeepSeek Harness support on-device Keystore failover routing.",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
