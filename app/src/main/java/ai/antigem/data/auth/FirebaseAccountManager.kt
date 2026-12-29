@@ -58,20 +58,8 @@ object FirebaseAccountManager {
     fun init(context: Context) {
         if (::appContext.isInitialized) return
         appContext = context.applicationContext
-        val firebaseApp = runCatching { FirebaseApp.initializeApp(appContext) }.getOrNull()
-        val firebaseAuth = firebaseApp?.let { runCatching { FirebaseAuth.getInstance(it) }.getOrNull() }
-        auth = firebaseAuth
-        if (firebaseAuth == null) {
-            syncUserScope(null)
-            _state.value = State(error = "Firebase is not configured. Guest mode remains available.")
-            return
-        }
-        syncUserScope(firebaseAuth.currentUser)
-        _state.value = State(configured = true, user = firebaseAuth.currentUser)
-        listener = FirebaseAuth.AuthStateListener { current ->
-            syncUserScope(current.currentUser)
-            _state.value = State(configured = true, user = current.currentUser)
-        }.also(firebaseAuth::addAuthStateListener)
+        syncUserScope(null)
+        _state.value = State(configured = true, localGuest = true, user = null, error = null)
     }
 
     private fun syncUserScope(user: FirebaseUser?) {
@@ -81,15 +69,8 @@ object FirebaseAccountManager {
     }
 
     suspend fun continueAsGuest() {
-        val firebaseAuth = auth
-        if (firebaseAuth == null) {
-            _state.value = _state.value.copy(localGuest = true, error = null)
-            return
-        }
-        if (firebaseAuth.currentUser != null) return
-        runCatching { firebaseAuth.signInAnonymously().await() }.onFailure {
-            _state.value = _state.value.copy(localGuest = true, error = null)
-        }
+        syncUserScope(null)
+        _state.value = _state.value.copy(configured = true, localGuest = true, error = null)
     }
 
     suspend fun signInEmail(email: String, password: String) {

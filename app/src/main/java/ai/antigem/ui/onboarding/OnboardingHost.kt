@@ -56,17 +56,16 @@ import kotlinx.coroutines.launch
  */
 enum class SetupStep(val number: Int) {
     WELCOME(0),
-    SIGN_IN(1),
-    PERMISSIONS(2),
-    LINUX(3),
-    SERVER(3),
-    AGENTS(4),
-    LOOK(5),
-    SAFETY(6),
+    PERMISSIONS(1),
+    LINUX(2),
+    SERVER(2),
+    AGENTS(3),
+    LOOK(4),
+    SAFETY(5),
     DONE(0)
 }
 
-private const val TOTAL_STEPS = 6
+private const val TOTAL_STEPS = 5
 
 /**
  * The first-launch setup, one full screen with one page at a time (never dialogs on top of each other):
@@ -122,8 +121,7 @@ fun OnboardingHost(
 
     val previous: SetupStep? = when (step) {
         SetupStep.WELCOME -> null
-        SetupStep.SIGN_IN -> SetupStep.WELCOME
-        SetupStep.PERMISSIONS -> SetupStep.SIGN_IN
+        SetupStep.PERMISSIONS -> SetupStep.WELCOME
         SetupStep.LINUX -> SetupStep.PERMISSIONS
         SetupStep.SERVER -> SetupStep.LINUX
         SetupStep.AGENTS -> if (linux == FirstSetup.Linux.SERVER || linux == FirstSetup.Linux.PC) SetupStep.SERVER else SetupStep.LINUX
@@ -200,11 +198,12 @@ fun OnboardingHost(
                                 updateInfo = updateInfo,
                                 onOpenUpdate = onOpenUpdate,
                                 onOpenLanguage = { languageOpen = true },
-                                onNext = { go(SetupStep.SIGN_IN) }
-                            )
-
-                            SetupStep.SIGN_IN -> SignInStep(
-                                onContinue = { go(SetupStep.PERMISSIONS) }
+                                onNext = {
+                                    scope.launch {
+                                        runCatching { ai.antigem.data.auth.FirebaseAccountManager.continueAsGuest() }
+                                    }
+                                    go(SetupStep.PERMISSIONS)
+                                }
                             )
 
                             SetupStep.PERMISSIONS -> PermissionsStep {
@@ -297,7 +296,6 @@ fun OnboardingHost(
 }
 
 private fun titleOf(step: SetupStep): String = when (step) {
-    SetupStep.SIGN_IN -> L.onboarding.signIn.title
     SetupStep.PERMISSIONS -> L.common.permissions
     SetupStep.LINUX -> L.onboarding.host.titleLinux
     SetupStep.SERVER -> L.onboarding.host.titleServer
@@ -313,7 +311,9 @@ private fun titleOf(step: SetupStep): String = when (step) {
  * halfway, or something changed meanwhile, e.g. notifications turned off).
  */
 private fun resumeStep(context: android.content.Context): SetupStep {
-    val saved = FirstSetup.savedStep()?.let { s -> SetupStep.entries.firstOrNull { it.name == s } } ?: return SetupStep.WELCOME
+    val raw = FirstSetup.savedStep() ?: return SetupStep.WELCOME
+    if (raw == "SIGN_IN") return SetupStep.PERMISSIONS
+    val saved = SetupStep.entries.firstOrNull { it.name == raw } ?: return SetupStep.WELCOME
     return when {
         saved.ordinal > SetupStep.PERMISSIONS.ordinal && !PermissionUtils.hasNotificationPermission(context) -> SetupStep.PERMISSIONS
         saved.ordinal > SetupStep.SERVER.ordinal && FirstSetup.linux == null -> SetupStep.LINUX
